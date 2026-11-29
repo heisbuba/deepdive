@@ -12,7 +12,7 @@
     {
       "binding": "DB",
       "database_name": "trading-deep-dive-db",
-      "database_id": "PASTE_DATABASE_ID",
+      "database_id": "dbea2ae9-b595-4df3-8ef0-7b6298295d2d",
       "migrations_dir": "migrations"
     }
   ],
