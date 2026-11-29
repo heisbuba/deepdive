@@ -1,18 +1,15 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { auth } from "../auth";
 import { LIMITS } from "../lib/limits";
+import { requireUser, type UserEnv } from "../lib/session";
+import { getUsage } from "../lib/usage";
 import { sniffImage } from "../lib/validate";
 
-const images = new Hono<{ Variables: { userId: string } }>();
+type Tag = { id: string; name: string; color: string | null };
 
-images.use("*", async (c, next) => {
-  const session = await auth.api.getSession({ headers: c.req.raw.headers });
-  if (!session) return c.json({ error: "unauthorized" }, 401);
-  c.set("userId", session.user.id);
-  await next();
-});
+const images = new Hono<UserEnv>();
+images.use("*", requireUser);
 
 const int = (v: unknown) => {
   const n = Number(v);
@@ -21,6 +18,37 @@ const int = (v: unknown) => {
 
 const text = (v: unknown, max: number) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+
+const placeholders = (n: number) => Array(n).fill("?").join(",");
+
+const ownTagIds = async (userId: string, ids: unknown): Promise<string[]> => {
+  const list = Array.isArray(ids)
+    ? ids.filter((i): i is string => typeof i === "string").slice(0, LIMITS.maxTags)
+    : [];
+  if (!list.length) return [];
+  const { results } = await env.DB.prepare(
+    `SELECT id FROM tags WHERE user_id = ? AND id IN (${placeholders(list.length)})`,
+  )
+    .bind(userId, ...list)
+    .all<{ id: string }>();
+  return results.map((r) => r.id);
+};
+
+const tagsByImage = async (ids: string[]) => {
+  const map = new Map<string, Tag[]>();
+  if (!ids.length) return map;
+  const { results } = await env.DB.prepare(
+    `SELECT it.image_id, t.id, t.name, t.color FROM image_tags it
+     JOIN tags t ON t.id = it.tag_id
+     WHERE it.image_id IN (${placeholders(ids.length)}) ORDER BY t.name`,
+  )
+    .bind(...ids)
+    .all<Tag & { image_id: string }>();
+  for (const { image_id, ...tag } of results) {
+    map.set(image_id, [...(map.get(image_id) ?? []), tag]);
+  }
+  return map;
+};
 
 images.post("/", async (c) => {
   const userId = c.get("userId");
@@ -42,14 +70,15 @@ images.post("/", async (c) => {
     if (!thumbMime) thumbBytes = null;
   }
 
-  const usage = await env.DB.prepare(
-    "SELECT COUNT(*) AS n, COALESCE(SUM(size_bytes), 0) AS bytes FROM images WHERE user_id = ?",
-  )
-    .bind(userId)
-    .first<{ n: number; bytes: number }>();
-  if (usage!.n >= LIMITS.maxImages || usage!.bytes + file.size > LIMITS.maxTotalBytes) {
+  const usage = await getUsage(userId);
+  if (usage.count >= LIMITS.maxImages || usage.bytes + file.size > LIMITS.maxTotalBytes) {
     return c.json({ error: "storage limit reached" }, 403);
   }
+
+  let tagIds: string[] = [];
+  try {
+    tagIds = await ownTagIds(userId, JSON.parse(String(form.get("tags") ?? "[]")));
+  } catch {}
 
   const id = crypto.randomUUID();
   const key = `${userId}/${id}`;
@@ -61,18 +90,21 @@ images.post("/", async (c) => {
   }
 
   try {
-    await env.DB.prepare(
-      `INSERT INTO images
-        (id, user_id, r2_key, thumb_key, filename, mime, size_bytes, width, height, title, symbol, timeframe)
-       VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-    )
-      .bind(
+    await env.DB.batch([
+      env.DB.prepare(
+        `INSERT INTO images
+          (id, user_id, r2_key, thumb_key, filename, mime, size_bytes, width, height, title, symbol, timeframe)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+      ).bind(
         id, userId, key, thumbKey,
         text(file.name, 200) ?? "chart", mime, file.size,
         int(form.get("width")), int(form.get("height")),
         text(form.get("title"), 200), text(form.get("symbol"), 30), text(form.get("timeframe"), 10),
-      )
-      .run();
+      ),
+      ...tagIds.map((t) =>
+        env.DB.prepare("INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(id, t),
+      ),
+    ]);
   } catch (e) {
     await env.IMAGES.delete(thumbKey ? [key, thumbKey] : [key]);
     throw e;
@@ -81,19 +113,118 @@ images.post("/", async (c) => {
 });
 
 images.get("/", async (c) => {
-  const limit = Math.min(Number(c.req.query("limit")) || 48, 100);
-  const offset = Number(c.req.query("offset")) || 0;
-  const { results } = await env.DB.prepare(
-    `SELECT id, filename, title, symbol, timeframe, size_bytes, width, height, created_at
-     FROM images WHERE user_id = ? AND deleted_at IS NULL
-     ORDER BY created_at DESC, id DESC LIMIT ? OFFSET ?`,
-  )
-    .bind(c.get("userId"), limit, offset)
-    .all();
-  return c.json({ images: results });
+  const userId = c.get("userId");
+  const q = c.req.query();
+  const where = ["i.user_id = ?", "i.deleted_at IS NULL"];
+  const args: unknown[] = [userId];
+
+  if (q.tag === "untagged") {
+    where.push("NOT EXISTS (SELECT 1 FROM image_tags WHERE image_id = i.id)");
+  } else if (q.tag) {
+    where.push("EXISTS (SELECT 1 FROM image_tags WHERE image_id = i.id AND tag_id = ?)");
+    args.push(q.tag);
+  }
+
+  const term = q.q?.trim();
+  if (term) {
+    const like = `%${term.slice(0, 100).replace(/[\\%_]/g, "\\$&")}%`;
+    where.push(
+      `(i.title LIKE ? ESCAPE '\\' OR i.notes LIKE ? ESCAPE '\\' OR i.symbol LIKE ? ESCAPE '\\'
+        OR i.filename LIKE ? ESCAPE '\\'
+        OR EXISTS (SELECT 1 FROM image_tags it JOIN tags t ON t.id = it.tag_id
+                   WHERE it.image_id = i.id AND t.name LIKE ? ESCAPE '\\'))`,
+    );
+    args.push(like, like, like, like, like);
+  }
+
+  const limit = Math.min(Number(q.limit) || 48, 100);
+  const offset = Math.max(Number(q.offset) || 0, 0);
+  const order = q.sort === "oldest" ? "ASC" : "DESC";
+  const clause = where.join(" AND ");
+
+  const [rows, count] = await Promise.all([
+    env.DB.prepare(
+      `SELECT i.id, i.filename, i.title, i.symbol, i.timeframe, i.size_bytes, i.width, i.height, i.created_at
+       FROM images i WHERE ${clause} ORDER BY i.created_at ${order}, i.id LIMIT ? OFFSET ?`,
+    )
+      .bind(...args, limit, offset)
+      .all<{ id: string }>(),
+    env.DB.prepare(`SELECT COUNT(*) AS n FROM images i WHERE ${clause}`)
+      .bind(...args)
+      .first<{ n: number }>(),
+  ]);
+
+  const tagMap = await tagsByImage(rows.results.map((r) => r.id));
+  return c.json({
+    images: rows.results.map((r) => ({ ...r, tags: tagMap.get(r.id) ?? [] })),
+    total: count!.n,
+  });
 });
 
-const serve = (thumb: boolean) => async (c: Context<{ Variables: { userId: string } }>) => {
+images.get("/:id", async (c) => {
+  const row = await env.DB.prepare(
+    `SELECT id, filename, title, symbol, timeframe, notes, size_bytes, width, height, created_at, updated_at
+     FROM images WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
+  )
+    .bind(c.req.param("id"), c.get("userId"))
+    .first<{ id: string }>();
+  if (!row) return c.notFound();
+  return c.json({ ...row, tags: (await tagsByImage([row.id])).get(row.id) ?? [] });
+});
+
+images.patch("/:id", async (c) => {
+  const userId = c.get("userId");
+  const id = c.req.param("id");
+  const body = await c.req.json().catch(() => ({}));
+
+  const owned = await env.DB.prepare(
+    "SELECT 1 FROM images WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
+  )
+    .bind(id, userId)
+    .first();
+  if (!owned) return c.notFound();
+
+  const sets = ["updated_at = unixepoch()"];
+  const args: unknown[] = [];
+  for (const [field, max] of [["title", 200], ["symbol", 30], ["timeframe", 10]] as const) {
+    if (field in body) {
+      sets.push(`${field} = ?`);
+      args.push(text(body[field], max));
+    }
+  }
+  if ("notes" in body) {
+    sets.push("notes = ?");
+    args.push(typeof body.notes === "string" ? body.notes.slice(0, 5000) : "");
+  }
+
+  const statements = [
+    env.DB.prepare(`UPDATE images SET ${sets.join(", ")} WHERE id = ? AND user_id = ?`).bind(
+      ...args, id, userId,
+    ),
+  ];
+  if ("tags" in body) {
+    const tagIds = await ownTagIds(userId, body.tags);
+    statements.push(
+      env.DB.prepare("DELETE FROM image_tags WHERE image_id = ?").bind(id),
+      ...tagIds.map((t) =>
+        env.DB.prepare("INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(id, t),
+      ),
+    );
+  }
+  await env.DB.batch(statements);
+  return c.json({ ok: true });
+});
+
+images.delete("/:id", async (c) => {
+  const result = await env.DB.prepare(
+    "UPDATE images SET deleted_at = unixepoch() WHERE id = ? AND user_id = ? AND deleted_at IS NULL",
+  )
+    .bind(c.req.param("id"), c.get("userId"))
+    .run();
+  return result.meta.changes ? c.body(null, 204) : c.notFound();
+});
+
+const serve = (thumb: boolean) => async (c: Context<UserEnv>) => {
   const row = await env.DB.prepare(
     "SELECT r2_key, thumb_key, mime FROM images WHERE id = ? AND user_id = ?",
   )
