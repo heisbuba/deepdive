@@ -11,7 +11,10 @@ header{height:64px;padding:0 20px;display:flex;align-items:center;justify-conten
 .logo span{color:#10b981}
 header div{display:flex;align-items:center;gap:12px;color:#c4cbd4;font-size:14px}
 button{height:36px;padding:0 14px;border-radius:10px;border:1px solid #2b3139;background:transparent;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
-main{padding:32px 20px;color:#c4cbd4}
+main{padding:24px 20px;color:#c4cbd4;display:flex;flex-direction:column;gap:20px}
+#grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(180px,1fr));gap:12px}
+#grid img{width:100%;height:120px;object-fit:cover;border-radius:8px;background:#0b0f12}
+#msg{min-height:1.2em;font-size:14px}
 </style>
 </head>
 <body>
@@ -19,7 +22,11 @@ main{padding:32px 20px;color:#c4cbd4}
 <span class="logo">Trading<span>DeepDive</span></span>
 <div><span id="who"></span><button id="out">Sign out</button></div>
 </header>
-<main>Your library will appear here.</main>
+<main>
+<input id="pick" type="file" accept="image/png,image/jpeg,image/webp" multiple>
+<div id="msg" role="status"></div>
+<div id="grid"></div>
+</main>
 <script>
 fetch("/api/me").then((r) => r.json()).then((u) => {
   document.getElementById("who").textContent = u.name || u.email;
@@ -32,6 +39,49 @@ document.getElementById("out").onclick = async () => {
   });
   location.href = "/";
 };
+
+const msg = document.getElementById("msg");
+
+async function makeThumb(file) {
+  const bmp = await createImageBitmap(file);
+  const scale = Math.min(1, 400 / bmp.width);
+  const canvas = document.createElement("canvas");
+  canvas.width = Math.round(bmp.width * scale);
+  canvas.height = Math.round(bmp.height * scale);
+  canvas.getContext("2d").drawImage(bmp, 0, 0, canvas.width, canvas.height);
+  const blob = await new Promise((r) => canvas.toBlob(r, "image/webp", 0.8));
+  return { blob, width: bmp.width, height: bmp.height };
+}
+
+async function upload(file) {
+  const { blob, width, height } = await makeThumb(file);
+  const form = new FormData();
+  form.append("file", file);
+  form.append("thumb", blob, "thumb.webp");
+  form.append("width", width);
+  form.append("height", height);
+  const r = await fetch("/api/images", { method: "POST", body: form });
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "upload failed");
+}
+
+async function load() {
+  const { images } = await (await fetch("/api/images")).json();
+  document.getElementById("grid").innerHTML = images
+    .map((i) => `<a href="/api/images/${i.id}/file" target="_blank"><img src="/api/images/${i.id}/thumb" alt="${i.filename}"></a>`)
+    .join("");
+}
+
+document.getElementById("pick").onchange = async (e) => {
+  for (const f of e.target.files) {
+    msg.textContent = `Uploading ${f.name}...`;
+    try { await upload(f); } catch (err) { msg.textContent = `${f.name}: ${err.message}`; return; }
+  }
+  msg.textContent = "Done.";
+  e.target.value = "";
+  load();
+};
+
+load();
 </script>
 </body>
 </html>
