@@ -1,0 +1,42 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Trading Deep Dive</title>
+<meta name="description" content="Upload your chart screenshots, tag them by strategy and review them later with your notes.">
+<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap"><link rel="stylesheet" href="/css/site.css">
+</head>
+<body>
+<header class="topbar">
+<a class="logo" href="/">Trading<span>DeepDive</span></a>
+<nav><a class="btn ghost" href="/login">Sign in</a><a class="btn" href="/login">Create account</a></nav>
+</header>
+<main>
+<section class="hero">
+<h1>Study your own setups.</h1>
+<p>Upload your chart screenshots, tag them by strategy and review them later with your notes.</p>
+<div class="actions"><a class="btn" href="/login">Create account</a><a class="btn ghost" href="/login">Sign in</a></div>
+<div class="card strip" aria-hidden="true">
+<svg viewBox="0 0 200 150" preserveAspectRatio="none"><polyline points="0,120 25,110 50,115 75,90 100,95 125,60 150,70 175,40 200,30" fill="none" stroke="#0ecb81" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+<svg viewBox="0 0 200 150" preserveAspectRatio="none"><polyline points="0,30 30,45 55,40 85,80 110,70 140,110 170,100 200,125" fill="none" stroke="#f6465d" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+<svg viewBox="0 0 200 150" preserveAspectRatio="none"><polyline points="0,80 30,60 60,90 90,55 120,85 150,60 180,80 200,70" fill="none" stroke="#3b82f6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
+</div>
+</section>
+<section class="features">
+<div class="card"><h2>Upload in seconds</h2><p>Drag in charts or paste a screenshot straight from your clipboard.</p></div>
+<div class="card"><h2>Tag by strategy</h2><p>Group charts under strategies like breakout or liquidity sweep, then filter in one tap.</p></div>
+<div class="card"><h2>Notes on every chart</h2><p>Write what you saw and why you took the trade, and find it again later.</p></div>
+</section>
+<section class="band">
+<h2>Your charts stay private to your account.</h2>
+<a class="btn" href="/login">Create your account</a>
+</section>
+</main>
+<footer>
+<span>Trading Deep Dive</span>
+<nav><a href="/privacy">Privacy Policy</a><a href="/terms">Terms</a></nav>
+</footer>
+<script>fetch("/api/me").then((r) => r.ok && (location.href = "/app/"));</script>
+</body>
+</html>
