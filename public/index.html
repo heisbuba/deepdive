@@ -1,0 +1,37 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Library | Trading Deep Dive</title>
+<style>
+body{margin:0;background:#151a1e;color:#fff;font-family:Inter,system-ui,sans-serif}
+header{height:64px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid #2b3139}
+.logo{font-size:22px;font-weight:900;letter-spacing:-.8px}
+.logo span{color:#10b981}
+header div{display:flex;align-items:center;gap:12px;color:#c4cbd4;font-size:14px}
+button{height:36px;padding:0 14px;border-radius:10px;border:1px solid #2b3139;background:transparent;color:#fff;font:600 14px Inter,system-ui,sans-serif;cursor:pointer}
+main{padding:32px 20px;color:#c4cbd4}
+</style>
+</head>
+<body>
+<header>
+<span class="logo">Trading<span>DeepDive</span></span>
+<div><span id="who"></span><button id="out">Sign out</button></div>
+</header>
+<main>Your library will appear here.</main>
+<script>
+fetch("/api/me").then((r) => r.json()).then((u) => {
+  document.getElementById("who").textContent = u.name || u.email;
+});
+document.getElementById("out").onclick = async () => {
+  await fetch("/api/auth/sign-out", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: "{}",
+  });
+  location.href = "/";
+};
+</script>
+</body>
+</html>
