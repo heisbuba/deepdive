@@ -1,11 +1,38 @@
 <!doctype html>
 <html lang="en">
 <head>
-  <meta charset="utf-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1">
-  <title>Trading Deep Dive</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Sign in | Trading Deep Dive</title>
+<style>
+body{margin:0;min-height:100vh;display:flex;align-items:center;justify-content:center;background:#151a1e;color:#fff;font-family:Inter,system-ui,sans-serif}
+main{width:100%;max-width:380px;padding:32px;box-sizing:border-box;display:flex;flex-direction:column;gap:20px;text-align:center}
+h1{margin:0;font-size:28px;font-weight:900;letter-spacing:-.8px}
+h1 span{color:#10b981}
+p{margin:0;color:#c4cbd4}
+button{height:44px;border:0;border-radius:10px;background:#10b981;color:#000;font:600 15px Inter,system-ui,sans-serif;cursor:pointer}
+#err{color:#ff6b7d;min-height:1.2em}
+</style>
 </head>
 <body>
-  <h1>Trading Deep Dive</h1>
+<main>
+<h1>Trading<span>DeepDive</span></h1>
+<p>Study your own setups.</p>
+<button id="google">Continue with Google</button>
+<p id="err" role="alert"></p>
+</main>
+<script>
+fetch("/api/me").then((r) => r.ok && (location.href = "/app/"));
+document.getElementById("google").onclick = async () => {
+  const r = await fetch("/api/auth/sign-in/social", {
+    method: "POST",
+    headers: { "Content-Type": "application/json" },
+    body: JSON.stringify({ provider: "google", callbackURL: "/app/" }),
+  });
+  const d = await r.json().catch(() => ({}));
+  if (d.url) location.href = d.url;
+  else document.getElementById("err").textContent = "Sign-in failed. Try again.";
+};
+</script>
 </body>
 </html>
