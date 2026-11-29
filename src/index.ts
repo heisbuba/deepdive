@@ -1,6 +1,8 @@
 import { Hono } from "hono";
 import { auth } from "./auth";
+import account from "./routes/account";
 import images from "./routes/images";
+import tags from "./routes/tags";
 
 const app = new Hono<{ Bindings: { ASSETS: { fetch: typeof fetch } } }>();
 
@@ -11,6 +13,8 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.route("/api/images", images);
+app.route("/api/tags", tags);
+app.route("/api/account", account);
 
 app.get("/api/me", async (c) => {
   const session = await getSession(c.req.raw.headers);
