@@ -1,0 +1,12 @@
+{
+  "name": "trading-deep-dive",
+  "private": true,
+  "type": "module",
+  "dependencies": {
+    "better-auth": "^1.4.0",
+    "hono": "^4.6.0"
+  },
+  "devDependencies": {
+    "wrangler": "^4.0.0"
+  }
+}
