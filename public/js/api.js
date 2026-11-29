@@ -1,0 +1,30 @@
+const call = async (url, opts) => {
+  const r = await fetch(url, opts);
+  if (r.status === 401) {
+    location.href = "/login";
+    throw new Error("unauthorized");
+  }
+  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "request failed");
+  return r.status === 204 ? null : r.json();
+};
+
+const json = (method, body) => ({
+  method,
+  headers: { "Content-Type": "application/json" },
+  body: JSON.stringify(body),
+});
+
+export const api = {
+  me: () => call("/api/me"),
+  usage: () => call("/api/account/usage"),
+  tags: () => call("/api/tags"),
+  addTag: (name) => call("/api/tags", json("POST", { name })),
+  images: (params) => call(`/api/images?${new URLSearchParams(params)}`),
+  image: (id) => call(`/api/images/${id}`),
+  update: (id, body) => call(`/api/images/${id}`, json("PATCH", body)),
+  trash: (id) => call(`/api/images/${id}`, { method: "DELETE" }),
+  signOut: () => call("/api/auth/sign-out", json("POST", {})),
+};
+
+export const thumbUrl = (id) => `/api/images/${id}/thumb`;
+export const fileUrl = (id) => `/api/images/${id}/file`;
