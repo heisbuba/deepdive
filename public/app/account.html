@@ -1,0 +1,65 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<title>Account | Trading Deep Dive</title>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<script src="/js/theme.js"></script>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap">
+<link rel="stylesheet" href="/css/app.css">
+</head>
+<body>
+<header class="bar" id="bar"></header>
+<div class="layout">
+<aside>
+<div class="label">ACCOUNT</div>
+<nav class="side">
+<a class="row on" href="#profile"><span>Profile</span></a>
+<a class="row" href="#security"><span>Security</span></a>
+<a class="row" href="#storage"><span>Storage</span></a>
+<a class="row" href="#data"><span>Data and privacy</span></a>
+</nav>
+</aside>
+<main class="narrow stack">
+<h1>Account</h1>
+<section id="profile" class="sec">
+<h2>Profile</h2>
+<div class="who"><div id="bigAvatar" class="icon-btn big">?</div><div class="grow"><label for="name">Display name</label><input id="name" class="field-input" maxlength="80"></div></div>
+<div class="kv"><span id="email"></span><span id="verified" class="pill on" hidden>Verified</span></div>
+<div class="actions left"><button id="saveName" class="btn">Save changes</button><span id="nameStatus" class="dim" role="status"></span></div>
+</section>
+<section id="security" class="sec">
+<h2>Security</h2>
+<div class="kv"><span>Sign-in methods</span><span class="dim">Google</span></div>
+<div class="actions left"><button id="signOutAll" class="btn ghost">Sign out of all devices</button></div>
+</section>
+<section id="storage" class="sec">
+<h2>Storage</h2>
+<div class="kv"><span>Charts</span><span id="chartsText" class="dim"></span></div>
+<div class="meter"><div id="chartsBar"></div></div>
+<div class="kv"><span>Space</span><span id="spaceText" class="dim"></span></div>
+<div class="meter"><div id="spaceBar"></div></div>
+</section>
+<section id="data" class="sec">
+<h2>Data and privacy</h2>
+<div class="soft">Download all your charts, strategies and notes as a ZIP file.</div>
+<div class="actions left"><a class="btn ghost" href="/api/account/export" download>Export my data</a></div>
+<div class="soft top">Deleting your account permanently removes your charts, notes and strategies.</div>
+<div class="actions left"><button id="delBtn" class="btn danger">Delete account</button></div>
+</section>
+</main>
+</div>
+<dialog id="delDlg" aria-labelledby="delTitle">
+<div class="dlg" style="max-width:480px">
+<h2 id="delTitle" style="margin:0">Delete your account?</h2>
+<div class="soft">This permanently deletes your charts, notes and strategies. It cannot be undone.</div>
+<a href="/api/account/export" download>Export my data first</a>
+<div><label for="confirm">Type DELETE to confirm</label><input id="confirm" class="field-input" placeholder="DELETE" autocomplete="off"></div>
+<div id="delErr" class="err" role="alert"></div>
+<div class="actions"><button id="delCancel" class="btn ghost">Cancel</button><button id="delGo" class="btn solid-danger" disabled>Delete account</button></div>
+</div>
+</dialog>
+<script type="module" src="/js/account.js"></script>
+</body>
+</html>
