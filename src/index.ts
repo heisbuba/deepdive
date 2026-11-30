@@ -3,6 +3,8 @@ import { auth } from "./auth";
 import account from "./routes/account";
 import images from "./routes/images";
 import tags from "./routes/tags";
+import trash from "./routes/trash";
+import { purgeExpired } from "./lib/purge";
 
 const app = new Hono<{ Bindings: { ASSETS: { fetch: typeof fetch } } }>();
 
@@ -14,6 +16,7 @@ app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.route("/api/images", images);
 app.route("/api/tags", tags);
+app.route("/api/trash", trash);
 app.route("/api/account", account);
 
 app.get("/api/me", async (c) => {
@@ -28,4 +31,8 @@ app.use("/app/*", async (c, next) => {
 
 app.get("/app/*", (c) => c.env.ASSETS.fetch(c.req.raw));
 
-export default app;
+export default {
+  fetch: app.fetch,
+  scheduled: (_event: unknown, _env: unknown, ctx: { waitUntil(p: Promise<unknown>): void }) =>
+    ctx.waitUntil(purgeExpired()),
+};
