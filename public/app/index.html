@@ -69,10 +69,19 @@
 <dialog id="viewDlg" aria-label="Chart details">
 <div class="stage">
 <div class="stagebar"><button id="vClose" class="btn ghost" style="height:36px">Back to library</button><span id="vCount" class="dim"></span></div>
-<div class="canvas">
-<img id="vImg" alt="">
+<div id="vStage" class="canvas" tabindex="-1">
+<img id="vImg" alt="" draggable="false">
+<div id="vErr" class="dim" hidden>Could not load this chart.</div>
 <button id="vPrev" class="icon-btn nav prev" aria-label="Previous chart"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
 <button id="vNext" class="icon-btn nav next" aria-label="Next chart"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
+<span class="hint">Pinch to zoom, swipe for next</span>
+</div>
+<div class="toolbar">
+<button id="vZoomOut" class="icon-btn" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
+<button id="vZoomLabel" class="zoomlabel" aria-label="Reset zoom">100%</button>
+<button id="vZoomIn" class="icon-btn" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
+<button id="vPlay" class="icon-btn" aria-label="Start slideshow" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg></button>
+<button id="vFs" class="icon-btn" aria-label="Fullscreen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
 </div>
 </div>
 <div class="panel">
