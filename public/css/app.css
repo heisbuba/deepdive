@@ -71,10 +71,22 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
 #viewDlg[open]{display:grid;grid-template-columns:1fr 340px}
 .stage{display:flex;flex-direction:column;min-height:0}
 .stagebar{height:64px;padding:0 20px;display:flex;align-items:center;justify-content:space-between;border-bottom:1px solid var(--border)}
-.canvas{position:relative;flex:1;min-height:0;padding:24px;display:flex;align-items:center;justify-content:center}
-.canvas img{max-width:100%;max-height:100%;object-fit:contain}
+.canvas{position:relative;flex:1;min-height:0;padding:24px;display:flex;align-items:center;justify-content:center;overflow:hidden;touch-action:none;cursor:zoom-in;outline:0}
+.canvas.zoomed{cursor:grab}
+.canvas.dragging{cursor:grabbing}
+.canvas img{max-width:100%;max-height:100%;object-fit:contain;user-select:none;-webkit-user-drag:none;will-change:transform}
+#vErr{position:absolute}
+.hint{display:none;position:absolute;bottom:6px;left:0;right:0;text-align:center;font-size:12px;color:var(--dim);pointer-events:none}
+.toolbar{height:72px;display:flex;align-items:center;justify-content:center;gap:12px;border-top:1px solid var(--border)}
+.zoomlabel{width:56px;height:36px;border:0;background:none;font-size:14px;cursor:pointer}
+.stagebar,.toolbar,.nav{transition:opacity .3s}
+#viewDlg.fs[open]{grid-template-columns:1fr}
+.fs .panel{display:none}
+.fs.idle .stagebar,.fs.idle .toolbar,.fs.idle .nav{opacity:0;pointer-events:none}
+.fs.idle .canvas{cursor:none}
 .nav{position:absolute;top:50%;translate:0 -50%}
 .nav:disabled{opacity:.3}
+@media(pointer:coarse){.hint{display:block}}
 .prev{left:16px}
 .next{right:16px}
 .panel{padding:24px;display:flex;flex-direction:column;gap:18px;overflow:auto;background:var(--bg);border-left:1px solid var(--border)}
@@ -98,6 +110,9 @@ dialog::backdrop{background:rgba(0,0,0,.6)}
   main{padding:16px}
   #grid{grid-template-columns:1fr 1fr;gap:12px}
   .card img{height:100px}
-  #viewDlg[open]{grid-template-columns:1fr;grid-template-rows:45dvh 1fr}
+  #viewDlg[open]{grid-template-columns:1fr;grid-template-rows:55dvh 1fr}
+  .stagebar{height:48px}
+  .toolbar{height:56px}
+  .canvas{padding:12px}
   .panel{border-left:0;border-top:1px solid var(--border)}
 }
