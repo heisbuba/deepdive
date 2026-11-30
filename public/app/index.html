@@ -10,33 +10,14 @@
 <link rel="stylesheet" href="/css/app.css">
 </head>
 <body>
-<header class="bar">
-<a class="logo" href="/app/">Trading<span>DeepDive</span></a>
-<div class="search">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/></svg>
-<input id="q" type="search" placeholder="Search notes, symbols, tags" aria-label="Search charts">
-</div>
-<div class="spacer"></div>
-<button id="upload" class="btn" aria-label="Upload charts">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 16V4m0 0-4 4m4-4 4 4M4 20h16"/></svg><span>Upload</span>
-</button>
-<button id="theme" class="icon-btn" aria-label="Switch to light theme">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M21 12.8A9 9 0 1 1 11.2 3a7 7 0 0 0 9.8 9.8z"/></svg>
-</button>
-<div class="user">
-<button id="avatar" class="icon-btn" aria-label="Account menu" aria-haspopup="menu">?</button>
-<div id="userMenu" class="menu" hidden>
-<div id="who" class="dim"></div>
-<button id="signout" class="btn ghost">Sign out</button>
-</div>
-</div>
-</header>
+<header class="bar" id="bar"></header>
 <div class="layout">
 <aside>
-<div class="label">STRATEGIES</div>
+<div class="label">STRATEGIES <a class="manage" href="/app/strategies">Manage</a></div>
 <nav id="tags" aria-label="Strategies"></nav>
 <form id="newTag" hidden><input id="newTagInput" maxlength="30" placeholder="Strategy name" aria-label="New strategy name"></form>
 <button id="addTag" class="row add" type="button">+ New strategy</button>
+<a class="row" href="/app/trash"><span>Trash</span><em id="trashCount"></em></a>
 <div class="usage"><span id="usageText"></span><div class="meter"><div id="usageBar"></div></div></div>
 </aside>
 <main>
@@ -67,7 +48,7 @@
 </dialog>
 
 <dialog id="viewDlg" aria-label="Chart details">
-<div class="stage">
+<div id="vFrame" class="stage">
 <div class="stagebar"><button id="vClose" class="btn ghost" style="height:36px">Back to library</button><span id="vCount" class="dim"></span></div>
 <div id="vStage" class="canvas" tabindex="-1">
 <img id="vImg" alt="" draggable="false">
