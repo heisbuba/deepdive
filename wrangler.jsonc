@@ -3,6 +3,7 @@
   "main": "src/index.ts",
   "compatibility_date": "2026-11-01",
   "compatibility_flags": ["nodejs_compat"],
+  "triggers": { "crons": ["0 3 * * *"] },
   "vars": { "BETTER_AUTH_URL": "https://tdd.quantvat.name.ng" },
   "assets": {
     "directory": "./public",
