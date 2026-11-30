@@ -23,6 +23,15 @@ export const api = {
   image: (id) => call(`/api/images/${id}`),
   update: (id, body) => call(`/api/images/${id}`, json("PATCH", body)),
   trash: (id) => call(`/api/images/${id}`, { method: "DELETE" }),
+  trashList: () => call("/api/trash"),
+  restore: (id) => call(`/api/trash/${id}/restore`, { method: "POST" }),
+  purge: (id) => call(`/api/trash/${id}`, { method: "DELETE" }),
+  emptyTrash: () => call("/api/trash", { method: "DELETE" }),
+  renameTag: (id, name) => call(`/api/tags/${id}`, json("PATCH", { name })),
+  deleteTag: (id) => call(`/api/tags/${id}`, { method: "DELETE" }),
+  updateProfile: (name) => call("/api/account/profile", json("PATCH", { name })),
+  signOutAll: () => call("/api/account/sign-out-all", { method: "POST" }),
+  deleteAccount: () => call("/api/account", json("DELETE", { confirm: "DELETE" })),
   signOut: () => call("/api/auth/sign-out", json("POST", {})),
 };
 

@@ -1,10 +1,11 @@
 import { api, thumbUrl } from "./api.js";
 import { $, esc, fmtBytes, tagChip } from "./ui.js";
+import { initShell } from "./shell.js";
 import { initUpload } from "./upload.js";
 import { initViewer } from "./viewer.js";
 
 const PAGE = 48;
-const state = { tag: "all", q: "", sort: "newest", items: [], total: 0, tags: [], counts: { total: 0, untagged: 0 } };
+const state = { tag: "all", q: "", sort: "newest", items: [], total: 0, tags: [], counts: { total: 0, untagged: 0, trashed: 0 } };
 let loadId = 0;
 
 const renderSide = () => {
@@ -14,6 +15,7 @@ const renderSide = () => {
     row("all", "All charts", state.counts.total) +
     state.tags.map((t) => row(t.id, t.name, t.count, t.color)).join("") +
     row("untagged", "Untagged", state.counts.untagged);
+  $("#trashCount").textContent = state.counts.trashed || "";
 };
 
 const card = (i) => {
@@ -47,7 +49,7 @@ const renderGrid = () => {
 const loadTags = async () => {
   const d = await api.tags();
   state.tags = d.tags;
-  state.counts = { total: d.total, untagged: d.untagged };
+  state.counts = { total: d.total, untagged: d.untagged, trashed: d.trashed };
   renderSide();
 };
 
@@ -94,6 +96,8 @@ const viewer = initViewer({
   },
 });
 
+initShell({ search: true, onUpload: () => upload.open() });
+
 $("#grid").onclick = (e) => {
   const c = e.target.closest(".card");
   if (c) viewer.open(c.dataset.id);
@@ -106,7 +110,6 @@ $("#tags").onclick = (e) => {
   loadItems();
 };
 $("#more").onclick = () => loadItems(true);
-$("#upload").onclick = () => upload.open();
 $("#empty").onclick = () => !state.q && state.tag === "all" && upload.open();
 
 let searchTimer;
@@ -134,28 +137,9 @@ $("#newTag").onsubmit = async (e) => {
   $("#newTag").hidden = true;
 };
 
-$("#theme").onclick = () => {
-  const next = document.documentElement.dataset.theme === "dark" ? "light" : "dark";
-  document.documentElement.dataset.theme = next;
-  try { localStorage.setItem("tdd-theme", next); } catch {}
-  $("#theme").setAttribute("aria-label", `Switch to ${next === "dark" ? "light" : "dark"} theme`);
-};
-
-const menu = $("#userMenu");
-$("#avatar").onclick = (e) => {
-  e.stopPropagation();
-  menu.hidden = !menu.hidden;
-};
-document.addEventListener("click", () => (menu.hidden = true));
-menu.onclick = (e) => e.stopPropagation();
-$("#signout").onclick = async () => {
-  await api.signOut().catch(() => {});
-  location.href = "/login";
-};
-
-api.me().then((u) => {
-  $("#avatar").textContent = (u.name || u.email || "?").trim()[0].toUpperCase();
-  $("#who").textContent = u.name || u.email;
-});
-
 refresh();
+
+if (location.hash === "#upload") {
+  history.replaceState(null, "", "/app/");
+  upload.open();
+}

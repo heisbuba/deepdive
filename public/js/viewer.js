@@ -10,6 +10,7 @@ const PAUSE = '<path d="M8 5v14M16 5v14"/>';
 export function initViewer({ getItems, getTags, createTag, removeItem, onClose }) {
   const dlg = $("#viewDlg");
   const img = $("#vImg");
+  const frame = $("#vFrame");
   const stage = $("#vStage");
   const status = $("#vStatus");
   const prev = $("#vPrev");
@@ -95,7 +96,10 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
 
   const toggleFs = () => {
     if (document.fullscreenElement) document.exitFullscreen();
-    else dlg.requestFullscreen?.().catch(() => {});
+    else
+      frame.requestFullscreen?.().catch(() => {
+        status.textContent = "Fullscreen is not available here.";
+      });
   };
 
   const wake = () => {
@@ -163,7 +167,7 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
   next.onclick = () => show(index + 1);
   play.onclick = togglePlay;
   fs.onclick = toggleFs;
-  fs.hidden = !dlg.requestFullscreen;
+  fs.hidden = !frame.requestFullscreen;
   $("#vZoomIn").onclick = () => zoom.zoomBy(1.4);
   $("#vZoomOut").onclick = () => zoom.zoomBy(1 / 1.4);
   $("#vZoomLabel").onclick = () => zoom.reset();
@@ -203,7 +207,7 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
 
   dlg.addEventListener("pointermove", wake);
   document.addEventListener("fullscreenchange", () => {
-    dlg.classList.toggle("fs", document.fullscreenElement === dlg);
+    dlg.classList.toggle("fs", document.fullscreenElement === frame);
     wake();
   });
 
@@ -217,7 +221,7 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
 
   $("#vTrash").onclick = async () => {
     const item = current();
-    if (!item || !confirm("Move this chart to the trash?")) return;
+    if (!item) return;
     try {
       await api.trash(item.id);
     } catch {
