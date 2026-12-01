@@ -1,5 +1,6 @@
 :root{--bg:#151a1e;--surface:#1e252a;--border:#2b3139;--text:#fff;--dim:#848e9c;--soft:#c4cbd4;--accent:#10b981;--accent-text:#34d399;--danger:#ff6b7d}
 *{box-sizing:border-box}
+[hidden]{display:none!important}
 body{margin:0;background:var(--bg);color:var(--text);font-family:Inter,system-ui,sans-serif;line-height:1.5}
 a{color:var(--accent-text)}
 .logo{font-weight:900;font-size:22px;letter-spacing:-.8px;color:var(--text);text-decoration:none}
