@@ -17,26 +17,30 @@
 <small>Your charts are private to your account.</small>
 </section>
 <main class="signin">
-<a class="logo" href="/">Trading<span>DeepDive</span></a>
-<h2>Sign in or create your account</h2>
-<p>New here? Continue with Google and your account is created automatically.</p>
-<button id="google" class="btn">Continue with Google</button>
+<a class="logo mobile-logo" href="/">Trading<span>DeepDive</span></a>
+<div class="tabs" role="tablist" aria-label="Account">
+<button id="tabIn" class="tab" role="tab" aria-selected="true" type="button">Sign in</button>
+<button id="tabUp" class="tab" role="tab" aria-selected="false" type="button">Create account</button>
+</div>
+<h2 id="heading" hidden>Reset your password</h2>
+<form id="form" class="form" novalidate>
+<div id="nameField" class="field" hidden><label for="name">Name</label><input id="name" autocomplete="name" maxlength="80"></div>
+<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
+<div id="pwField" class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" maxlength="128"><small id="pwHint" class="hint" hidden>At least 10 characters.</small></div>
+<a id="forgot" href="#">Forgot password?</a>
+<div id="captcha"></div>
+<button id="submit" class="btn" type="submit">Sign in</button>
+</form>
+<div id="notice" class="notice" role="status" hidden></div>
 <div id="err" role="alert"></div>
+<a id="back" href="#" hidden>Back to sign in</a>
+<div id="social" class="social">
+<div class="or">or</div>
+<button id="google" class="btn ghost" type="button">Continue with Google</button>
+</div>
 <small>By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</small>
 </main>
 </div>
-<script>
-fetch("/api/me").then((r) => r.ok && (location.href = "/app/"));
-document.getElementById("google").onclick = async () => {
-  const r = await fetch("/api/auth/sign-in/social", {
-    method: "POST",
-    headers: { "Content-Type": "application/json" },
-    body: JSON.stringify({ provider: "google", callbackURL: "/app/" }),
-  });
-  const d = await r.json().catch(() => ({}));
-  if (d.url) location.href = d.url;
-  else document.getElementById("err").textContent = "Sign-in failed. Try again.";
-};
-</script>
+<script type="module" src="/js/login.js"></script>
 </body>
 </html>
