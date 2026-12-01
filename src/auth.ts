@@ -1,5 +1,8 @@
-import { env } from "cloudflare:workers";
+import { env, waitUntil } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
+import { captcha } from "better-auth/plugins";
+import { resetEmail, verificationEmail } from "./lib/email";
+import { hashPassword, verifyPassword } from "./lib/password";
 
 export const auth = betterAuth({
   database: env.DB,
@@ -11,4 +14,37 @@ export const auth = betterAuth({
       clientSecret: env.GOOGLE_CLIENT_SECRET,
     },
   },
+  emailAndPassword: {
+    enabled: true,
+    requireEmailVerification: true,
+    minPasswordLength: 10,
+    revokeSessionsOnPasswordReset: true,
+    password: { hash: hashPassword, verify: verifyPassword },
+    sendResetPassword: async ({ user, url }) => {
+      waitUntil(resetEmail(user.email, url));
+    },
+  },
+  emailVerification: {
+    sendOnSignUp: true,
+    sendOnSignIn: true,
+    autoSignInAfterVerification: true,
+    sendVerificationEmail: async ({ user, url }) => {
+      waitUntil(verificationEmail(user.email, url));
+    },
+  },
+  plugins: [
+    captcha({ provider: "cloudflare-turnstile", secretKey: env.TURNSTILE_SECRET_KEY }),
+  ],
+  rateLimit: {
+    enabled: true,
+    storage: "database",
+    window: 60,
+    max: 100,
+    customRules: {
+      "/sign-up/email": { window: 600, max: 5 },
+      "/request-password-reset": { window: 600, max: 3 },
+      "/send-verification-email": { window: 600, max: 3 },
+    },
+  },
+  advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
 });
