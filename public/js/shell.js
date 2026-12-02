@@ -13,7 +13,7 @@ const ICONS = {
 
 export function initShell({ search = false, onUpload } = {}) {
   $("#bar").innerHTML = `
-<a class="logo" href="/app/">Trading<span>DeepDive</span></a>
+<a class="logo" href="/app/">Deep<span> Dive</span></a>
 ${search ? `<div class="search">${svg(ICONS.search)}<input id="q" type="search" placeholder="Search notes, symbols, tags" aria-label="Search charts"></div>` : ""}
 <div class="spacer"></div>
 <button id="upload" class="btn" aria-label="Upload charts">${svg(ICONS.up)}<span>Upload</span></button>
