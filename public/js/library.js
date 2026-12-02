@@ -19,11 +19,11 @@ const renderSide = () => {
 };
 
 const card = (i) => {
-  const right = (i.title ? [i.symbol, i.timeframe] : [i.timeframe]).filter(Boolean).join(" ");
+  const sub = (i.title ? [i.symbol, i.timeframe] : [i.timeframe]).filter(Boolean).join(" · ");
   const shown = i.tags.slice(0, 2).map(tagChip).join("");
   const more = i.tags.length > 2 ? `<span class="tag plain">+${i.tags.length - 2}</span>` : "";
   return `<button class="card" data-id="${esc(i.id)}"><img loading="lazy" src="${thumbUrl(i.id)}" alt="">
-<span class="info"><span class="meta"><span>${esc(i.title || i.symbol || i.filename)}</span><span class="dim">${esc(right)}</span></span>
+<span class="info"><span class="title">${esc(i.title || i.symbol || i.filename)}</span><span class="sub">${esc(sub)}</span>
 <span class="tagrow">${shown}${more}</span></span></button>`;
 };
 

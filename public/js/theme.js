@@ -1,5 +1,7 @@
+const root = document.documentElement;
 try {
-  document.documentElement.dataset.theme = localStorage.getItem("tdd-theme") || "dark";
+  root.dataset.theme = localStorage.getItem("tdd-theme") || "dark";
+  if (localStorage.getItem("tdd-pane") === "off") root.classList.add("pane-off");
 } catch {
-  document.documentElement.dataset.theme = "dark";
+  root.dataset.theme = "dark";
 }

@@ -159,6 +159,7 @@ loadTurnstile().then(() => {
 setMode("signin");
 
 const params = new URLSearchParams(location.search);
+if (params.get("mode") === "signup") setMode("signup");
 if (params.get("error")) {
   showError("That link is invalid or has expired. Sign in to get a new verification email.");
   history.replaceState(null, "", "/login");
