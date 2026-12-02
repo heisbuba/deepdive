@@ -11,11 +11,10 @@ const CLOSE = '<path d="M6 6l12 12M18 6 6 18"/>';
 
 const bar = document.querySelector("#siteBar");
 bar.innerHTML = `
-<a class="logo" href="/">Trading<span>DeepDive</span></a>
+<a class="logo" href="/">Deep<span>dive</span></a>
 <nav class="site-nav" aria-label="Main">${LINKS.map(([t, h]) => `<a href="${h}">${t}</a>`).join("")}</nav>
 <div class="site-actions">
 <a class="signin-link" href="/login">Sign in</a>
-<a class="btn" href="/login?mode=signup">Get started</a>
 <button id="menuBtn" class="menu-btn" aria-label="Open menu" aria-expanded="false" aria-controls="sheet">${icon(MENU)}</button>
 </div>
 <div id="sheet" class="sheet" hidden>
