@@ -6,7 +6,7 @@ const layout = (heading: string, intro: string, button: string, url: string) => 
 <html><body style="margin:0;background:#f5f7fa;font-family:Arial,sans-serif;color:#1a1f24">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:12px;padding:32px"><tr><td>
-<div style="font-size:20px;font-weight:900">Trading<span style="color:#10b981">DeepDive</span></div>
+<div style="font-size:20px;font-weight:900">Deep<span style="color:#10b981">dive</span></div>
 <h1 style="font-size:20px;margin:24px 0 8px">${esc(heading)}</h1>
 <p style="font-size:15px;line-height:1.5;margin:0 0 24px">${esc(intro)}</p>
 <a href="${esc(url)}" style="display:inline-block;background:#10b981;color:#000;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">${esc(button)}</a>
@@ -30,9 +30,9 @@ export async function sendEmail(to: string, subject: string, heading: string, in
 }
 
 export const verificationEmail = (to: string, url: string) =>
-  sendEmail(to, "Verify your email for Trading Deep Dive", "Verify your email",
+  sendEmail(to, "Verify your email for Deepdive", "Verify your email",
     "Confirm your email address to finish creating your account.", "Verify email", url);
 
 export const resetEmail = (to: string, url: string) =>
-  sendEmail(to, "Reset your Trading Deep Dive password", "Reset your password",
+  sendEmail(to, "Reset your Deepdive password", "Reset your password",
     "Use the button below to choose a new password. The link works for one hour.", "Reset password", url);
