@@ -20,7 +20,7 @@ $("#form").onsubmit = async (e) => {
   if (password !== $("#confirm").value) return void ($("#err").textContent = "The passwords do not match.");
 
   $("#submit").disabled = true;
-  const r = await fetch("/api/auth/reset-password", {
+  const r = await fetch("/api/auth/reset", {
     method: "POST",
     headers: { "Content-Type": "application/json" },
     body: JSON.stringify({ newPassword: password, token }),
@@ -32,7 +32,7 @@ $("#form").onsubmit = async (e) => {
     $("#notice").hidden = false;
     $("#toLogin").textContent = "Go to sign in";
     $("#toLogin").hidden = false;
-    history.replaceState(null, "", "/reset-password");
+    history.replaceState(null, "", "/reset");
   } else {
     $("#submit").disabled = false;
     $("#err").textContent =
