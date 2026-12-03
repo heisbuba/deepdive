@@ -544,12 +544,13 @@ select {
 
 .acts {
   display: flex;
-  flex-wrap: wrap;
+  flex-wrap: nowrap;
   gap: 0.5rem;
 }
 
 .acts .btn {
-  flex: 1 1 auto;
+  flex: 1 1 0;
+  min-width: 0;
 }
 
 #empty {
@@ -1168,9 +1169,9 @@ dialog::backdrop {
     padding: 0.25rem 1rem;
   }
 
-  /* Two columns while cards fit; one column when larger text makes them too narrow */
+  /* Two equal columns on mobile (matches original layout) */
   #grid {
-    grid-template-columns: repeat(auto-fill, minmax(min(8.5rem, 100%), 1fr));
+    grid-template-columns: 1fr 1fr;
     gap: 0.75rem;
   }
 
@@ -1218,12 +1219,13 @@ dialog::backdrop {
   }
 
   .sacts {
-    width: 100%;
-    margin-left: 0;
+    width: auto;
+    margin-left: auto;
+    flex-wrap: nowrap;
   }
 
   .sacts .btn {
-    flex: 1 1 auto;
+    flex: 0 0 auto;
   }
 
   .who {
