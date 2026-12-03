@@ -32,9 +32,7 @@ export const auth = betterAuth({
       waitUntil(verificationEmail(user.email, url));
     },
   },
-  plugins: [
-    captcha({ provider: "cloudflare-turnstile", secretKey: env.TURNSTILE_SECRET_KEY }),
-  ],
+  plugins: [captcha({ provider: "cloudflare-turnstile", secretKey: env.TURNSTILE_SECRET_KEY })],
   rateLimit: {
     enabled: true,
     storage: "database",
