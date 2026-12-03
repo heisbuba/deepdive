@@ -36,7 +36,7 @@ export function initShell({ search = false, onUpload } = {}) {
   $("#bar").innerHTML = `
 <div class="bar-left">
 <button id="paneToggle" class="icon-btn flat desktop-only" aria-controls="pane" aria-expanded="true" aria-label="Hide side panel">${svg(I.panel, 22)}</button>
-<a class="logo" href="/app/">Deep<span>dive</span></a>
+<a class="logo" href="/app">Deep<span>dive</span></a>
 </div>
 <div class="mid">${search ? `<button id="searchClose" class="icon-btn flat mobile-only" aria-label="Close search">${svg(I.left, 22)}</button><div class="search">${svg(I.search)}<input id="q" type="search" placeholder="Search notes, symbols, strategies" aria-label="Search charts"><kbd class="desktop-only" aria-hidden="true">/</kbd></div>` : ""}</div>
 <div class="bar-right">
