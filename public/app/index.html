@@ -1,80 +1,213 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Charts Library · Deepdive</title>
-<script src="/js/theme.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap">
-<link rel="stylesheet" href="/css/app.css">
-</head>
-<body>
-<header class="bar" id="bar"></header>
-<div class="layout">
-<aside>
-<div class="label">STRATEGIES <a class="manage" href="/app/strategies">Manage</a></div>
-<nav id="tags" aria-label="Strategies"></nav>
-<form id="newTag" hidden><input id="newTagInput" maxlength="30" placeholder="Strategy name" aria-label="New strategy name"></form>
-<button id="addTag" class="row add" type="button">+ New strategy</button>
-<a class="row trash-link" href="/app/trash"><span>Trash</span><em id="trashCount"></em></a>
-<div class="usage"><span id="usageText"></span><div class="meter"><div id="usageBar"></div></div></div>
-</aside>
-<main>
-<div class="head">
-<div><h1 id="title">All charts</h1><div id="count" class="dim"></div></div>
-<select id="sort" aria-label="Sort charts"><option value="newest">Sort: Newest</option><option value="oldest">Sort: Oldest</option></select>
-</div>
-<div id="grid"></div>
-<div id="empty" role="status" hidden></div>
-<button id="more" class="btn ghost" hidden>Load more</button>
-</main>
-</div>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Charts Library · Deepdive</title>
+    <script src="/js/theme.js"></script>
+    <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <header class="bar" id="bar"></header>
+    <div class="layout">
+      <aside>
+        <div class="label">STRATEGIES <a class="manage" href="/app/strategies">Manage</a></div>
+        <nav id="tags" aria-label="Strategies"></nav>
+        <form id="newTag" hidden>
+          <input
+            id="newTagInput"
+            maxlength="30"
+            placeholder="Strategy name"
+            aria-label="New strategy name"
+          />
+        </form>
+        <button id="addTag" class="row add" type="button">+ New strategy</button>
+        <a class="row trash-link" href="/app/trash"><span>Trash</span><em id="trashCount"></em></a>
+        <div class="usage">
+          <span id="usageText"></span>
+          <div class="meter"><div id="usageBar"></div></div>
+        </div>
+      </aside>
+      <main>
+        <div class="head">
+          <div>
+            <h1 id="title">All charts</h1>
+            <div id="count" class="dim"></div>
+          </div>
+          <select id="sort" aria-label="Sort charts">
+            <option value="newest">Sort: Newest</option>
+            <option value="oldest">Sort: Oldest</option>
+          </select>
+        </div>
+        <div id="grid"></div>
+        <div id="empty" role="status" hidden></div>
+        <button id="more" class="btn ghost" hidden>Load more</button>
+      </main>
+    </div>
 
-<dialog id="upDlg" aria-labelledby="upTitle">
-<div class="dlg">
-<div class="dlghead"><h2 id="upTitle">Upload charts</h2><button id="upClose" class="icon-btn" aria-label="Close">
-<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" aria-hidden="true"><path d="M6 6l12 12M18 6 6 18"/></svg></button></div>
-<label id="drop" class="drop" tabindex="0">
-<input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden>
-<span>Drag charts here, paste with Ctrl+V, or browse</span>
-<small id="upLimit">PNG, JPG or WebP, up to 10 MB each</small>
-</label>
-<ul id="fileList"></ul>
-<div><span class="lbl">Apply strategies to all</span><div id="upTags" class="pills"></div></div>
-<div id="upErr" role="alert"></div>
-<div class="actions"><button id="upCancel" class="btn ghost">Cancel</button><button id="goUpload" class="btn" disabled>Upload</button></div>
-</div>
-</dialog>
+    <dialog id="upDlg" aria-labelledby="upTitle">
+      <div class="dlg">
+        <div class="dlghead">
+          <h2 id="upTitle">Upload charts</h2>
+          <button id="upClose" class="icon-btn" aria-label="Close">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              aria-hidden="true"
+            >
+              <path d="M6 6l12 12M18 6 6 18" />
+            </svg>
+          </button>
+        </div>
+        <label id="drop" class="drop" tabindex="0">
+          <input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+          <span>Drag charts here, paste with Ctrl+V, or browse</span>
+          <small id="upLimit">PNG, JPG or WebP, up to 10 MB each</small>
+        </label>
+        <ul id="fileList"></ul>
+        <div>
+          <span class="lbl">Apply strategies to all</span>
+          <div id="upTags" class="pills"></div>
+        </div>
+        <div id="upErr" role="alert"></div>
+        <div class="actions">
+          <button id="upCancel" class="btn ghost">Cancel</button
+          ><button id="goUpload" class="btn" disabled>Upload</button>
+        </div>
+      </div>
+    </dialog>
 
-<dialog id="viewDlg" aria-label="Chart details">
-<div id="vFrame" class="stage">
-<div class="stagebar"><button id="vClose" class="btn ghost" style="height:36px">Back to library</button><span id="vCount" class="dim"></span></div>
-<div id="vStage" class="canvas" tabindex="-1">
-<img id="vImg" alt="" draggable="false">
-<div id="vErr" class="dim" hidden>Could not load this chart.</div>
-<button id="vPrev" class="icon-btn nav prev" aria-label="Previous chart"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m15 5-7 7 7 7"/></svg></button>
-<button id="vNext" class="icon-btn nav next" aria-label="Next chart"><svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="m9 5 7 7-7 7"/></svg></button>
-<span class="hint">Pinch to zoom, swipe for next</span>
-</div>
-<div class="toolbar">
-<button id="vZoomOut" class="icon-btn" aria-label="Zoom out"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M5 12h14"/></svg></button>
-<button id="vZoomLabel" class="zoomlabel" aria-label="Reset zoom">100%</button>
-<button id="vZoomIn" class="icon-btn" aria-label="Zoom in"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M12 5v14M5 12h14"/></svg></button>
-<button id="vPlay" class="icon-btn" aria-label="Start slideshow" aria-pressed="false"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M7 5v14l11-7z"/></svg></button>
-<button id="vFs" class="icon-btn" aria-label="Fullscreen"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5"/></svg></button>
-</div>
-</div>
-<div class="panel">
-<div><label for="vTitle">Title</label><input id="vTitle" maxlength="200"></div>
-<div class="two"><div><label for="vSymbol">Symbol</label><input id="vSymbol" maxlength="30"></div><div><label for="vTf">Timeframe</label><input id="vTf" maxlength="10"></div></div>
-<div><span class="lbl">Strategies</span><div id="vTags" class="pills"></div></div>
-<div><label for="vNotes">Notes</label><textarea id="vNotes" maxlength="5000"></textarea></div>
-<div id="vMeta"></div>
-<div id="vStatus" role="status"></div>
-<button id="vTrash" class="btn danger">Move to trash</button>
-</div>
-</dialog>
-<script type="module" src="/js/library.js"></script>
-</body>
+    <dialog id="viewDlg" aria-label="Chart details">
+      <div id="vFrame" class="stage">
+        <div class="stagebar">
+          <button id="vClose" class="btn ghost small">Back to library</button
+          ><span id="vCount" class="dim"></span>
+        </div>
+        <div id="vStage" class="canvas" tabindex="-1">
+          <img id="vImg" alt="" draggable="false" />
+          <div id="vErr" class="dim" hidden>Could not load this chart.</div>
+          <button id="vPrev" class="icon-btn nav prev" aria-label="Previous chart">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m15 5-7 7 7 7" />
+            </svg>
+          </button>
+          <button id="vNext" class="icon-btn nav next" aria-label="Next chart">
+            <svg
+              width="22"
+              height="22"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="m9 5 7 7-7 7" />
+            </svg>
+          </button>
+          <span class="hint">Pinch to zoom, swipe for next</span>
+        </div>
+        <div class="toolbar">
+          <button id="vZoomOut" class="icon-btn" aria-label="Zoom out">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M5 12h14" />
+            </svg>
+          </button>
+          <button id="vZoomLabel" class="zoomlabel" aria-label="Reset zoom">100%</button>
+          <button id="vZoomIn" class="icon-btn" aria-label="Zoom in">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </button>
+          <button id="vPlay" class="icon-btn" aria-label="Start slideshow" aria-pressed="false">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M7 5v14l11-7z" />
+            </svg>
+          </button>
+          <button id="vFs" class="icon-btn" aria-label="Fullscreen">
+            <svg
+              width="18"
+              height="18"
+              viewBox="0 0 24 24"
+              fill="none"
+              stroke="currentColor"
+              stroke-width="2"
+              stroke-linecap="round"
+              stroke-linejoin="round"
+              aria-hidden="true"
+            >
+              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+            </svg>
+          </button>
+        </div>
+      </div>
+      <div class="panel">
+        <div><label for="vTitle">Title</label><input id="vTitle" maxlength="200" /></div>
+        <div class="two">
+          <div><label for="vSymbol">Symbol</label><input id="vSymbol" maxlength="30" /></div>
+          <div><label for="vTf">Timeframe</label><input id="vTf" maxlength="10" /></div>
+        </div>
+        <div>
+          <span class="lbl">Strategies</span>
+          <div id="vTags" class="pills"></div>
+        </div>
+        <div>
+          <label for="vNotes">Notes</label><textarea id="vNotes" maxlength="5000"></textarea>
+        </div>
+        <div id="vMeta"></div>
+        <div id="vStatus" role="status"></div>
+        <button id="vTrash" class="btn danger">Move to trash</button>
+      </div>
+    </dialog>
+    <script type="module" src="/js/library.js"></script>
+  </body>
 </html>

@@ -1,35 +1,39 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
-<head>
-<title>Trash · Deepdive</title>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<script src="/js/theme.js"></script>
-<link rel="preconnect" href="https://fonts.googleapis.com">
-<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap">
-<link rel="stylesheet" href="/css/app.css">
-</head>
-<body>
-<header class="bar" id="bar"></header>
-<div class="layout">
-<aside class="nav-only">
-<div class="label">LIBRARY</div>
-<nav class="side">
-<a class="row" href="/app/"><span>All charts</span></a>
-<a class="row" href="/app/strategies"><span>Strategies</span></a>
-<a class="row on" href="/app/trash"><span>Trash</span></a>
-</nav>
-</aside>
-<main>
-<div class="head">
-<div><h1>Trash</h1><div id="note" class="dim"></div></div>
-<button id="emptyBtn" class="btn danger" hidden>Empty trash</button>
-</div>
-<div id="grid"></div>
-<div id="empty" role="status" hidden>The trash is empty.</div>
-<div id="err" class="err" role="alert"></div>
-</main>
-</div>
-<script type="module" src="/js/trash.js"></script>
-</body>
+  <head>
+    <title>Trash · Deepdive</title>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <script src="/js/theme.js"></script>
+    <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/app.css" />
+  </head>
+  <body>
+    <header class="bar" id="bar"></header>
+    <div class="layout">
+      <aside class="nav-only">
+        <div class="label">LIBRARY</div>
+        <nav class="side">
+          <a class="row" href="/app/"><span>All charts</span></a>
+          <a class="row" href="/app/strategies"><span>Strategies</span></a>
+          <a class="row on" href="/app/trash"><span>Trash</span></a>
+        </nav>
+      </aside>
+      <main>
+        <div class="head">
+          <div>
+            <h1>Trash</h1>
+            <div id="note" class="dim"></div>
+          </div>
+          <button id="emptyBtn" class="btn danger" hidden>Empty trash</button>
+        </div>
+        <div id="grid"></div>
+        <div id="empty" role="status" hidden>The trash is empty.</div>
+        <div id="err" class="err" role="alert"></div>
+      </main>
+    </div>
+    <script type="module" src="/js/trash.js"></script>
+  </body>
 </html>
