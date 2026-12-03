@@ -1,3 +1,7 @@
+import { redirectIfSignedIn } from "./guest.js";
+
+redirectIfSignedIn();
+
 const LINKS = [
   ["Features", "/#features"],
   ["How it works", "/#how"],

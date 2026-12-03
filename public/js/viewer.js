@@ -17,7 +17,12 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
   const next = $("#vNext");
   const play = $("#vPlay");
   const fs = $("#vFs");
-  const fields = { title: $("#vTitle"), symbol: $("#vSymbol"), timeframe: $("#vTf"), notes: $("#vNotes") };
+  const fields = {
+    title: $("#vTitle"),
+    symbol: $("#vSymbol"),
+    timeframe: $("#vTf"),
+    notes: $("#vNotes"),
+  };
   const selected = new Set();
   let index = -1;
   let token = 0;
@@ -41,7 +46,8 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
     status.textContent = "Saving...";
     try {
       await api.update(item.id, body);
-      for (const k of ["title", "symbol", "timeframe"]) if (k in body) item[k] = body[k].trim() || null;
+      for (const k of ["title", "symbol", "timeframe"])
+        if (k in body) item[k] = body[k].trim() || null;
       if (body.tags) item.tags = getTags().filter((t) => selected.has(t.id));
       status.textContent = "Saved";
     } catch {
@@ -105,7 +111,8 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
   const wake = () => {
     dlg.classList.remove("idle");
     clearTimeout(idleTimer);
-    if (document.fullscreenElement) idleTimer = setTimeout(() => dlg.classList.add("idle"), IDLE_MS);
+    if (document.fullscreenElement)
+      idleTimer = setTimeout(() => dlg.classList.add("idle"), IDLE_MS);
   };
 
   const show = async (i) => {
@@ -179,18 +186,35 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
     if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
     const items = getItems();
     switch (e.key) {
-      case "ArrowLeft": show(index - 1); break;
-      case "ArrowRight": show(index + 1); break;
-      case "Home": show(0); break;
-      case "End": show(items.length - 1); break;
+      case "ArrowLeft":
+        show(index - 1);
+        break;
+      case "ArrowRight":
+        show(index + 1);
+        break;
+      case "Home":
+        show(0);
+        break;
+      case "End":
+        show(items.length - 1);
+        break;
       case " ":
         if (tag === "BUTTON") return;
         togglePlay();
         break;
-      case "f": case "F": toggleFs(); break;
-      case "+": case "=": zoom.zoomBy(1.4); break;
-      case "-": zoom.zoomBy(1 / 1.4); break;
-      default: return;
+      case "f":
+      case "F":
+        toggleFs();
+        break;
+      case "+":
+      case "=":
+        zoom.zoomBy(1.4);
+        break;
+      case "-":
+        zoom.zoomBy(1 / 1.4);
+        break;
+      default:
+        return;
     }
     e.preventDefault();
   };

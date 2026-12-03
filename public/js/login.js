@@ -1,3 +1,5 @@
+import { redirectIfSignedIn } from "./guest.js";
+
 const SITE_KEY = "0x4AAAAAAGar7d-vezU0MzDf";
 const MIN_PASSWORD = 10;
 
@@ -14,7 +16,8 @@ const loadTurnstile = () =>
   new Promise((resolve) => {
     window.onTurnstileLoad = resolve;
     const s = document.createElement("script");
-    s.src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit";
+    s.src =
+      "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit";
     s.async = true;
     document.head.append(s);
   });
@@ -22,7 +25,11 @@ const loadTurnstile = () =>
 const post = async (path, body, withCaptcha = true) => {
   const headers = { "Content-Type": "application/json" };
   if (withCaptcha) headers["x-captcha-response"] = state.token;
-  const r = await fetch(`/api/auth${path}`, { method: "POST", headers, body: JSON.stringify(body) });
+  const r = await fetch(`/api/auth${path}`, {
+    method: "POST",
+    headers,
+    body: JSON.stringify(body),
+  });
   const data = await r.json().catch(() => ({}));
   return { ok: r.ok, status: r.status, data };
 };
@@ -71,11 +78,13 @@ const friendly = (res) => {
   if (code === "EMAIL_NOT_VERIFIED") return null;
   if (code === "INVALID_EMAIL_OR_PASSWORD") return "Incorrect email or password.";
   if (code === "PASSWORD_TOO_SHORT") return `Password must be at least ${MIN_PASSWORD} characters.`;
-  if (code === "VERIFICATION_FAILED" || code === "MISSING_RESPONSE") return "The security check failed. Please try again.";
+  if (code === "VERIFICATION_FAILED" || code === "MISSING_RESPONSE")
+    return "The security check failed. Please try again.";
   return res.data.message || "Something went wrong. Please try again.";
 };
 
-const resendLink = (email) => `<a href="#" id="resend" data-email="${esc(email)}">Resend the email</a>`;
+const resendLink = (email) =>
+  `<a href="#" id="resend" data-email="${esc(email)}">Resend the email</a>`;
 
 const submit = async (e) => {
   e.preventDefault();
@@ -98,21 +107,27 @@ const submit = async (e) => {
   try {
     if (state.mode === "signin") {
       const res = await post("/sign-in/email", { email, password, callbackURL: "/app/" });
-      if (res.ok) return void (location.href = "/app/");
+      if (res.ok) return void location.replace("/app/");
       if (res.data.code === "EMAIL_NOT_VERIFIED") {
-        showNotice(`Please verify your email first. We just sent you a new link. ${resendLink(email)}`);
+        showNotice(
+          `Please verify your email first. We just sent you a new link. ${resendLink(email)}`,
+        );
       } else showError(friendly(res));
     } else if (state.mode === "signup") {
       const res = await post("/sign-up/email", { name, email, password, callbackURL: "/login" });
       if (res.ok) {
         $("#form").hidden = true;
-        showNotice(`Check your email. We sent a verification link to <strong>${esc(email)}</strong>. Open it to finish creating your account. ${resendLink(email)}`);
+        showNotice(
+          `Check your email. We sent a verification link to <strong>${esc(email)}</strong>. Open it to finish creating your account. ${resendLink(email)}`,
+        );
       } else showError(friendly(res));
     } else {
       const res = await post("/request-password-reset", { email, redirectTo: "/reset-password" });
       if (res.ok) {
         $("#form").hidden = true;
-        showNotice(`If an account exists for <strong>${esc(email)}</strong>, we sent a link to reset the password.`);
+        showNotice(
+          `If an account exists for <strong>${esc(email)}</strong>, we sent a link to reset the password.`,
+        );
       } else showError(friendly(res));
     }
   } finally {
@@ -132,7 +147,11 @@ $("#notice").onclick = async (e) => {
   const a = e.target.closest("#resend");
   if (!a) return;
   e.preventDefault();
-  const res = await post("/send-verification-email", { email: a.dataset.email, callbackURL: "/login" }, false);
+  const res = await post(
+    "/send-verification-email",
+    { email: a.dataset.email, callbackURL: "/login" },
+    false,
+  );
   if (res.ok) a.textContent = "Sent. Check your inbox.";
   else $("#err").textContent = friendly(res);
 };
@@ -143,8 +162,7 @@ $("#google").onclick = async () => {
   else showError("Sign-in failed. Try again.");
 };
 
-
-fetch("/api/me").then((r) => r.ok && (location.href = "/app/"));
+redirectIfSignedIn();
 
 loadTurnstile().then(() => {
   state.widget = window.turnstile.render("#captcha", {

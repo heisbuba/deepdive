@@ -1,13 +1,14 @@
 export const $ = (selector) => document.querySelector(selector);
 
-export const esc = (v) =>
-  String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 
 export const fmtBytes = (b) =>
-  b >= 1048576 ? `${(b / 1048576).toFixed(b >= 10485760 ? 0 : 1)} MB` : `${Math.max(1, Math.ceil(b / 1024))} KB`;
+  b >= 1048576
+    ? `${(b / 1048576).toFixed(b >= 10485760 ? 0 : 1)} MB`
+    : `${Math.max(1, Math.ceil(b / 1024))} KB`;
 
 export const tagChip = (t) =>
-  `<span class="tag" style="--c:${esc(t.color || "#848e9c")}">${esc(t.name)}</span>`;
+  `<span class="tag" style="--c:${esc(t.color || "var(--dim)")}">${esc(t.name)}</span>`;
 
 export function tagPicker(el, { getTags, selected, onChange, onCreate }) {
   const render = () => {

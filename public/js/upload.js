@@ -35,7 +35,9 @@ export function initUpload({ getTags, createTag, onDone }) {
   const render = () => {
     list.innerHTML = items
       .map(
-        (it) => `<li><div class="top"><span>${esc(it.file.name)}</span><span class="dim">${esc(it.error || (it.done ? "Done" : fmtBytes(it.file.size)))}</span></div>
+        (
+          it,
+        ) => `<li><div class="top"><span>${esc(it.file.name)}</span><span class="dim">${esc(it.error || (it.done ? "Done" : fmtBytes(it.file.size)))}</span></div>
 <div class="meter"><div style="width:${Math.round(it.pct * 100)}%"></div></div></li>`,
       )
       .join("");
@@ -48,7 +50,8 @@ export function initUpload({ getTags, createTag, onDone }) {
     err.textContent = "";
     for (const file of files) {
       if (!TYPES.test(file.type)) err.textContent = `${file.name}: only PNG, JPG or WebP files.`;
-      else if (file.size > maxFile) err.textContent = `${file.name} is larger than ${fmtBytes(maxFile)}.`;
+      else if (file.size > maxFile)
+        err.textContent = `${file.name} is larger than ${fmtBytes(maxFile)}.`;
       else items.push({ file, pct: 0, done: false, error: "" });
     }
     render();
@@ -75,7 +78,9 @@ export function initUpload({ getTags, createTag, onDone }) {
         if (xhr.status === 201) return resolve();
         if (xhr.status === 401) location.href = "/login";
         let msg = "upload failed";
-        try { msg = JSON.parse(xhr.responseText).error || msg; } catch {}
+        try {
+          msg = JSON.parse(xhr.responseText).error || msg;
+        } catch {}
         reject(new Error(msg));
       };
       xhr.onerror = () => reject(new Error("network error"));
@@ -124,7 +129,8 @@ export function initUpload({ getTags, createTag, onDone }) {
     add(input.files);
     input.value = "";
   };
-  drop.onkeydown = (e) => (e.key === "Enter" || e.key === " ") && (e.preventDefault(), input.click());
+  drop.onkeydown = (e) =>
+    (e.key === "Enter" || e.key === " ") && (e.preventDefault(), input.click());
   drop.ondragover = (e) => (e.preventDefault(), drop.classList.add("over"));
   drop.ondragleave = () => drop.classList.remove("over");
   drop.ondrop = (e) => {

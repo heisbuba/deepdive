@@ -47,7 +47,10 @@ $("#grid").onclick = (e) => {
   const id = b?.closest(".card")?.dataset.id;
   if (!id) return;
   if (b.dataset.act === "restore") run(() => api.restore(id));
-  if (b.dataset.act === "purge" && confirm("Delete this chart permanently? This cannot be undone.")) {
+  if (
+    b.dataset.act === "purge" &&
+    confirm("Delete this chart permanently? This cannot be undone.")
+  ) {
     run(() => api.purge(id));
   }
 };

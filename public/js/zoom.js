@@ -89,7 +89,14 @@ export function initZoom({ stage, img, label, onSwipe, onChange }) {
     stage.setPointerCapture?.(e.pointerId);
     pointers.set(e.pointerId, { x: e.clientX, y: e.clientY });
     if (pointers.size === 1) {
-      drag = { startX: e.clientX, startY: e.clientY, lastX: e.clientX, lastY: e.clientY, mode: null, time: Date.now() };
+      drag = {
+        startX: e.clientX,
+        startY: e.clientY,
+        lastX: e.clientX,
+        lastY: e.clientY,
+        mode: null,
+        time: Date.now(),
+      };
     } else if (pointers.size === 2) {
       drag = null;
       pinch = { dist: dist(), scale0: scale };
@@ -146,7 +153,10 @@ export function initZoom({ stage, img, label, onSwipe, onChange }) {
 
     if (e.type === "pointerup" && Math.hypot(dx, dy) < 10 && Date.now() - done.time < 300) {
       const now = Date.now();
-      if (now - lastTap.time < DOUBLE_TAP_MS && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30) {
+      if (
+        now - lastTap.time < DOUBLE_TAP_MS &&
+        Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30
+      ) {
         toggle(e.clientX, e.clientY);
         lastTap = { time: 0, x: 0, y: 0 };
       } else lastTap = { time: now, x: e.clientX, y: e.clientY };

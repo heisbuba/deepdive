@@ -10,7 +10,8 @@ const I = {
   search: '<circle cx="11" cy="11" r="7"/><path d="m20 20-3.5-3.5"/>',
   up: '<path d="M12 16V4m0 0-4 4m4-4 4 4M4 20h16"/>',
   panel: '<rect x="3" y="4" width="18" height="16" rx="2"/><path d="M9 4v16"/>',
-  library: '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
+  library:
+    '<rect x="3" y="3" width="7" height="7" rx="1"/><rect x="14" y="3" width="7" height="7" rx="1"/><rect x="3" y="14" width="7" height="7" rx="1"/><rect x="14" y="14" width="7" height="7" rx="1"/>',
   tag: '<path d="M20 12 12 20 4 12V4h8z"/><circle cx="8.5" cy="8.5" r="1.2"/>',
   bin: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
   user: '<circle cx="12" cy="8" r="4"/><path d="M4 21c0-4 4-6 8-6s8 2 8 6"/>',
@@ -60,9 +61,19 @@ ${NAV.map((n) => `<a class="mi" role="menuitem" href="${n.href}">${svg(n.icon)}<
     "beforeend",
     `<button id="paneTab" class="pane-tab" aria-label="Show side panel">${svg(I.right, 14)}</button>
 <nav class="tabbar" aria-label="Main">
-${NAV.slice(0, 2).map((n) => `<a class="tab${here(n.href) ? " on" : ""}" href="${n.href}">${svg(n.icon, 22)}<span>${n.label}</span></a>`).join("")}
+${NAV.slice(0, 2)
+  .map(
+    (n) =>
+      `<a class="tab${here(n.href) ? " on" : ""}" href="${n.href}">${svg(n.icon, 22)}<span>${n.label}</span></a>`,
+  )
+  .join("")}
 <div class="tab-up"><button id="tabUpload" aria-label="Upload charts">${svg(I.plus, 24)}</button></div>
-${NAV.slice(2).map((n) => `<a class="tab${here(n.href) ? " on" : ""}" href="${n.href}">${svg(n.icon, 22)}<span>${n.label}</span></a>`).join("")}
+${NAV.slice(2)
+  .map(
+    (n) =>
+      `<a class="tab${here(n.href) ? " on" : ""}" href="${n.href}">${svg(n.icon, 22)}<span>${n.label}</span></a>`,
+  )
+  .join("")}
 </nav>`,
   );
   document.body.classList.add("has-tabbar");
@@ -75,12 +86,15 @@ ${NAV.slice(2).map((n) => `<a class="tab${here(n.href) ? " on" : ""}" href="${n.
     const label = `Switch to ${dark ? "light" : "dark"} theme`;
     $("#theme").innerHTML = svg(dark ? I.moon : I.sun);
     $("#theme").setAttribute("aria-label", label);
-    $("#themeMenu").innerHTML = `${svg(dark ? I.sun : I.moon)}<span>${dark ? "Light theme" : "Dark theme"}</span>`;
+    $("#themeMenu").innerHTML =
+      `${svg(dark ? I.sun : I.moon)}<span>${dark ? "Light theme" : "Dark theme"}</span>`;
   };
   const toggleTheme = () => {
     const next = root.dataset.theme === "dark" ? "light" : "dark";
     root.dataset.theme = next;
-    try { localStorage.setItem("tdd-theme", next); } catch {}
+    try {
+      localStorage.setItem("tdd-theme", next);
+    } catch {}
     paintTheme();
   };
   $("#theme").onclick = toggleTheme;
@@ -94,7 +108,9 @@ ${NAV.slice(2).map((n) => `<a class="tab${here(n.href) ? " on" : ""}" href="${n.
   };
   const setPane = (off) => {
     root.classList.toggle("pane-off", off);
-    try { localStorage.setItem("tdd-pane", off ? "off" : "on"); } catch {}
+    try {
+      localStorage.setItem("tdd-pane", off ? "off" : "on");
+    } catch {}
     paintPane();
   };
   $("#paneToggle").onclick = () => setPane(!root.classList.contains("pane-off"));

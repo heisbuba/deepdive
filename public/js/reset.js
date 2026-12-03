@@ -17,7 +17,8 @@ $("#form").onsubmit = async (e) => {
   if (password.length < MIN_PASSWORD) {
     return void ($("#err").textContent = `Password must be at least ${MIN_PASSWORD} characters.`);
   }
-  if (password !== $("#confirm").value) return void ($("#err").textContent = "The passwords do not match.");
+  if (password !== $("#confirm").value)
+    return void ($("#err").textContent = "The passwords do not match.");
 
   $("#submit").disabled = true;
   const r = await fetch("/api/auth/reset", {
@@ -36,6 +37,8 @@ $("#form").onsubmit = async (e) => {
   } else {
     $("#submit").disabled = false;
     $("#err").textContent =
-      data.code === "INVALID_TOKEN" ? "This reset link is invalid or has expired." : data.message || "Could not update the password.";
+      data.code === "INVALID_TOKEN"
+        ? "This reset link is invalid or has expired."
+        : data.message || "Could not update the password.";
   }
 };

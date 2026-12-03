@@ -5,7 +5,15 @@ import { initUpload } from "./upload.js";
 import { initViewer } from "./viewer.js";
 
 const PAGE = 48;
-const state = { tag: "all", q: "", sort: "newest", items: [], total: 0, tags: [], counts: { total: 0, untagged: 0, trashed: 0 } };
+const state = {
+  tag: "all",
+  q: "",
+  sort: "newest",
+  items: [],
+  total: 0,
+  tags: [],
+  counts: { total: 0, untagged: 0, trashed: 0 },
+};
 let loadId = 0;
 
 const renderSide = () => {
