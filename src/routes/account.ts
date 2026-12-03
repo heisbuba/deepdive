@@ -35,8 +35,15 @@ account.post("/sign-out-all", async (c) => {
 });
 
 type ChartRow = {
-  r2_key: string; filename: string; title: string | null; symbol: string | null;
-  timeframe: string | null; notes: string; width: number | null; height: number | null; created_at: number;
+  r2_key: string;
+  filename: string;
+  title: string | null;
+  symbol: string | null;
+  timeframe: string | null;
+  notes: string;
+  width: number | null;
+  height: number | null;
+  created_at: number;
 };
 
 account.get("/export", async (c) => {
@@ -60,7 +67,9 @@ account.get("/export", async (c) => {
 
   const tagMap = new Map<string, string[]>();
   for (const l of links) tagMap.set(l.image_id, [...(tagMap.get(l.image_id) ?? []), l.name]);
-  const files = rows.map((r, i) => `charts/${String(i + 1).padStart(3, "0")}-${safeName(r.filename)}`);
+  const files = rows.map(
+    (r, i) => `charts/${String(i + 1).padStart(3, "0")}-${safeName(r.filename)}`,
+  );
 
   const { readable, writable } = new TransformStream<Uint8Array>();
   const writer = writable.getWriter();

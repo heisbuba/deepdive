@@ -96,10 +96,18 @@ images.post("/", async (c) => {
           (id, user_id, r2_key, thumb_key, filename, mime, size_bytes, width, height, title, symbol, timeframe)
          VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
-        id, userId, key, thumbKey,
-        text(file.name, 200) ?? "chart", mime, file.size,
-        int(form.get("width")), int(form.get("height")),
-        text(form.get("title"), 200), text(form.get("symbol"), 30), text(form.get("timeframe"), 10),
+        id,
+        userId,
+        key,
+        thumbKey,
+        text(file.name, 200) ?? "chart",
+        mime,
+        file.size,
+        int(form.get("width")),
+        int(form.get("height")),
+        text(form.get("title"), 200),
+        text(form.get("symbol"), 30),
+        text(form.get("timeframe"), 10),
       ),
       ...tagIds.map((t) =>
         env.DB.prepare("INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(id, t),
@@ -186,7 +194,11 @@ images.patch("/:id", async (c) => {
 
   const sets = ["updated_at = unixepoch()"];
   const args: unknown[] = [];
-  for (const [field, max] of [["title", 200], ["symbol", 30], ["timeframe", 10]] as const) {
+  for (const [field, max] of [
+    ["title", 200],
+    ["symbol", 30],
+    ["timeframe", 10],
+  ] as const) {
     if (field in body) {
       sets.push(`${field} = ?`);
       args.push(text(body[field], max));
@@ -199,7 +211,9 @@ images.patch("/:id", async (c) => {
 
   const statements = [
     env.DB.prepare(`UPDATE images SET ${sets.join(", ")} WHERE id = ? AND user_id = ?`).bind(
-      ...args, id, userId,
+      ...args,
+      id,
+      userId,
     ),
   ];
   if ("tags" in body) {
