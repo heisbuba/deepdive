@@ -5,8 +5,8 @@
   "compatibility_flags": ["nodejs_compat"],
   "triggers": { "crons": ["0 3 * * *"] },
   "vars": {
-  "BETTER_AUTH_URL": "https://tdd.quantvat.name.ng",
-  "EMAIL_FROM": "Trading Deep Dive <noreply@mail.quantvat.name.ng>"
+  "BETTER_AUTH_URL": "https://deepdive.quantvat.name.ng",
+  "EMAIL_FROM": "Deepdive <noreply@mail.deepdve.quantvat.name.ng>"
 },
   "assets": {
     "directory": "./public",
