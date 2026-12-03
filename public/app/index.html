@@ -14,17 +14,17 @@
     <header class="bar" id="bar"></header>
     <div class="layout">
       <aside>
-        <div class="label">STRATEGIES <a class="manage" href="/app/strategies">Manage</a></div>
+        <div class="label">SETUPS <a class="manage" href="/app/strategies">Manage</a></div>
         <nav id="tags" aria-label="Strategies"></nav>
         <form id="newTag" hidden>
           <input
             id="newTagInput"
             maxlength="30"
-            placeholder="Strategy name"
-            aria-label="New strategy name"
+            placeholder="Setup name"
+            aria-label="New setup name"
           />
         </form>
-        <button id="addTag" class="row add" type="button">+ New strategy</button>
+        <button id="addTag" class="row add" type="button">+ New setup</button>
         <a class="row trash-link" href="/app/trash"><span>Trash</span><em id="trashCount"></em></a>
         <div class="usage">
           <span id="usageText"></span>
@@ -74,7 +74,7 @@
         </label>
         <ul id="fileList"></ul>
         <div>
-          <span class="lbl">Apply strategies to all</span>
+          <span class="lbl">Apply setups to all</span>
           <div id="upTags" class="pills"></div>
         </div>
         <div id="upErr" role="alert"></div>
