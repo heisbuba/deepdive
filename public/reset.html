@@ -1,24 +1,36 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Reset password · Deepdive</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap"><link rel="stylesheet" href="/css/site.css">
-</head>
-<body>
-<main class="center-card">
-<a class="logo" href="/">Deep<span>dive</span></a>
-<h2>Choose a new password</h2>
-<form id="form" class="form" novalidate>
-<div class="field"><label for="password">New password</label><input id="password" type="password" autocomplete="new-password" maxlength="128"><small class="hint">At least 10 characters.</small></div>
-<div class="field"><label for="confirm">Confirm new password</label><input id="confirm" type="password" autocomplete="new-password" maxlength="128"></div>
-<button id="submit" class="btn" type="submit">Update password</button>
-</form>
-<div id="notice" class="notice" role="status" hidden></div>
-<div id="err" role="alert"></div>
-<a id="toLogin" href="/login" hidden>Go to sign in</a>
-</main>
-<script type="module" src="/js/reset.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Reset password · Deepdive</title>
+    <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+  </head>
+  <body>
+    <main class="center-card">
+      <a class="logo" href="/">Deep<span>dive</span></a>
+      <h2>Choose a new password</h2>
+      <form id="form" class="form" novalidate>
+        <div class="field">
+          <label for="password">New password</label
+          ><input id="password" type="password" autocomplete="new-password" maxlength="128" /><small
+            class="hint"
+            >At least 10 characters.</small
+          >
+        </div>
+        <div class="field">
+          <label for="confirm">Confirm new password</label
+          ><input id="confirm" type="password" autocomplete="new-password" maxlength="128" />
+        </div>
+        <button id="submit" class="btn" type="submit">Update password</button>
+      </form>
+      <div id="notice" class="notice" role="status" hidden></div>
+      <div id="err" role="alert"></div>
+      <a id="toLogin" href="/login" hidden>Go to sign in</a>
+    </main>
+    <script type="module" src="/js/reset.js"></script>
+  </body>
 </html>

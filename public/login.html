@@ -1,46 +1,73 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Sign in · Deepdive</title>
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap"><link rel="stylesheet" href="/css/site.css">
-</head>
-<body>
-<div class="split">
-<section class="pitch">
-<a class="logo" href="/">Deep<span>dive</span></a>
-<div>
-<h1>Study your own setups.</h1>
-<ul><li>Upload your chart screenshots</li><li>Tag them by strategy</li><li>Review them later with your notes</li></ul>
-</div>
-<small>Your charts are private to your account.</small>
-</section>
-<main class="signin">
-<a class="logo mobile-logo" href="/">Trading<span>DeepDive</span></a>
-<div class="tabs" role="tablist" aria-label="Account">
-<button id="tabIn" class="tab" role="tab" aria-selected="true" type="button">Sign in</button>
-<button id="tabUp" class="tab" role="tab" aria-selected="false" type="button">Create account</button>
-</div>
-<h2 id="heading" hidden>Reset your password</h2>
-<form id="form" class="form" novalidate>
-<div id="nameField" class="field" hidden><label for="name">Name</label><input id="name" autocomplete="name" maxlength="80"></div>
-<div class="field"><label for="email">Email</label><input id="email" type="email" autocomplete="email" placeholder="you@example.com"></div>
-<div id="pwField" class="field"><label for="password">Password</label><input id="password" type="password" autocomplete="current-password" maxlength="128"><small id="pwHint" class="hint" hidden>At least 10 characters.</small></div>
-<a id="forgot" href="#">Forgot password?</a>
-<div id="captcha"></div>
-<button id="submit" class="btn" type="submit">Sign in</button>
-</form>
-<div id="notice" class="notice" role="status" hidden></div>
-<div id="err" role="alert"></div>
-<a id="back" href="#" hidden>Back to sign in</a>
-<div id="social" class="social">
-<div class="or">or</div>
-<button id="google" class="btn ghost" type="button">Continue with Google</button>
-</div>
-<small>By continuing you agree to the <a href="/terms">Terms</a> and <a href="/privacy">Privacy Policy</a>.</small>
-</main>
-</div>
-<script type="module" src="/js/login.js"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Sign in · Deepdive</title>
+    <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+  </head>
+  <body>
+    <div class="split">
+      <section class="pitch">
+        <a class="logo" href="/">Deep<span>dive</span></a>
+        <div>
+          <h1>Study your own setups.</h1>
+          <ul>
+            <li>Upload your chart screenshots</li>
+            <li>Tag them by strategy</li>
+            <li>Review them later with your notes</li>
+          </ul>
+        </div>
+        <small>Your charts are private to your account.</small>
+      </section>
+      <main class="signin">
+        <a class="logo mobile-logo" href="/">Trading<span>DeepDive</span></a>
+        <div class="tabs" role="tablist" aria-label="Account">
+          <button id="tabIn" class="tab" role="tab" aria-selected="true" type="button">
+            Sign in
+          </button>
+          <button id="tabUp" class="tab" role="tab" aria-selected="false" type="button">
+            Create account
+          </button>
+        </div>
+        <h2 id="heading" hidden>Reset your password</h2>
+        <form id="form" class="form" novalidate>
+          <div id="nameField" class="field" hidden>
+            <label for="name">Name</label><input id="name" autocomplete="name" maxlength="80" />
+          </div>
+          <div class="field">
+            <label for="email">Email</label
+            ><input id="email" type="email" autocomplete="email" placeholder="you@example.com" />
+          </div>
+          <div id="pwField" class="field">
+            <label for="password">Password</label
+            ><input
+              id="password"
+              type="password"
+              autocomplete="current-password"
+              maxlength="128"
+            /><small id="pwHint" class="hint" hidden>At least 10 characters.</small>
+          </div>
+          <a id="forgot" href="#">Forgot password?</a>
+          <div id="captcha"></div>
+          <button id="submit" class="btn" type="submit">Sign in</button>
+        </form>
+        <div id="notice" class="notice" role="status" hidden></div>
+        <div id="err" role="alert"></div>
+        <a id="back" href="#" hidden>Back to sign in</a>
+        <div id="social" class="social">
+          <div class="or">or</div>
+          <button id="google" class="btn ghost" type="button">Continue with Google</button>
+        </div>
+        <small
+          >By continuing you agree to the <a href="/terms">Terms</a> and
+          <a href="/privacy">Privacy Policy</a>.</small
+        >
+      </main>
+    </div>
+    <script type="module" src="/js/login.js"></script>
+  </body>
 </html>

@@ -1,48 +1,100 @@
 <!doctype html>
 <html lang="en">
-<head>
-<meta charset="utf-8">
-<meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Deepdive: Trading Deep Dive Platform</title>
-<meta name="description" content="Upload your chart screenshots, tag them by strategy and review them later with your notes.">
-<link rel="preconnect" href="https://fonts.googleapis.com"><link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;800;900&display=swap"><link rel="stylesheet" href="/css/site.css">
-</head>
-<body>
-<header id="siteBar" class="sitebar"></header>
-<main>
-<section class="hero">
-<h1>Study your own setups.</h1>
-<p>Upload chart screenshots, tag your setups, add notes, and review them later.</p>
-<div class="actions"><a class="btn" href="/login?mode=signup">Start free</a><a class="btn ghost" href="#how">How it works</a></div>
-<div class="card strip" aria-hidden="true">
-<svg viewBox="0 0 200 150" preserveAspectRatio="none"><polyline points="0,120 25,110 50,115 75,90 100,95 125,60 150,70 175,40 200,30" fill="none" stroke="#0ecb81" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
-<svg viewBox="0 0 200 150" preserveAspectRatio="none"><polyline points="0,30 30,45 55,40 85,80 110,70 140,110 170,100 200,125" fill="none" stroke="#f6465d" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
-<svg viewBox="0 0 200 150" preserveAspectRatio="none"><polyline points="0,80 30,60 60,90 90,55 120,85 150,60 180,80 200,70" fill="none" stroke="#3b82f6" stroke-width="2" vector-effect="non-scaling-stroke"/></svg>
-</div>
-</section>
-<section id="features" class="features">
-<div class="card"><h2>Upload in seconds</h2><p>Drag in charts or paste a screenshot straight from your clipboard.</p></div>
-<div class="card"><h2>Tag by setup or strategy</h2><p>Group charts under setups, then filter in one tap.</p></div>
-<div class="card"><h2>Notes on every chart</h2><p>Write what you saw, why you keep it, and deep dive into its kind later. Pattern recognition isn't build in one day!</p></div>
-</section>
-<section id="how" class="how">
-<h2>How it works</h2>
-<ol class="steps">
-<li class="card"><span class="step-n">1</span><h3>Capture a setup</h3><p>Take a screenshot of your chart (annonated or not), then upload it or paste it in.</p></li>
-<li class="card"><span class="step-n">2</span><h3>Tag and note it</h3><p>Pick a setup or strategy, add the symbol and timeframe, and write why behind it.</p></li>
-<li class="card"><span class="step-n">3</span><h3>Review later</h3><p>Filter by setup or strategy, search your notes, zoom in and run a slideshow.</p></li>
-</ol>
-</section>
-<section class="band">
-<h2>Your charts stay private to your account.</h2>
-<a class="btn" href="/login?mode=signup">Create your account</a>
-</section>
-</main>
-<footer>
-<span>Deepdive.trade</span>
-<nav><a href="/privacy">Privacy Policy</a><a href="/terms">Terms</a></nav>
-</footer>
-<script>fetch("/api/me").then((r) => r.ok && (location.href = "/app"));</script>
-<script src="/js/site.js" type="module"></script>
-</body>
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Deepdive: Trading Deep Dive Platform</title>
+    <meta
+      name="description"
+      content="Upload your chart screenshots, tag them by strategy and review them later with your notes."
+    />
+    <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/site.css" />
+  </head>
+  <body>
+    <header id="siteBar" class="sitebar"></header>
+    <main>
+      <section class="hero">
+        <h1>Study your own setups.</h1>
+        <p>Upload chart screenshots, tag your setups, add notes, and review them later.</p>
+        <div class="actions">
+          <a class="btn" href="/login?mode=signup">Start free</a
+          ><a class="btn ghost" href="#how">How it works</a>
+        </div>
+        <div class="card strip" aria-hidden="true">
+          <svg viewBox="0 0 200 150" preserveAspectRatio="none">
+            <polyline
+              points="0,120 25,110 50,115 75,90 100,95 125,60 150,70 175,40 200,30"
+              class="up"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+          <svg viewBox="0 0 200 150" preserveAspectRatio="none">
+            <polyline
+              points="0,30 30,45 55,40 85,80 110,70 140,110 170,100 200,125"
+              class="down"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+          <svg viewBox="0 0 200 150" preserveAspectRatio="none">
+            <polyline
+              points="0,80 30,60 60,90 90,55 120,85 150,60 180,80 200,70"
+              class="info"
+              vector-effect="non-scaling-stroke"
+            />
+          </svg>
+        </div>
+      </section>
+      <section id="features" class="features">
+        <div class="card">
+          <h2>Upload in seconds</h2>
+          <p>Drag in charts or paste a screenshot straight from your clipboard.</p>
+        </div>
+        <div class="card">
+          <h2>Tag by setup or strategy</h2>
+          <p>Group charts under setups, then filter in one tap.</p>
+        </div>
+        <div class="card">
+          <h2>Notes on every chart</h2>
+          <p>
+            Write what you saw, why you keep it, and deep dive into its kind later. Pattern
+            recognition isn't build in one day!
+          </p>
+        </div>
+      </section>
+      <section id="how" class="how">
+        <h2>How it works</h2>
+        <ol class="steps">
+          <li class="card">
+            <span class="step-n">1</span>
+            <h3>Capture a setup</h3>
+            <p>
+              Take a screenshot of your chart (annonated or not), then upload it or paste it in.
+            </p>
+          </li>
+          <li class="card">
+            <span class="step-n">2</span>
+            <h3>Tag and note it</h3>
+            <p>Pick a setup or strategy, add the symbol and timeframe, and write why behind it.</p>
+          </li>
+          <li class="card">
+            <span class="step-n">3</span>
+            <h3>Review later</h3>
+            <p>Filter by setup or strategy, search your notes, zoom in and run a slideshow.</p>
+          </li>
+        </ol>
+      </section>
+      <section class="band">
+        <h2>Your charts stay private to your account.</h2>
+        <a class="btn" href="/login?mode=signup">Create your account</a>
+      </section>
+    </main>
+    <footer>
+      <span>Deepdive.trade</span>
+      <nav><a href="/privacy">Privacy Policy</a><a href="/terms">Terms</a></nav>
+    </footer>
+    <script src="/js/site.js" type="module"></script>
+  </body>
 </html>
