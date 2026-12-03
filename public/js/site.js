@@ -23,7 +23,7 @@ bar.innerHTML = `
 </div>
 <div id="sheet" class="sheet" hidden>
 ${[...LINKS, ["Terms", "/terms"]].map(([t, h]) => `<a class="sheet-link" href="${h}">${t}</a>`).join("")}
-<div class="sheet-actions"><a class="btn ghost" href="/login">Sign in</a><a class="btn" href="/login?mode=signup">Get started free</a></div>
+<div class="sheet-actions"><a class="btn" href="/login?mode=signup">Get started free</a><a class="btn ghost" href="/login">Sign in</a></div>
 </div>`;
 
 const btn = document.querySelector("#menuBtn");
