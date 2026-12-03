@@ -549,14 +549,20 @@ footer a {
   }
 }
 
-/* Stack paired buttons instead of letting them squeeze */
+/* Keep hero buttons side-by-side; only the band CTA goes full-width */
 @media (max-width: 480px) {
-  .hero .actions .btn,
-  .band .btn {
+  .hero .actions {
+    flex-wrap: nowrap;
     width: 100%;
   }
 
-  .hero .actions {
+  .hero .actions .btn {
+    flex: 1 1 0;
+    min-width: 0;
+    width: auto;
+  }
+
+  .band .btn {
     width: 100%;
   }
 }
