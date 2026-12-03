@@ -118,7 +118,7 @@ account.get("/export", async (c) => {
   return new Response(readable, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": 'attachment; filename="trading-deep-dive-export.zip"',
+      "Content-Disposition": 'attachment; filename="deepdive-userdata-export.zip"',
       "Cache-Control": "no-store",
     },
   });
