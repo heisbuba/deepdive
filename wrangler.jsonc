@@ -5,23 +5,21 @@
   "compatibility_flags": ["nodejs_compat"],
   "triggers": { "crons": ["0 3 * * *"] },
   "vars": {
-  "BETTER_AUTH_URL": "https://deepdive.quantvat.name.ng",
-  "EMAIL_FROM": "Deepdive <noreply@mail.quantvat.name.ng>"
-},
+    "BETTER_AUTH_URL": "https://deepdive.quantvat.name.ng",
+    "EMAIL_FROM": "Deepdive <noreply@mail.quantvat.name.ng>",
+  },
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/api/*", "/app/*"]
+    "run_worker_first": ["/", "/login", "/api/*", "/app/*"],
   },
   "d1_databases": [
     {
       "binding": "DB",
       "database_name": "trading-deep-dive-db",
       "database_id": "dbea2ae9-b595-4df3-8ef0-7b6298295d2d",
-      "migrations_dir": "migration"
-    }
+      "migrations_dir": "migration",
+    },
   ],
-  "r2_buckets": [
-    { "binding": "IMAGES", "bucket_name": "trading-deep-dive-images" }
-  ]
+  "r2_buckets": [{ "binding": "IMAGES", "bucket_name": "trading-deep-dive-images" }],
 }
