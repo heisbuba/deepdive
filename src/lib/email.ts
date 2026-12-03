@@ -14,7 +14,14 @@ const layout = (heading: string, intro: string, button: string, url: string) => 
 <p style="font-size:13px;color:#566070">If you did not request this, you can ignore this email.</p>
 </td></tr></table></td></tr></table></body></html>`;
 
-export async function sendEmail(to: string, subject: string, heading: string, intro: string, button: string, url: string) {
+export async function sendEmail(
+  to: string,
+  subject: string,
+  heading: string,
+  intro: string,
+  button: string,
+  url: string,
+) {
   const res = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
@@ -30,9 +37,21 @@ export async function sendEmail(to: string, subject: string, heading: string, in
 }
 
 export const verificationEmail = (to: string, url: string) =>
-  sendEmail(to, "Verify your email for Deepdive", "Verify your email",
-    "Confirm your email address to finish creating your account.", "Verify email", url);
+  sendEmail(
+    to,
+    "Verify your email for Deepdive",
+    "Verify your email",
+    "Confirm your email address to finish creating your account.",
+    "Verify email",
+    url,
+  );
 
 export const resetEmail = (to: string, url: string) =>
-  sendEmail(to, "Reset your Deepdive password", "Reset your password",
-    "Use the button below to choose a new password. The link works for one hour.", "Reset password", url);
+  sendEmail(
+    to,
+    "Reset your Deepdive password",
+    "Reset your password",
+    "Use the button below to choose a new password. The link works for one hour.",
+    "Reset password",
+    url,
+  );

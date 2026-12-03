@@ -14,7 +14,9 @@ export async function purge(where: string, args: unknown[]): Promise<number> {
       .bind(...args)
       .all<Row>();
     if (!results.length) return total;
-    await env.IMAGES.delete(results.flatMap((r) => (r.thumb_key ? [r.r2_key, r.thumb_key] : [r.r2_key])));
+    await env.IMAGES.delete(
+      results.flatMap((r) => (r.thumb_key ? [r.r2_key, r.thumb_key] : [r.r2_key])),
+    );
     await env.DB.prepare(`DELETE FROM images WHERE id IN (${results.map(() => "?").join(",")})`)
       .bind(...results.map((r) => r.id))
       .run();
