@@ -3,6 +3,6 @@ export const LIMITS = {
   maxThumbBytes: 512 * 1024,
   maxImages: 2000,
   maxTotalBytes: 1024 * 1024 * 1024,
-  maxTags: 50,
+  maxSetups: 50,
   trashDays: 30,
 };
