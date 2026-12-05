@@ -1,6 +1,7 @@
 import { api } from "./api.js";
 import { $, formatBytes } from "./ui.js";
 import { setupPicker } from "./setup-picker.js";
+import { confirmDialog } from "./confirm-dialog.js";
 
 export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSaved }) {
   const status = $("#saveStatus");
@@ -42,6 +43,22 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     for (const [key, field] of Object.entries(fields)) field.value = values[key];
     picker.render(setupIds);
   };
+
+  const isDirty = () =>
+    editing &&
+    (Object.entries(fields).some(([key, field]) => field.value !== saved[key]) ||
+      picker.selected().toSorted().join() !== saved.setupIds.toSorted().join());
+
+  // Resolves true when it is safe to leave this chart: nothing unsaved, or the user chose to discard
+  const confirmLeave = async () =>
+    !isDirty() ||
+    (await confirmDialog({
+      title: "Discard changes?",
+      message: "You have unsaved edits to this chart.",
+      confirmLabel: "Discard",
+      cancelLabel: "Keep editing",
+      danger: true,
+    }));
 
   const cancel = () => {
     if (!editing) return;
@@ -89,6 +106,8 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
   }
 
   return {
+    isDirty,
+    confirmLeave,
     discard: cancel,
     setStatus: (text) => (status.textContent = text),
     async load(id) {

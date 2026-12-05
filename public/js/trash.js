@@ -1,6 +1,7 @@
 import { api, thumbUrl } from "./api.js";
 import { $, fromTemplate, showErrors } from "./ui.js";
 import { initShell } from "./shell.js";
+import { confirmDialog } from "./confirm-dialog.js";
 
 initShell();
 
@@ -15,6 +16,7 @@ const trashCard = (item) => {
   const card = fromTemplate("#trashCardTemplate", {
     thumbnail: thumbUrl(item.id),
     title: item.title || item.symbol || item.filename,
+    timeframe: item.timeframe || "",
     expiry: `Deletes in ${days} day${days === 1 ? "" : "s"}`,
   });
   card.dataset.id = item.id;
@@ -41,23 +43,32 @@ const run = (task) =>
     await load();
   });
 
-$("#chartGrid").onclick = (event) => {
+$("#chartGrid").onclick = async (event) => {
   const button = event.target.closest("button");
   const id = button?.closest(".chart-card")?.dataset.id;
   if (!id) return;
   if (button.dataset.action === "restore") run(() => api.restore(id));
   if (
     button.dataset.action === "purge" &&
-    confirm("Delete this chart permanently? This cannot be undone.")
+    (await confirmDialog({
+      title: "Delete this chart permanently?",
+      message: "This cannot be undone.",
+      confirmLabel: "Delete",
+      danger: true,
+    }))
   ) {
     run(() => api.purge(id));
   }
 };
 
-$("#emptyTrashButton").onclick = () => {
-  if (confirm("Delete everything in the trash permanently? This cannot be undone.")) {
-    run(() => api.emptyTrash());
-  }
+$("#emptyTrashButton").onclick = async () => {
+  const confirmed = await confirmDialog({
+    title: "Empty the trash?",
+    message: "Everything in the trash is deleted permanently. This cannot be undone.",
+    confirmLabel: "Empty trash",
+    danger: true,
+  });
+  if (confirmed) run(() => api.emptyTrash());
 };
 
 load();

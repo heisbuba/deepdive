@@ -2,6 +2,7 @@ import "./validation.js";
 import { api } from "./api.js";
 import { $, fromTemplate, showErrors } from "./ui.js";
 import { initShell } from "./shell.js";
+import { confirmDialog } from "./confirm-dialog.js";
 
 initShell();
 
@@ -46,7 +47,7 @@ const stopEditing = () => {
   render();
 };
 
-rows.onclick = (event) => {
+rows.onclick = async (event) => {
   const button = event.target.closest("button[data-action]");
   const id = button?.closest(".setup-row").dataset.id;
   if (!id) return;
@@ -57,7 +58,13 @@ rows.onclick = (event) => {
   } else if (action === "cancel") stopEditing();
   else if (action === "delete") {
     const { name } = setups.find((setup) => setup.id === id);
-    if (confirm(`Delete "${name}"? Its charts stay in your library.`)) run(() => api.deleteSetup(id));
+    const confirmed = await confirmDialog({
+      title: `Delete "${name}"?`,
+      message: "Its charts stay in your library.",
+      confirmLabel: "Delete setup",
+      danger: true,
+    });
+    if (confirmed) run(() => api.deleteSetup(id));
   }
 };
 

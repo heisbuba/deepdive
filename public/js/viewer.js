@@ -49,7 +49,7 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     if (!playing) return;
     const tick = () => {
       if (!playing) return;
-      if (document.hidden || zoom.scale > 1) playTimer = setTimeout(tick, 400);
+      if (document.hidden || zoom.scale > 1 || details.isDirty()) playTimer = setTimeout(tick, 400);
       else show((index + 1) % getItems().length);
     };
     playTimer = setTimeout(tick, SLIDESHOW_MS);
@@ -81,9 +81,10 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
   };
 
   const show = async (position) => {
-    details.discard();
     const items = getItems();
     if (position < 0 || position >= items.length) return;
+    if (!(await details.confirmLeave())) return;
+    details.discard();
     const direction = position < index ? -1 : 1;
     index = position;
     const item = items[position];
@@ -156,7 +157,11 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     event.preventDefault();
   };
 
-  // Escape first leaves zoom, then stops the slideshow, then closes
+  const requestClose = async () => {
+    if (await details.confirmLeave()) dialog.close();
+  };
+
+  // Escape first leaves zoom, then stops the slideshow, then asks before dropping unsaved edits, then closes
   dialog.oncancel = (event) => {
     if (zoom.scale > 1) {
       event.preventDefault();
@@ -164,7 +169,15 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     } else if (playing) {
       event.preventDefault();
       stopPlay();
+    } else if (details.isDirty()) {
+      event.preventDefault();
+      requestClose();
     }
+  };
+
+  $(".viewer-topbar form").onsubmit = (event) => {
+    event.preventDefault();
+    requestClose();
   };
 
   dialog.addEventListener("pointermove", wake);
