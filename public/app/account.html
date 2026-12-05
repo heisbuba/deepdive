@@ -1,93 +1,136 @@
 <!doctype html>
 <html lang="en" data-theme="dark">
   <head>
-    <title>Account · Deepdive</title>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Account · Deepdive</title>
     <script src="/js/theme.js"></script>
     <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
-    <link rel="stylesheet" href="/css/app.css" />
+    <link rel="stylesheet" href="/css/app-shell.css" />
+    <link rel="stylesheet" href="/css/account.css" />
   </head>
-  <body>
-    <header class="bar" id="bar"></header>
+  <body class="has-tabbar">
+    <header class="app-bar">
+      <div class="bar-left">
+        <button id="sidebarToggle" class="icon-btn flat desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#panel" /></svg></button>
+        <a class="logo" href="/app/">Deep<span>dive</span></a>
+      </div>
+      <div class="bar-center">
+      </div>
+      <div class="bar-right">
+        <a class="btn desktop-only" href="/app/#upload"><svg class="icon" aria-hidden="true"><use href="/icons.svg#upload" /></svg><span>Upload</span></a>
+        <button class="icon-btn desktop-only" type="button" data-theme-toggle>
+          <svg class="icon dark-only" aria-hidden="true"><use href="/icons.svg#moon" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+          <span class="visually-hidden dark-only">Switch to light theme</span>
+          <span class="visually-hidden light-only">Switch to dark theme</span>
+        </button>
+        <button id="avatar" class="icon-btn" type="button" popovertarget="accountMenu" aria-label="Account menu" data-user-initial>?</button>
+        <div id="accountMenu" class="menu" popover>
+          <div class="menu-head">
+            <div class="icon-btn" aria-hidden="true" data-user-initial>?</div>
+            <div><div id="menuName" class="menu-name"></div><div id="menuEmail" class="dim"></div></div>
+          </div>
+          <div class="menu-divider"></div>
+        <a class="menu-item" href="/app/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#library" /></svg><span>Library</span></a>
+        <a class="menu-item" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/icons.svg#setups" /></svg><span>Setups</span></a>
+        <a class="menu-item" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash" /></svg><span>Trash</span></a>
+        <a class="menu-item" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user" /></svg><span>Account settings</span></a>
+          <button class="menu-item mobile-only" type="button" data-theme-toggle>
+            <svg class="icon dark-only" aria-hidden="true"><use href="/icons.svg#sun" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+            <span class="dark-only">Light theme</span><span class="light-only">Dark theme</span>
+          </button>
+          <div class="menu-divider"></div>
+          <button id="signOutButton" class="menu-item danger" type="button"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sign-out" /></svg><span>Sign out</span></button>
+        </div>
+      </div>
+    </header>
     <div class="layout">
-      <aside>
-        <div class="label">ACCOUNT</div>
-        <nav class="side">
-          <a class="row on" href="#profile"><span>Profile</span></a>
-          <a class="row" href="#security"><span>Security</span></a>
-          <a class="row" href="#storage"><span>Storage</span></a>
-          <a class="row" href="#data"><span>Data and privacy</span></a>
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-heading">ACCOUNT</div>
+        <nav class="sidebar-nav">
+          <a class="sidebar-item" href="#profile"><span>Profile</span></a>
+          <a class="sidebar-item" href="#security"><span>Security</span></a>
+          <a class="sidebar-item" href="#storage"><span>Storage</span></a>
+          <a class="sidebar-item" href="#data"><span>Data and privacy</span></a>
         </nav>
       </aside>
-      <main class="narrow stack">
+      <main class="page-narrow settings-stack">
         <h1>Account</h1>
-        <section id="profile" class="sec">
+        <section id="profile" class="settings-section">
           <h2>Profile</h2>
-          <div class="who">
-            <div id="bigAvatar" class="icon-btn big">?</div>
-            <div class="grow">
-              <label for="name">Display name</label
-              ><input id="name" class="field-input" maxlength="80" />
+          <div class="profile-row">
+            <div class="icon-btn big" aria-hidden="true" data-user-initial>?</div>
+            <div class="profile-name">
+              <label for="displayName">Display name</label>
+              <input id="displayName" class="field-input" maxlength="80" />
             </div>
           </div>
-          <div class="kv">
+          <div class="detail-row">
             <span id="email"></span><span id="verified" class="pill on" hidden>Verified</span>
           </div>
-          <div class="actions left">
-            <button id="saveName" class="btn">Save changes</button
-            ><span id="nameStatus" class="dim" role="status"></span>
+          <div class="actions start">
+            <button id="saveNameButton" class="btn" type="button">Save changes</button>
+            <span id="nameStatus" class="dim" role="status"></span>
           </div>
         </section>
-        <section id="security" class="sec">
+        <section id="security" class="settings-section">
           <h2>Security</h2>
-          <div class="kv"><span>Sign-in methods</span><span class="dim">Google</span></div>
-          <div class="actions left">
-            <button id="signOutAll" class="btn ghost">Sign out of all devices</button>
+          <div class="detail-row"><span>Sign-in methods</span><span class="dim">Google</span></div>
+          <div class="actions start">
+            <button id="signOutAllButton" class="btn ghost" type="button">Sign out of all devices</button>
           </div>
         </section>
-        <section id="storage" class="sec">
+        <section id="storage" class="settings-section">
           <h2>Storage</h2>
-          <div class="kv"><span>Charts</span><span id="chartsText" class="dim"></span></div>
+          <div class="detail-row"><span>Charts</span><span id="chartsText" class="dim"></span></div>
           <div class="meter"><div id="chartsBar"></div></div>
-          <div class="kv"><span>Space</span><span id="spaceText" class="dim"></span></div>
+          <div class="detail-row"><span>Space</span><span id="spaceText" class="dim"></span></div>
           <div class="meter"><div id="spaceBar"></div></div>
         </section>
-        <section id="data" class="sec">
+        <section id="data" class="settings-section">
           <h2>Data and privacy</h2>
-          <div class="soft">Download all your charts, strategies and notes as a ZIP file.</div>
-          <div class="actions left">
+          <div class="soft-text">Download all your charts, setups and notes as a ZIP file.</div>
+          <div class="actions start">
             <a class="btn ghost" href="/api/account/export" download>Export my data</a>
           </div>
-          <div class="soft top">
-            Deleting your account permanently removes your charts, notes and strategies.
+          <div class="soft-text divided">
+            Deleting your account permanently removes your charts, notes and setups.
           </div>
-          <div class="actions left">
-            <button id="delBtn" class="btn danger">Delete account</button>
+          <div class="actions start">
+            <button id="deleteButton" class="btn danger" type="button">Delete account</button>
           </div>
         </section>
       </main>
     </div>
-    <dialog id="delDlg" aria-labelledby="delTitle">
-      <div class="dlg dlg-sm">
-        <h2 id="delTitle" class="dlg-title">Delete your account?</h2>
-        <div class="soft">
-          This permanently deletes your charts, notes and strategies. It cannot be undone.
+
+    <dialog id="deleteDialog" aria-labelledby="deleteTitle">
+      <form id="deleteForm" class="dialog-content small">
+        <h2 id="deleteTitle" class="dialog-title">Delete your account?</h2>
+        <div class="soft-text">
+          This permanently deletes your charts, notes and setups. It cannot be undone.
         </div>
         <a href="/api/account/export" download>Export my data first</a>
         <div>
-          <label for="confirm">Type DELETE to confirm</label
-          ><input id="confirm" class="field-input" placeholder="DELETE" autocomplete="off" />
+          <label for="confirmText">Type DELETE to confirm</label>
+          <input id="confirmText" class="field-input" placeholder="DELETE" autocomplete="off" required pattern="DELETE" />
         </div>
-        <div id="delErr" class="err" role="alert"></div>
+        <div id="deleteError" class="error-message" role="alert"></div>
         <div class="actions">
-          <button id="delCancel" class="btn ghost">Cancel</button
-          ><button id="delGo" class="btn solid-danger" disabled>Delete account</button>
+          <button id="cancelDeleteButton" class="btn ghost" type="button">Cancel</button>
+          <button id="confirmDeleteButton" class="btn solid-danger" disabled>Delete account</button>
         </div>
-      </div>
+      </form>
     </dialog>
+    <button class="sidebar-reveal desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Show side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right" /></svg></button>
+    <nav class="tabbar" aria-label="Main">
+      <a class="tabbar-link" href="/app/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#library" /></svg><span>Library</span></a>
+      <a class="tabbar-link" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/icons.svg#setups" /></svg><span>Setups</span></a>
+      <div class="tabbar-center"><a class="upload-fab" href="/app/#upload" aria-label="Upload charts"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus" /></svg></a></div>
+      <a class="tabbar-link" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash" /></svg><span>Trash</span></a>
+      <a class="tabbar-link" href="/app/account" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user" /></svg><span>Account</span></a>
+    </nav>
     <script type="module" src="/js/account.js"></script>
   </body>
 </html>

@@ -8,206 +8,183 @@
     <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
-    <link rel="stylesheet" href="/css/app.css" />
+    <link rel="stylesheet" href="/css/app-shell.css" />
+    <link rel="stylesheet" href="/css/charts.css" />
+    <link rel="stylesheet" href="/css/upload.css" />
+    <link rel="stylesheet" href="/css/viewer.css" />
   </head>
-  <body>
-    <header class="bar" id="bar"></header>
+  <body class="has-tabbar">
+    <header class="app-bar">
+      <div class="bar-left">
+        <button id="sidebarToggle" class="icon-btn flat desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#panel" /></svg></button>
+        <a class="logo" href="/app/">Deep<span>dive</span></a>
+      </div>
+      <div class="bar-center">
+        <button id="searchClose" class="icon-btn flat mobile-only" type="button" aria-label="Close search"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-left" /></svg></button>
+        <div class="search" role="search">
+          <svg class="icon" aria-hidden="true"><use href="/icons.svg#search" /></svg>
+          <input id="searchInput" type="search" placeholder="Search notes, symbols, setups" aria-label="Search charts" />
+          <kbd class="desktop-only" aria-hidden="true">/</kbd>
+        </div>
+      </div>
+      <div class="bar-right">
+        <button id="searchOpen" class="icon-btn flat mobile-only" type="button" aria-label="Search"><svg class="icon" aria-hidden="true"><use href="/icons.svg#search" /></svg></button>
+        <button class="btn desktop-only" type="button" data-upload><svg class="icon" aria-hidden="true"><use href="/icons.svg#upload" /></svg><span>Upload</span></button>
+        <button class="icon-btn desktop-only" type="button" data-theme-toggle>
+          <svg class="icon dark-only" aria-hidden="true"><use href="/icons.svg#moon" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+          <span class="visually-hidden dark-only">Switch to light theme</span>
+          <span class="visually-hidden light-only">Switch to dark theme</span>
+        </button>
+        <button id="avatar" class="icon-btn" type="button" popovertarget="accountMenu" aria-label="Account menu" data-user-initial>?</button>
+        <div id="accountMenu" class="menu" popover>
+          <div class="menu-head">
+            <div class="icon-btn" aria-hidden="true" data-user-initial>?</div>
+            <div><div id="menuName" class="menu-name"></div><div id="menuEmail" class="dim"></div></div>
+          </div>
+          <div class="menu-divider"></div>
+        <a class="menu-item" href="/app/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#library" /></svg><span>Library</span></a>
+        <a class="menu-item" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/icons.svg#setups" /></svg><span>Setups</span></a>
+        <a class="menu-item" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash" /></svg><span>Trash</span></a>
+        <a class="menu-item" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user" /></svg><span>Account settings</span></a>
+          <button class="menu-item mobile-only" type="button" data-theme-toggle>
+            <svg class="icon dark-only" aria-hidden="true"><use href="/icons.svg#sun" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+            <span class="dark-only">Light theme</span><span class="light-only">Dark theme</span>
+          </button>
+          <div class="menu-divider"></div>
+          <button id="signOutButton" class="menu-item danger" type="button"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sign-out" /></svg><span>Sign out</span></button>
+        </div>
+      </div>
+    </header>
     <div class="layout">
-      <aside>
-        <div class="label">SETUPS <a class="manage" href="/app/strategies">Manage</a></div>
-        <nav id="tags" aria-label="Strategies"></nav>
-        <form id="newTag" hidden>
-          <input
-            id="newTagInput"
-            maxlength="30"
-            placeholder="Setup name"
-            aria-label="New setup name"
-          />
+      <aside id="sidebar" class="sidebar">
+        <div class="sidebar-heading">SETUPS <a href="/app/setups">Manage</a></div>
+        <nav id="setupList" class="sidebar-nav" aria-label="Setups"></nav>
+        <form id="newSetupForm" class="new-setup-form" hidden>
+          <input id="newSetupName" maxlength="30" placeholder="Setup name" aria-label="New setup name" />
         </form>
-        <button id="addTag" class="row add" type="button">+ New setup</button>
-        <a class="row trash-link" href="/app/trash"><span>Trash</span><em id="trashCount"></em></a>
-        <div class="usage">
+        <button id="addSetupButton" class="sidebar-item add" type="button">+ New setup</button>
+        <a class="sidebar-item trash-link" href="/app/trash"><span>Trash</span><em id="trashCount"></em></a>
+        <div class="storage-usage">
           <span id="usageText"></span>
           <div class="meter"><div id="usageBar"></div></div>
         </div>
       </aside>
       <main>
-        <div class="head">
+        <div class="page-header">
           <div>
-            <h1 id="title">All charts</h1>
-            <div id="count" class="dim"></div>
+            <h1 id="pageTitle">All charts</h1>
+            <div id="chartCount" class="dim"></div>
           </div>
-          <select id="sort" aria-label="Sort charts">
+          <select id="sortSelect" aria-label="Sort charts">
             <option value="newest">Sort: Newest</option>
             <option value="oldest">Sort: Oldest</option>
           </select>
         </div>
-        <div id="grid"></div>
-        <div id="empty" role="status" hidden></div>
-        <button id="more" class="btn ghost" hidden>Load more</button>
+        <div id="chartGrid" class="chart-grid"></div>
+        <div id="emptyState" class="empty-state" role="status" hidden></div>
+        <button id="loadMore" class="btn ghost load-more" type="button" hidden>Load more</button>
       </main>
     </div>
 
-    <dialog id="upDlg" aria-labelledby="upTitle">
-      <div class="dlg">
-        <div class="dlghead">
-          <h2 id="upTitle">Upload charts</h2>
-          <button id="upClose" class="icon-btn" aria-label="Close">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              aria-hidden="true"
-            >
-              <path d="M6 6l12 12M18 6 6 18" />
-            </svg>
-          </button>
+    <dialog id="uploadDialog" aria-labelledby="uploadTitle">
+      <form class="dialog-content" method="dialog">
+        <div class="dialog-header">
+          <h2 id="uploadTitle" class="dialog-title">Upload charts</h2>
+          <button class="icon-btn" aria-label="Close"><svg class="icon" aria-hidden="true"><use href="/icons.svg#close" /></svg></button>
         </div>
-        <label id="drop" class="drop" tabindex="0">
-          <input id="files" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
+        <label id="dropZone" class="drop-zone" tabindex="0">
+          <input id="fileInput" type="file" accept="image/png,image/jpeg,image/webp" multiple hidden />
           <span>Drag charts here, paste with Ctrl+V, or browse</span>
-          <small id="upLimit">PNG, JPG or WebP, up to 10 MB each</small>
+          <small id="uploadLimit">PNG, JPG or WebP, up to 10 MB each</small>
         </label>
-        <ul id="fileList"></ul>
-        <div>
-          <span class="lbl">Apply setups to all</span>
-          <div id="upTags" class="pills"></div>
-        </div>
-        <div id="upErr" role="alert"></div>
+        <ul id="fileList" class="file-list"></ul>
+        <fieldset>
+          <legend class="field-label">Apply setups to all</legend>
+          <div id="uploadSetups" class="pills">
+            <button class="pill add" type="button">Add</button>
+            <input class="pill-input" maxlength="30" placeholder="Name" aria-label="New setup name" hidden />
+          </div>
+        </fieldset>
+        <div id="uploadError" class="error-message" role="alert"></div>
         <div class="actions">
-          <button id="upCancel" class="btn ghost">Cancel</button
-          ><button id="goUpload" class="btn" disabled>Upload</button>
+          <button class="btn ghost">Cancel</button>
+          <button id="uploadButton" class="btn" type="button" disabled>Upload</button>
         </div>
+      </form>
+    </dialog>
+
+    <dialog id="viewerDialog" class="viewer-dialog" aria-label="Chart details">
+      <div id="viewerFrame" class="viewer-frame">
+        <div class="viewer-topbar">
+          <form method="dialog"><button class="btn ghost small">Back to library</button></form>
+          <span id="viewerCount" class="dim"></span>
+        </div>
+        <div id="viewerStage" class="viewer-stage" tabindex="-1">
+          <img id="viewerImage" alt="" draggable="false" />
+          <div id="viewerError" class="viewer-error dim" hidden>Could not load this chart.</div>
+          <button id="previousButton" class="icon-btn viewer-arrow previous" type="button" aria-label="Previous chart"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-left" /></svg></button>
+          <button id="nextButton" class="icon-btn viewer-arrow next" type="button" aria-label="Next chart"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right" /></svg></button>
+          <span class="viewer-hint">Pinch to zoom, swipe for next</span>
+        </div>
+        <div class="viewer-toolbar">
+          <button id="zoomOutButton" class="icon-btn" type="button" aria-label="Zoom out"><svg class="icon" aria-hidden="true"><use href="/icons.svg#minus" /></svg></button>
+          <button id="zoomLabel" class="zoom-label" type="button" aria-label="Reset zoom">100%</button>
+          <button id="zoomInButton" class="icon-btn" type="button" aria-label="Zoom in"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus" /></svg></button>
+          <button id="slideshowButton" class="icon-btn slideshow-toggle" type="button" aria-label="Slideshow" aria-pressed="false"><svg class="icon icon-play" aria-hidden="true"><use href="/icons.svg#play" /></svg><svg class="icon icon-pause" aria-hidden="true"><use href="/icons.svg#pause" /></svg></button>
+          <button id="fullscreenButton" class="icon-btn" type="button" aria-label="Fullscreen"><svg class="icon" aria-hidden="true"><use href="/icons.svg#fullscreen" /></svg></button>
+        </div>
+      </div>
+      <div class="viewer-panel">
+        <div><label for="chartTitle">Title</label><input id="chartTitle" maxlength="200" /></div>
+        <div class="field-pair">
+          <div><label for="chartSymbol">Symbol</label><input id="chartSymbol" maxlength="30" /></div>
+          <div><label for="chartTimeframe">Timeframe</label><input id="chartTimeframe" maxlength="10" /></div>
+        </div>
+        <fieldset>
+          <legend class="field-label">Setups</legend>
+          <div id="viewerSetups" class="pills">
+            <button class="pill add" type="button">Add</button>
+            <input class="pill-input" maxlength="30" placeholder="Name" aria-label="New setup name" hidden />
+          </div>
+        </fieldset>
+        <div><label for="chartNotes">Notes</label><textarea id="chartNotes" maxlength="5000"></textarea></div>
+        <div id="chartMeta" class="viewer-meta"></div>
+        <div id="saveStatus" class="viewer-status" role="status"></div>
+        <button id="moveToTrashButton" class="btn danger" type="button">Move to trash</button>
       </div>
     </dialog>
 
-    <dialog id="viewDlg" aria-label="Chart details">
-      <div id="vFrame" class="stage">
-        <div class="stagebar">
-          <button id="vClose" class="btn ghost small">Back to library</button
-          ><span id="vCount" class="dim"></span>
-        </div>
-        <div id="vStage" class="canvas" tabindex="-1">
-          <img id="vImg" alt="" draggable="false" />
-          <div id="vErr" class="dim" hidden>Could not load this chart.</div>
-          <button id="vPrev" class="icon-btn nav prev" aria-label="Previous chart">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m15 5-7 7 7 7" />
-            </svg>
-          </button>
-          <button id="vNext" class="icon-btn nav next" aria-label="Next chart">
-            <svg
-              width="22"
-              height="22"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="m9 5 7 7-7 7" />
-            </svg>
-          </button>
-          <span class="hint">Pinch to zoom, swipe for next</span>
-        </div>
-        <div class="toolbar">
-          <button id="vZoomOut" class="icon-btn" aria-label="Zoom out">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M5 12h14" />
-            </svg>
-          </button>
-          <button id="vZoomLabel" class="zoomlabel" aria-label="Reset zoom">100%</button>
-          <button id="vZoomIn" class="icon-btn" aria-label="Zoom in">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M12 5v14M5 12h14" />
-            </svg>
-          </button>
-          <button id="vPlay" class="icon-btn" aria-label="Start slideshow" aria-pressed="false">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M7 5v14l11-7z" />
-            </svg>
-          </button>
-          <button id="vFs" class="icon-btn" aria-label="Fullscreen">
-            <svg
-              width="18"
-              height="18"
-              viewBox="0 0 24 24"
-              fill="none"
-              stroke="currentColor"
-              stroke-width="2"
-              stroke-linecap="round"
-              stroke-linejoin="round"
-              aria-hidden="true"
-            >
-              <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
-            </svg>
-          </button>
-        </div>
-      </div>
-      <div class="panel">
-        <div><label for="vTitle">Title</label><input id="vTitle" maxlength="200" /></div>
-        <div class="two">
-          <div><label for="vSymbol">Symbol</label><input id="vSymbol" maxlength="30" /></div>
-          <div><label for="vTf">Timeframe</label><input id="vTf" maxlength="10" /></div>
-        </div>
-        <div>
-          <span class="lbl">Strategies</span>
-          <div id="vTags" class="pills"></div>
-        </div>
-        <div>
-          <label for="vNotes">Notes</label><textarea id="vNotes" maxlength="5000"></textarea>
-        </div>
-        <div id="vMeta"></div>
-        <div id="vStatus" role="status"></div>
-        <button id="vTrash" class="btn danger">Move to trash</button>
-      </div>
-    </dialog>
+    <template id="chartCardTemplate">
+      <button class="chart-card" type="button">
+        <img loading="lazy" alt="" data-field="thumbnail" />
+        <span class="card-info">
+          <span class="card-title" data-field="title"></span>
+          <span class="card-subtitle" data-field="subtitle"></span>
+          <span class="setup-chips"></span>
+        </span>
+      </button>
+    </template>
+    <template id="setupChipTemplate"><span class="setup-chip" data-field="name"></span></template>
+    <template id="sidebarItemTemplate">
+      <button class="sidebar-item" type="button"><i hidden></i><span data-field="name"></span><em data-field="count"></em></button>
+    </template>
+    <template id="setupPillTemplate">
+      <label class="pill"><input type="checkbox" name="setups" /><span data-field="name"></span></label>
+    </template>
+    <template id="fileRowTemplate">
+      <li>
+        <div class="file-row-top"><span data-field="name"></span><span class="dim" data-field="status"></span></div>
+        <div class="meter"><div></div></div>
+      </li>
+    </template>
+    <button class="sidebar-reveal desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Show side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right" /></svg></button>
+    <nav class="tabbar" aria-label="Main">
+      <a class="tabbar-link" href="/app/" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#library" /></svg><span>Library</span></a>
+      <a class="tabbar-link" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/icons.svg#setups" /></svg><span>Setups</span></a>
+      <div class="tabbar-center"><button class="upload-fab" type="button" data-upload aria-label="Upload charts"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus" /></svg></button></div>
+      <a class="tabbar-link" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash" /></svg><span>Trash</span></a>
+      <a class="tabbar-link" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user" /></svg><span>Account</span></a>
+    </nav>
     <script type="module" src="/js/library.js"></script>
   </body>
 </html>

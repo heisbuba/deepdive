@@ -1,0 +1,104 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>Setups · Deepdive</title>
+    <script src="/js/theme.js"></script>
+    <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
+    <link rel="stylesheet" href="/css/tokens.css" />
+    <link rel="stylesheet" href="/css/base.css" />
+    <link rel="stylesheet" href="/css/app-shell.css" />
+    <link rel="stylesheet" href="/css/setups.css" />
+  </head>
+  <body class="has-tabbar">
+    <header class="app-bar">
+      <div class="bar-left">
+        <button id="sidebarToggle" class="icon-btn flat desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#panel" /></svg></button>
+        <a class="logo" href="/app/">Deep<span>dive</span></a>
+      </div>
+      <div class="bar-center">
+      </div>
+      <div class="bar-right">
+        <a class="btn desktop-only" href="/app/#upload"><svg class="icon" aria-hidden="true"><use href="/icons.svg#upload" /></svg><span>Upload</span></a>
+        <button class="icon-btn desktop-only" type="button" data-theme-toggle>
+          <svg class="icon dark-only" aria-hidden="true"><use href="/icons.svg#moon" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+          <span class="visually-hidden dark-only">Switch to light theme</span>
+          <span class="visually-hidden light-only">Switch to dark theme</span>
+        </button>
+        <button id="avatar" class="icon-btn" type="button" popovertarget="accountMenu" aria-label="Account menu" data-user-initial>?</button>
+        <div id="accountMenu" class="menu" popover>
+          <div class="menu-head">
+            <div class="icon-btn" aria-hidden="true" data-user-initial>?</div>
+            <div><div id="menuName" class="menu-name"></div><div id="menuEmail" class="dim"></div></div>
+          </div>
+          <div class="menu-divider"></div>
+        <a class="menu-item" href="/app/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#library" /></svg><span>Library</span></a>
+        <a class="menu-item" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/icons.svg#setups" /></svg><span>Setups</span></a>
+        <a class="menu-item" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash" /></svg><span>Trash</span></a>
+        <a class="menu-item" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user" /></svg><span>Account settings</span></a>
+          <button class="menu-item mobile-only" type="button" data-theme-toggle>
+            <svg class="icon dark-only" aria-hidden="true"><use href="/icons.svg#sun" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+            <span class="dark-only">Light theme</span><span class="light-only">Dark theme</span>
+          </button>
+          <div class="menu-divider"></div>
+          <button id="signOutButton" class="menu-item danger" type="button"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sign-out" /></svg><span>Sign out</span></button>
+        </div>
+      </div>
+    </header>
+    <div class="layout">
+      <aside id="sidebar" class="sidebar nav-only">
+        <div class="sidebar-heading">LIBRARY</div>
+        <nav class="sidebar-nav">
+          <a class="sidebar-item" href="/app/"><span>All charts</span></a>
+          <a class="sidebar-item" href="/app/setups" aria-current="page"><span>Setups</span></a>
+          <a class="sidebar-item" href="/app/trash"><span>Trash</span></a>
+        </nav>
+      </aside>
+      <main class="page-narrow">
+        <div>
+          <h1>Setups</h1>
+          <div class="dim">Setups you use to group your charts. Deleting one does not delete its charts.</div>
+        </div>
+        <div id="setupRows" class="setup-list"></div>
+        <div id="emptyState" class="empty-state" hidden>No setups yet. Add your first one below.</div>
+        <form id="addForm" class="add-form">
+          <div>
+            <label for="newSetupName">New setup</label>
+            <input id="newSetupName" class="field-input" maxlength="30" placeholder="Setup name" required />
+          </div>
+          <button class="btn">Add setup</button>
+        </form>
+        <div id="errorMessage" class="error-message" role="alert"></div>
+      </main>
+    </div>
+
+    <template id="setupRowTemplate">
+      <div class="setup-row">
+        <i></i><span class="setup-name" data-field="name"></span><span class="dim" data-field="count"></span>
+        <span class="setup-actions">
+          <button class="btn ghost small" type="button" data-action="rename">Rename</button>
+          <button class="btn danger small" type="button" data-action="delete">Delete</button>
+        </span>
+      </div>
+    </template>
+    <template id="setupEditTemplate">
+      <form class="setup-row">
+        <i></i><input class="setup-name-input" name="name" maxlength="30" required aria-label="Setup name" data-field="name" />
+        <span class="setup-actions">
+          <button class="btn small">Save</button>
+          <button class="btn ghost small" type="button" data-action="cancel">Cancel</button>
+        </span>
+      </form>
+    </template>
+    <button class="sidebar-reveal desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Show side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right" /></svg></button>
+    <nav class="tabbar" aria-label="Main">
+      <a class="tabbar-link" href="/app/"><svg class="icon" aria-hidden="true"><use href="/icons.svg#library" /></svg><span>Library</span></a>
+      <a class="tabbar-link" href="/app/setups" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#setups" /></svg><span>Setups</span></a>
+      <div class="tabbar-center"><a class="upload-fab" href="/app/#upload" aria-label="Upload charts"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus" /></svg></a></div>
+      <a class="tabbar-link" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash" /></svg><span>Trash</span></a>
+      <a class="tabbar-link" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user" /></svg><span>Account</span></a>
+    </nav>
+    <script type="module" src="/js/setups.js"></script>
+  </body>
+</html>
