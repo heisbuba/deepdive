@@ -32,6 +32,7 @@ export const auth = betterAuth({
       waitUntil(verificationEmail(user.email, url));
     },
   },
+  session: { cookieCache: { enabled: true, maxAge: 2 * 60 } },
   plugins: [captcha({ provider: "cloudflare-turnstile", secretKey: env.TURNSTILE_SECRET_KEY })],
   rateLimit: {
     enabled: true,

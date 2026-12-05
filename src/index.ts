@@ -5,7 +5,7 @@ import images from "./routes/images";
 import setups from "./routes/setups";
 import trash from "./routes/trash";
 import { purgeExpired } from "./lib/purge";
-import { hasSessionCookie } from "./lib/session";
+import { hasSessionCookie, requireUser } from "./lib/session";
 
 type Env = { Bindings: { ASSETS: { fetch: typeof fetch } } };
 
@@ -22,10 +22,7 @@ app.route("/api/setups", setups);
 app.route("/api/trash", trash);
 app.route("/api/account", account);
 
-app.get("/api/me", async (c) => {
-  const session = await getSession(c.req.raw.headers);
-  return session ? c.json(session.user) : c.json({ error: "unauthorized" }, 401);
-});
+app.get("/api/me", requireUser, (c) => c.json(c.get("user")));
 
 // Signed-in users skip the landing and sign-in pages entirely. The redirect is
 // sent before any HTML, so there is no flash of the marketing page.
@@ -48,7 +45,6 @@ app.use("/app/*", async (c, next) => {
   await next();
 });
 
-app.get("/app/strategies", (c) => c.redirect("/app/setups", 301));
 app.get("/app/*", (c) => c.env.ASSETS.fetch(c.req.raw));
 
 export default {
