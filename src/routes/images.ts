@@ -6,7 +6,7 @@ import { requireUser, type UserEnv } from "../lib/session";
 import { getUsage } from "../lib/usage";
 import { sniffImage } from "../lib/validate";
 
-type Tag = { id: string; name: string; color: string | null };
+type Setup = { id: string; name: string; color: string | null };
 
 const images = new Hono<UserEnv>();
 images.use("*", requireUser);
@@ -21,9 +21,9 @@ const text = (v: unknown, max: number) =>
 
 const placeholders = (n: number) => Array(n).fill("?").join(",");
 
-const ownTagIds = async (userId: string, ids: unknown): Promise<string[]> => {
+const ownSetupIds = async (userId: string, ids: unknown): Promise<string[]> => {
   const list = Array.isArray(ids)
-    ? ids.filter((i): i is string => typeof i === "string").slice(0, LIMITS.maxTags)
+    ? ids.filter((i): i is string => typeof i === "string").slice(0, LIMITS.maxSetups)
     : [];
   if (!list.length) return [];
   const { results } = await env.DB.prepare(
@@ -34,8 +34,8 @@ const ownTagIds = async (userId: string, ids: unknown): Promise<string[]> => {
   return results.map((r) => r.id);
 };
 
-const tagsByImage = async (ids: string[]) => {
-  const map = new Map<string, Tag[]>();
+const setupsByImage = async (ids: string[]) => {
+  const map = new Map<string, Setup[]>();
   if (!ids.length) return map;
   const { results } = await env.DB.prepare(
     `SELECT it.image_id, t.id, t.name, t.color FROM image_tags it
@@ -43,9 +43,9 @@ const tagsByImage = async (ids: string[]) => {
      WHERE it.image_id IN (${placeholders(ids.length)}) ORDER BY t.name`,
   )
     .bind(...ids)
-    .all<Tag & { image_id: string }>();
-  for (const { image_id, ...tag } of results) {
-    map.set(image_id, [...(map.get(image_id) ?? []), tag]);
+    .all<Setup & { image_id: string }>();
+  for (const { image_id, ...setup } of results) {
+    map.set(image_id, [...(map.get(image_id) ?? []), setup]);
   }
   return map;
 };
@@ -75,9 +75,9 @@ images.post("/", async (c) => {
     return c.json({ error: "storage limit reached" }, 403);
   }
 
-  let tagIds: string[] = [];
+  let setupIds: string[] = [];
   try {
-    tagIds = await ownTagIds(userId, JSON.parse(String(form.get("tags") ?? "[]")));
+    setupIds = await ownSetupIds(userId, JSON.parse(String(form.get("setups") ?? "[]")));
   } catch {}
 
   const id = crypto.randomUUID();
@@ -109,7 +109,7 @@ images.post("/", async (c) => {
         text(form.get("symbol"), 30),
         text(form.get("timeframe"), 10),
       ),
-      ...tagIds.map((t) =>
+      ...setupIds.map((t) =>
         env.DB.prepare("INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(id, t),
       ),
     ]);
@@ -126,11 +126,11 @@ images.get("/", async (c) => {
   const where = ["i.user_id = ?", "i.deleted_at IS NULL"];
   const args: unknown[] = [userId];
 
-  if (q.tag === "untagged") {
+  if (q.setup === "none") {
     where.push("NOT EXISTS (SELECT 1 FROM image_tags WHERE image_id = i.id)");
-  } else if (q.tag) {
+  } else if (q.setup) {
     where.push("EXISTS (SELECT 1 FROM image_tags WHERE image_id = i.id AND tag_id = ?)");
-    args.push(q.tag);
+    args.push(q.setup);
   }
 
   const term = q.q?.trim();
@@ -162,9 +162,9 @@ images.get("/", async (c) => {
       .first<{ n: number }>(),
   ]);
 
-  const tagMap = await tagsByImage(rows.results.map((r) => r.id));
+  const setupMap = await setupsByImage(rows.results.map((r) => r.id));
   return c.json({
-    images: rows.results.map((r) => ({ ...r, tags: tagMap.get(r.id) ?? [] })),
+    images: rows.results.map((r) => ({ ...r, setups: setupMap.get(r.id) ?? [] })),
     total: count!.n,
   });
 });
@@ -177,7 +177,7 @@ images.get("/:id", async (c) => {
     .bind(c.req.param("id"), c.get("userId"))
     .first<{ id: string }>();
   if (!row) return c.notFound();
-  return c.json({ ...row, tags: (await tagsByImage([row.id])).get(row.id) ?? [] });
+  return c.json({ ...row, setups: (await setupsByImage([row.id])).get(row.id) ?? [] });
 });
 
 images.patch("/:id", async (c) => {
@@ -216,11 +216,11 @@ images.patch("/:id", async (c) => {
       userId,
     ),
   ];
-  if ("tags" in body) {
-    const tagIds = await ownTagIds(userId, body.tags);
+  if ("setups" in body) {
+    const setupIds = await ownSetupIds(userId, body.setups);
     statements.push(
       env.DB.prepare("DELETE FROM image_tags WHERE image_id = ?").bind(id),
-      ...tagIds.map((t) =>
+      ...setupIds.map((t) =>
         env.DB.prepare("INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(id, t),
       ),
     );

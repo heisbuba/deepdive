@@ -59,14 +59,14 @@ account.get("/export", async (c) => {
   )
     .bind(userId)
     .all<{ image_id: string; name: string }>();
-  const { results: strategies } = await env.DB.prepare(
+  const { results: setups } = await env.DB.prepare(
     "SELECT name FROM tags WHERE user_id = ? ORDER BY name",
   )
     .bind(userId)
     .all<{ name: string }>();
 
-  const tagMap = new Map<string, string[]>();
-  for (const l of links) tagMap.set(l.image_id, [...(tagMap.get(l.image_id) ?? []), l.name]);
+  const setupMap = new Map<string, string[]>();
+  for (const l of links) setupMap.set(l.image_id, [...(setupMap.get(l.image_id) ?? []), l.name]);
   const files = rows.map(
     (r, i) => `charts/${String(i + 1).padStart(3, "0")}-${safeName(r.filename)}`,
   );
@@ -87,14 +87,14 @@ account.get("/export", async (c) => {
         JSON.stringify(
           {
             exportedAt: new Date().toISOString(),
-            strategies: strategies.map((s) => s.name),
+            setups: setups.map((s) => s.name),
             charts: rows.map((r, i) => ({
               file: files[i],
               title: r.title,
               symbol: r.symbol,
               timeframe: r.timeframe,
               notes: r.notes,
-              strategies: tagMap.get(r.id) ?? [],
+              setups: setupMap.get(r.id) ?? [],
               width: r.width,
               height: r.height,
               uploadedAt: new Date(r.created_at * 1000).toISOString(),
