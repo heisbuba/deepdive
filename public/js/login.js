@@ -51,8 +51,7 @@ const showNotice = (kind, email) => {
   notice.hidden = false;
 };
 
-// CSS shows the parts for the mode (data-modes); fieldsets of other modes are disabled so
-// native validation and FormData ignore them
+// CSS shows the parts for the mode (data-modes)
 const setMode = (mode) => {
   container.dataset.mode = mode;
   for (const tab of document.querySelectorAll(".mode-tab")) {
