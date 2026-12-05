@@ -1,6 +1,6 @@
 import { api, fileUrl } from "./api.js";
-import { $, formatBytes } from "./ui.js";
-import { setupPicker } from "./setup-picker.js";
+import { $ } from "./ui.js";
+import { initViewerDetails } from "./viewer-details.js";
 import { initZoom } from "./zoom.js";
 
 const SLIDESHOW_MS = 4000;
@@ -12,20 +12,12 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
   const image = $("#viewerImage");
   const frame = $("#viewerFrame");
   const stage = $("#viewerStage");
-  const status = $("#saveStatus");
   const previousButton = $("#previousButton");
   const nextButton = $("#nextButton");
   const slideshowButton = $("#slideshowButton");
   const fullscreenButton = $("#fullscreenButton");
-  const fields = {
-    title: $("#chartTitle"),
-    symbol: $("#chartSymbol"),
-    timeframe: $("#chartTimeframe"),
-    notes: $("#chartNotes"),
-  };
   let index = -1;
-  let requestCounter = 0;
-  let saveTimer = null;
+  let setupsChanged = false;
   let playTimer = null;
   let idleTimer = null;
   let playing = false;
@@ -39,36 +31,11 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     onSwipe: (direction) => show(index + direction),
   });
 
-  const save = async (body) => {
-    const item = current();
-    if (!item) return;
-    status.textContent = "Saving...";
-    try {
-      await api.update(item.id, body);
-      for (const key of ["title", "symbol", "timeframe"]) {
-        if (key in body) item[key] = body[key].trim() || null;
-      }
-      if (body.setups) item.setups = getSetups().filter((setup) => body.setups.includes(setup.id));
-      status.textContent = "Saved";
-    } catch {
-      status.textContent = "Could not save";
-    }
-  };
-
-  const values = () =>
-    Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value]));
-
-  const flush = async () => {
-    if (!saveTimer) return;
-    clearTimeout(saveTimer);
-    saveTimer = null;
-    await save(values());
-  };
-
-  const picker = setupPicker($("#viewerSetups"), {
+  const details = initViewerDetails({
+    getItem: current,
     getSetups,
-    onChange: () => save({ setups: picker.selected() }),
-    onCreate: createSetup,
+    createSetup,
+    onSetupsSaved: () => (setupsChanged = true),
   });
 
   const stopPlay = () => {
@@ -100,7 +67,7 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     if (document.fullscreenElement) document.exitFullscreen();
     else {
       frame.requestFullscreen?.().catch(() => {
-        status.textContent = "Fullscreen is not available here.";
+        details.setStatus("Fullscreen is not available here.");
       });
     }
   };
@@ -114,20 +81,19 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
   };
 
   const show = async (position) => {
-    await flush();
+    await details.flush();
     const items = getItems();
     if (position < 0 || position >= items.length) return;
+    const direction = position < index ? -1 : 1;
     index = position;
     const item = items[position];
-    const request = ++requestCounter;
     zoom.reset();
     zoom.setReady(false);
     $("#viewerError").hidden = true;
     image.onload = () => {
       zoom.setReady(true);
-      for (const neighbor of [items[position - 1], items[position + 1]]) {
-        if (neighbor) new Image().src = fileUrl(neighbor.id);
-      }
+      const upcoming = items[position + direction];
+      if (upcoming) new Image().src = fileUrl(upcoming.id);
       schedule();
     };
     image.onerror = () => {
@@ -139,34 +105,8 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     $("#viewerCount").textContent = `${position + 1} / ${items.length}`;
     previousButton.disabled = position === 0;
     nextButton.disabled = position === items.length - 1;
-    status.textContent = "";
-    for (const field of Object.values(fields)) field.value = "";
-    const detail = await api.image(item.id);
-    if (request !== requestCounter) return;
-    fields.title.value = detail.title ?? "";
-    fields.symbol.value = detail.symbol ?? "";
-    fields.timeframe.value = detail.timeframe ?? "";
-    fields.notes.value = detail.notes ?? "";
-    picker.render(detail.setups.map((setup) => setup.id));
-    $("#chartMeta").textContent = [
-      new Date(detail.created_at * 1000).toLocaleDateString(),
-      formatBytes(detail.size_bytes),
-      detail.width && `${detail.width} x ${detail.height}`,
-    ]
-      .filter(Boolean)
-      .join(" · ");
+    await details.load(item.id);
   };
-
-  for (const field of Object.values(fields)) {
-    field.oninput = () => {
-      clearTimeout(saveTimer);
-      status.textContent = "";
-      saveTimer = setTimeout(() => {
-        saveTimer = null;
-        save(values());
-      }, 600);
-    };
-  }
 
   previousButton.onclick = () => show(index - 1);
   nextButton.onclick = () => show(index + 1);
@@ -233,9 +173,10 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
   dialog.onclose = async () => {
     stopPlay();
     if (document.fullscreenElement) document.exitFullscreen();
-    await flush();
+    await details.flush();
     index = -1;
-    onClose();
+    onClose({ setupsChanged });
+    setupsChanged = false;
   };
 
   $("#moveToTrashButton").onclick = async () => {
@@ -244,9 +185,10 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     try {
       await api.trash(item.id);
     } catch {
-      status.textContent = "Could not delete";
+      details.setStatus("Could not delete");
       return;
     }
+    setupsChanged = true;
     removeItem(index);
     const items = getItems();
     if (!items.length) return dialog.close();

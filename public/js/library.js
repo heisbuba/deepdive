@@ -105,8 +105,44 @@ const loadItems = async (append = false) => {
 
 const loadUsage = async () => {
   const usage = await api.usage();
-  $("#usageText").textContent = `${formatBytes(usage.bytes)} of ${formatBytes(usage.maxBytes)} used`;
+  $("#usageText").textContent =
+    `${formatBytes(usage.bytes)} of ${formatBytes(usage.maxBytes)} used`;
   setMeter($("#usageBar"), usage.bytes, usage.maxBytes);
+};
+
+const readUrl = () => {
+  const params = new URLSearchParams(location.search);
+  state.setup = params.get("setup") || "all";
+  state.query = (params.get("q") ?? "").trim();
+  state.sort = params.get("sort") === "oldest" ? "oldest" : "newest";
+  $("#searchInput").value = state.query;
+  $("#sortSelect").value = state.sort;
+  if (state.query) $(".app-bar").classList.add("searching");
+};
+
+const writeUrl = (push = false) => {
+  const params = new URLSearchParams();
+  if (state.setup !== "all") params.set("setup", state.setup);
+  if (state.query) params.set("q", state.query);
+  if (state.sort !== "newest") params.set("sort", state.sort);
+  const search = params.toString();
+  const url = location.pathname + (search && `?${search}`);
+  if (url !== location.pathname + location.search) {
+    history[push ? "pushState" : "replaceState"](null, "", url);
+  }
+};
+
+// Falls back to "All charts" when the URL names a setup that no longer exists
+const dropUnknownSetup = () => {
+  const known =
+    state.setup === "all" ||
+    state.setup === "none" ||
+    state.setups.some((setup) => setup.id === state.setup);
+  if (!known) {
+    state.setup = "all";
+    writeUrl();
+  }
+  return !known;
 };
 
 const refresh = () => Promise.all([loadSetups(), loadItems(), loadUsage()]);
@@ -127,10 +163,9 @@ const viewer = initViewer({
     state.items.splice(index, 1);
     state.total -= 1;
   },
-  onClose() {
+  onClose({ setupsChanged }) {
     renderGrid();
-    loadSetups();
-    loadUsage();
+    if (setupsChanged) loadSetups();
   },
 });
 
@@ -146,6 +181,7 @@ $("#setupList").onclick = (event) => {
   const item = event.target.closest(".sidebar-item");
   if (!item) return;
   state.setup = item.dataset.setup;
+  writeUrl(true);
   renderSidebar();
   loadItems();
 };
@@ -159,11 +195,13 @@ $("#searchInput").oninput = (event) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
     state.query = event.target.value.trim();
+    writeUrl();
     loadItems();
   }, 250);
 };
 $("#sortSelect").onchange = (event) => {
   state.sort = event.target.value;
+  writeUrl();
   loadItems();
 };
 
@@ -179,9 +217,22 @@ $("#newSetupForm").onsubmit = async (event) => {
   $("#newSetupForm").hidden = true;
 };
 
-refresh();
+window.onpopstate = () => {
+  readUrl();
+  dropUnknownSetup();
+  renderSidebar();
+  loadItems();
+};
+
+readUrl();
+refresh().then(() => {
+  if (dropUnknownSetup()) {
+    renderSidebar();
+    loadItems();
+  }
+});
 
 if (location.hash === "#upload") {
-  history.replaceState(null, "", "/app/");
+  history.replaceState(null, "", location.pathname + location.search);
   upload.open();
 }
