@@ -139,11 +139,6 @@
       border: 0;
       background: none;
     }
-    &.big {
-      width: 4rem;
-      height: 4rem;
-      font-size: var(--fs-3xl);
-    }
   }
 
   /* Form fields. Site forms use `.field input`, app forms use `.field-input`. */
