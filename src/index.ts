@@ -32,7 +32,7 @@ const guestPage = async (c: Context<Env>) => {
   const { headers } = c.req.raw;
   if (hasSessionCookie(headers) && (await getSession(headers))) {
     c.header("Cache-Control", "private, no-store");
-    return c.redirect("/app/", 302);
+    return c.redirect("/app", 302);
   }
   const asset = await c.env.ASSETS.fetch(c.req.raw);
   const page = new Response(asset.body, asset);
