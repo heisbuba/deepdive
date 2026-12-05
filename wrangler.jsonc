@@ -12,6 +12,7 @@
     "directory": "./public",
     "binding": "ASSETS",
     "run_worker_first": ["/", "/login", "/api/*", "/app", "/app/*"],
+    "html_handling": "drop-trailing-slash"
   },
   "d1_databases": [
     {
