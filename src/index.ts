@@ -2,6 +2,7 @@ import { Hono, type Context } from "hono";
 import { auth } from "./auth";
 import account from "./routes/account";
 import images from "./routes/images";
+import library from "./routes/library";
 import setups from "./routes/setups";
 import trash from "./routes/trash";
 import { purgeExpired } from "./lib/purge";
@@ -18,6 +19,7 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.route("/api/images", images);
+app.route("/api/library", library);
 app.route("/api/setups", setups);
 app.route("/api/trash", trash);
 app.route("/api/account", account);
