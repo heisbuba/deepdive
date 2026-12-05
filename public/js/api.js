@@ -16,8 +16,15 @@ const json = (method, body) => ({
 
 let currentUser;
 
+// The Worker embeds the signed-in user in every app page; /api/me is only the fallback
+const embeddedUser = () => {
+  try {
+    return JSON.parse(document.querySelector("#currentUser").textContent);
+  } catch {}
+};
+
 export const api = {
-  me: () => (currentUser ??= call("/api/me")),
+  me: () => (currentUser ??= Promise.resolve(embeddedUser() ?? call("/api/me"))),
   usage: () => call("/api/account/usage"),
   setups: () => call("/api/setups"),
   addSetup: (name) => call("/api/setups", json("POST", { name })),
