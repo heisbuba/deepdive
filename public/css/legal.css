@@ -1,0 +1,42 @@
+/* Privacy and terms pages. */
+
+@layer components {
+  .simple-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    min-height: 4.5rem;
+    padding: 0 2rem;
+    border-bottom: 1px solid var(--border);
+
+    @media (width <= 820px) {
+      padding: 0 1rem;
+    }
+  }
+
+  .legal {
+    max-width: 45rem;
+    margin: 0 auto;
+    padding: 3rem 1.5rem 4.5rem;
+
+    h1 {
+      margin: 0 0 0.25rem;
+      font-size: 2rem;
+      font-weight: 800;
+      letter-spacing: -0.5px;
+    }
+    h2 {
+      margin: 2rem 0 0.5rem;
+      font-size: var(--fs-xl);
+      font-weight: 800;
+    }
+    p,
+    li {
+      color: var(--soft);
+    }
+    .legal-meta {
+      color: var(--dim);
+      font-size: var(--fs-base);
+    }
+  }
+}

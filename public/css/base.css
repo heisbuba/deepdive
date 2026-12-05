@@ -1,124 +1,353 @@
-/* Self-hosted variable font, weights 100-900. */
-@font-face {
-  font-family: "Inter";
-  font-style: normal;
-  font-weight: 100 900;
-  font-display: swap;
-  src: url("/fonts/inter-var.woff2") format("woff2");
-}
+/* Reset, base elements, shared components and utilities (used by every page). */
 
-*,
-*::before,
-*::after {
-  box-sizing: border-box;
-}
-html {
-  -webkit-text-size-adjust: 100%;
-  text-size-adjust: 100%;
-}
-body {
-  margin: 0;
-  background: var(--bg);
-  color: var(--text);
-  font: 400 var(--fs-md) / 1.5 var(--font);
-  overflow-wrap: break-word;
-}
-button,
-input,
-select,
-textarea {
-  font: inherit;
-  color: inherit;
-}
-/* iOS Safari zooms the page when focusing an input under 16px. */
-@media (pointer: coarse) {
+@layer reset {
+  *,
+  *::before,
+  *::after {
+    box-sizing: border-box;
+  }
+  html {
+    -webkit-text-size-adjust: 100%;
+    text-size-adjust: 100%;
+  }
+  body {
+    margin: 0;
+    background: var(--bg);
+    color: var(--text);
+    font: 400 var(--fs-md) / 1.5 var(--font);
+    overflow-wrap: break-word;
+  }
+  button,
   input,
   select,
   textarea {
-    font-size: var(--fs-lg);
+    font: inherit;
+    color: inherit;
+  }
+  fieldset {
+    min-width: 0;
+    margin: 0;
+    padding: 0;
+    border: 0;
   }
 }
-a {
-  color: var(--accent-text);
-}
-[hidden] {
-  display: none !important;
-}
-:focus-visible {
-  outline: 2px solid var(--accent);
-  outline-offset: 2px;
-}
-.dim {
-  color: var(--dim);
+
+@layer base {
+  /* iOS Safari zooms the page when focusing an input under 16px */
+  @media (pointer: coarse) {
+    input,
+    select,
+    textarea {
+      font-size: var(--fs-lg);
+    }
+  }
+  a {
+    color: var(--accent-text);
+  }
+  :focus-visible {
+    outline: 2px solid var(--accent);
+    outline-offset: 2px;
+  }
+  .dim {
+    color: var(--dim);
+  }
 }
 
-.logo {
-  color: var(--text);
-  font-size: min(var(--fs-3xl), 8.5vw);
-  font-weight: 900;
-  letter-spacing: -0.8px;
-  text-decoration: none;
-}
-.logo span {
-  color: var(--accent);
+@layer components {
+  .logo {
+    color: var(--text);
+    font-size: min(var(--fs-3xl), 8.5vw);
+    font-weight: 900;
+    letter-spacing: -0.8px;
+    text-decoration: none;
+
+    span {
+      color: var(--accent);
+    }
+  }
+
+  /* Icons come from /icons.svg; --icon-size is overridden where a context needs another size */
+  .icon {
+    flex: none;
+    width: var(--icon-size, 1.125rem);
+    height: var(--icon-size, 1.125rem);
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 2;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+  }
+
+  .btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.5rem;
+    min-height: var(--control-h-sm);
+    padding: 0.375rem 1rem;
+    border: 0;
+    border-radius: var(--radius-md);
+    background: var(--accent);
+    color: var(--on-accent);
+    font-size: var(--fs-base);
+    font-weight: 600;
+    line-height: 1.25;
+    text-align: center;
+    text-decoration: none;
+    cursor: pointer;
+
+    &:disabled {
+      opacity: 0.5;
+      cursor: default;
+    }
+    &.ghost {
+      border: 1px solid var(--border);
+      background: transparent;
+      color: var(--text);
+    }
+    &.danger {
+      border: 1px solid var(--danger);
+      background: transparent;
+      color: var(--danger);
+    }
+    &.solid-danger {
+      background: var(--danger);
+      color: var(--on-accent);
+    }
+    &.small {
+      min-height: var(--control-h-xs);
+      padding: 0.25rem 0.75rem;
+      font-size: var(--fs-sm);
+    }
+  }
+
+  /* Round icon buttons */
+  .icon-btn {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    width: 2.5rem;
+    height: 2.5rem;
+    border: 1px solid var(--border);
+    border-radius: 50%;
+    background: var(--surface);
+    font-weight: 600;
+    cursor: pointer;
+
+    &.flat {
+      --icon-size: 1.375rem;
+      border: 0;
+      background: none;
+    }
+    &.big {
+      width: 4rem;
+      height: 4rem;
+      font-size: var(--fs-3xl);
+    }
+  }
+
+  /* Form fields. Site forms use `.field input`, app forms use `.field-input`. */
+  .field-input,
+  .field input {
+    width: 100%;
+    min-height: var(--control-h-sm);
+    padding: 0 0.875rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    background: var(--input);
+  }
+  label,
+  .field-label {
+    display: block;
+    margin-bottom: 0.375rem;
+    color: var(--dim);
+    font-size: var(--fs-sm);
+  }
+  legend.field-label {
+    padding: 0;
+  }
+
+  /* Validation: native constraints, styled here. A message is shown only after the user has
+     interacted with the field or tried to submit (:user-invalid). */
+  input:user-invalid {
+    border-color: var(--danger);
+  }
+  .hint,
+  .field-error {
+    display: block;
+    margin-top: 0.375rem;
+    font-size: var(--fs-xs);
+  }
+  .hint {
+    color: var(--dim);
+  }
+  .field-error {
+    display: none;
+    color: var(--danger);
+  }
+  :user-invalid ~ .field-error {
+    display: block;
+  }
+  :user-invalid ~ .hint {
+    color: var(--danger);
+  }
+
+  .error-message {
+    min-height: 1.2em;
+    color: var(--danger);
+    font-size: var(--fs-base);
+  }
+
+  .pills {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+  }
+  .pill {
+    position: relative;
+    display: inline-flex;
+    align-items: center;
+    max-width: 100%;
+    margin: 0; /* pills are <label>s, which carry a bottom margin */
+    min-height: var(--control-h-xs);
+    padding: 0.25rem 0.75rem;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--soft);
+    font-size: var(--fs-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+
+    /* Selection state comes from the hidden checkbox inside */
+    &:has(:checked),
+    &.on {
+      border-color: var(--accent);
+      background: var(--accent-soft);
+      color: var(--accent-text);
+    }
+    &:has(:focus-visible) {
+      outline: 2px solid var(--accent);
+      outline-offset: 2px;
+    }
+    input {
+      position: absolute;
+      opacity: 0;
+      pointer-events: none;
+    }
+    > span {
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+  }
+  .pill-input {
+    width: 7.5rem;
+    min-height: var(--control-h-xs);
+    padding: 0 0.625rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-pill);
+    background: var(--input);
+  }
+
+  .meter {
+    height: 0.375rem;
+    margin-top: 0.5rem;
+    border-radius: 3px;
+    background: var(--border);
+
+    > div {
+      height: 100%;
+      border-radius: 3px;
+      background: var(--accent);
+    }
+  }
+
+  dialog {
+    padding: 0;
+    border: 0;
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+    color: var(--text);
+
+    &::backdrop {
+      background: var(--backdrop);
+    }
+  }
+  .dialog-content {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+    width: min(40rem, calc(100vw - 2rem));
+    padding: 1.75rem;
+
+    &.small {
+      max-width: 30rem;
+    }
+    @media (width <= 480px) {
+      padding: 1.25rem;
+    }
+  }
+  .dialog-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 0.75rem;
+  }
+  .dialog-title {
+    margin: 0;
+    font-size: var(--fs-2xl);
+    font-weight: 800;
+  }
+
+  .actions {
+    display: flex;
+    flex-wrap: wrap;
+    justify-content: flex-end;
+    gap: 0.75rem;
+
+    &.start {
+      align-items: center;
+      justify-content: flex-start;
+    }
+    /* Phones: button pairs share the row instead of squeezing */
+    @media (width <= 480px) {
+      > .btn {
+        flex: 1 1 auto;
+      }
+    }
+  }
 }
 
-.btn {
-  display: inline-flex;
-  align-items: center;
-  justify-content: center;
-  gap: 0.5rem;
-  min-height: var(--control-h-sm);
-  padding: 0.375rem 1rem;
-  border: 0;
-  border-radius: var(--radius-md);
-  background: var(--accent);
-  color: var(--on-accent);
-  font-size: var(--fs-base);
-  font-weight: 600;
-  line-height: 1.25;
-  text-align: center;
-  text-decoration: none;
-  cursor: pointer;
-}
-.btn:disabled {
-  opacity: 0.5;
-  cursor: default;
-}
-.btn.ghost {
-  border: 1px solid var(--border);
-  background: transparent;
-  color: var(--text);
-}
-.btn.danger {
-  border: 1px solid var(--danger);
-  background: transparent;
-  color: var(--danger);
-}
-.btn.solid-danger {
-  background: var(--danger);
-  color: var(--on-accent);
-}
-.btn.small {
-  min-height: var(--control-h-xs);
-  padding: 0.25rem 0.75rem;
-  font-size: var(--fs-sm);
-}
+@layer utilities {
+  [hidden] {
+    display: none;
+  }
+  .visually-hidden {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    overflow: hidden;
+    clip-path: inset(50%);
+    white-space: nowrap;
+  }
 
-/* Site forms use `.field input`, app forms use `.field-input`. */
-.field-input,
-.field input {
-  width: 100%;
-  min-height: var(--control-h-sm);
-  padding: 0 0.875rem;
-  border: 1px solid var(--border);
-  border-radius: var(--radius-md);
-  background: var(--input);
-}
-label,
-.lbl {
-  display: block;
-  margin-bottom: 0.375rem;
-  color: var(--dim);
-  font-size: var(--fs-sm);
+  /* Breakpoint: 820px. Elements only hide, so each keeps its own display type. */
+  @media (width <= 820px) {
+    .desktop-only {
+      display: none;
+    }
+  }
+  @media (width > 820px) {
+    .mobile-only {
+      display: none;
+    }
+  }
+
+  /* Show an element only in one theme (dark is the default) */
+  :root[data-theme="light"] .dark-only,
+  :root:not([data-theme="light"]) .light-only {
+    display: none;
+  }
 }

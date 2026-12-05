@@ -1,0 +1,84 @@
+/* Setups management page. */
+
+@layer components {
+  .setup-list {
+    padding: 0.5rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+
+    @media (width <= 820px) {
+      padding: 0.25rem 1rem;
+    }
+  }
+
+  .setup-row {
+    display: flex;
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.875rem;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+    i {
+      flex: none;
+      width: 0.875rem;
+      height: 0.875rem;
+      border-radius: 50%;
+    }
+  }
+  .setup-name {
+    flex: 1 1 8rem;
+    min-width: 0;
+    overflow: hidden;
+    font-weight: 600;
+    text-overflow: ellipsis;
+    white-space: nowrap;
+  }
+  .setup-name-input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    min-height: var(--control-h-sm);
+    padding: 0 0.75rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--input);
+  }
+  .setup-actions {
+    display: flex;
+    flex-wrap: wrap;
+    gap: 0.5rem;
+    margin-left: auto;
+
+    .btn {
+      padding: 0.375rem 0.75rem;
+    }
+    @media (width <= 480px) {
+      flex-wrap: nowrap;
+
+      .btn {
+        flex: 0 0 auto;
+      }
+    }
+  }
+
+  .add-form {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: end;
+    gap: 0.75rem;
+
+    > div {
+      flex: 1 1 12rem;
+    }
+    @media (width <= 480px) {
+      > .btn {
+        flex: 1 1 auto;
+        width: 100%;
+      }
+    }
+  }
+}

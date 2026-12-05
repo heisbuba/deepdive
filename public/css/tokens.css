@@ -1,97 +1,96 @@
-/* ==========================================================================
-   Design tokens
-   Every color, size and radius used by the site and the app is defined here.
-   Change a value once and it updates on every page.
-   ========================================================================== */
+/* Design tokens: every color, size and radius lives here. */
 
-/* ---- Dark theme (default) ---- */
-:root,
-[data-theme="dark"] {
-  /* Surfaces */
-  --bg: #151a1e;
-  --surface: #1e252a;
-  --deep: #0b0f12; /* hero panels, chart wells */
-  --thumb: #0b0f12; /* image placeholders, viewer background */
-  --input: #111827;
-  --border: #2b3139;
+@layer reset, tokens, base, components, utilities;
 
-  /* Text */
-  --text: #fff;
-  --soft: #c4cbd4;
-  --dim: #848e9c;
-
-  /* Brand and status */
-  --accent: #10b981;
-  --accent-rgb: 16 185 129; /* for translucent variants below */
-  --accent-text: #34d399;
-  --on-accent: #000; /* text on top of --accent */
-  --danger: #ff6b7d;
-
-  /* Landing-page sparkline colors */
-  --up: #0ecb81;
-  --down: #f6465d;
-  --info: #3b82f6;
-
-  /* Overlays */
-  --shadow: rgb(0 0 0 / 0.35);
-  --shadow-strong: rgb(0 0 0 / 0.5);
-  --backdrop: rgb(0 0 0 / 0.6);
-
-  color-scheme: dark;
+@font-face {
+  font-family: "Inter";
+  font-style: normal;
+  font-weight: 100 900;
+  font-display: swap;
+  src: url("/fonts/inter-var.woff2") format("woff2");
 }
 
-/* ---- Light theme (app pages only; theme.js sets data-theme) ---- */
-[data-theme="light"] {
-  --bg: #f5f7fa;
-  --surface: #fff;
-  --border: #dfe4ea;
-  --text: #1a1f24;
-  --soft: #39424d;
-  --dim: #566070;
-  --accent-text: #047857;
-  --thumb: #e9edf2;
-  --input: #fff;
-  --danger: #c0293f;
+@layer tokens {
+  :root {
+    color-scheme: dark;
 
-  color-scheme: light;
-}
+    /* Surfaces */
+    --bg: light-dark(#f5f7fa, #151a1e);
+    --surface: light-dark(#fff, #1e252a);
+    --deep: #0b0f12; 
+    --thumb: light-dark(#e9edf2, #0b0f12); 
+    --input: light-dark(#fff, #111827);
+    --border: light-dark(#dfe4ea, #2b3139);
 
-/* ---- Derived colors (follow whichever theme is active) ---- */
-:root {
-  --accent-faint: rgb(var(--accent-rgb) / 0.1);
-  --accent-soft: rgb(var(--accent-rgb) / 0.15);
-  --accent-glow: rgb(var(--accent-rgb) / 0.18);
-  --accent-shadow: rgb(var(--accent-rgb) / 0.4);
-  --hover: color-mix(in srgb, var(--text) 8%, transparent);
-  --bar-bg: color-mix(in srgb, var(--bg) 90%, transparent);
-  --bar-bg-strong: color-mix(in srgb, var(--bg) 95%, transparent);
-}
+    /* Text */
+    --text: light-dark(#1a1f24, #fff);
+    --soft: light-dark(#39424d, #c4cbd4);
+    --dim: light-dark(#566070, #848e9c);
 
-/* ---- Scales (not theme-dependent) ---- */
-:root {
-  --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    /* Brand and status */
+    --accent: #10b981;
+    --accent-rgb: 16 185 129; 
+    --accent-text: light-dark(#047857, #34d399);
+    --on-accent: #000; 
+    --danger: light-dark(#c0293f, #ff6b7d);
 
-  /* Type scale. rem, so it follows the user's browser/OS text size. */
-  --fs-2xs: 0.6875rem; /* 11px */
-  --fs-xs: 0.75rem; /* 12px */
-  --fs-sm: 0.8125rem; /* 13px */
-  --fs-base: 0.875rem; /* 14px */
-  --fs-md: 0.9375rem; /* 15px, body text */
-  --fs-lg: 1rem; /* 16px */
-  --fs-xl: 1.125rem; /* 18px */
-  --fs-2xl: 1.25rem; /* 20px */
-  --fs-3xl: 1.375rem; /* 22px */
-  --fs-4xl: 1.5rem; /* 24px */
+    /* Landing-page sparkline colors */
+    --up: #0ecb81;
+    --down: #f6465d;
+    --info: #3b82f6;
 
-  /* Control heights. min-height, so labels can wrap instead of clipping. */
-  --control-h: 2.75rem; /* 44px */
-  --control-h-sm: 2.25rem; /* 36px */
-  --control-h-xs: 1.875rem; /* 30px */
+    /* Overlays */
+    --shadow: rgb(0 0 0 / 0.35);
+    --shadow-strong: rgb(0 0 0 / 0.5);
+    --backdrop: rgb(0 0 0 / 0.6);
 
-  /* Radii */
-  --radius-sm: 0.5rem;
-  --radius-md: 0.625rem;
-  --radius-lg: 0.75rem;
-  --radius-xl: 1rem;
-  --radius-pill: 999px;
+    /* Derived */
+    --accent-faint: rgb(var(--accent-rgb) / 0.1);
+    --accent-selected: rgb(var(--accent-rgb) / 0.12);
+    --accent-soft: rgb(var(--accent-rgb) / 0.15);
+    --accent-glow: rgb(var(--accent-rgb) / 0.18);
+    --accent-shadow: rgb(var(--accent-rgb) / 0.4);
+    --hover: color-mix(in srgb, var(--text) 8%, transparent);
+    --bar-bg: color-mix(in srgb, var(--bg) 90%, transparent);
+    --bar-bg-strong: color-mix(in srgb, var(--bg) 95%, transparent);
+
+    /* Type scale (rem, so it follows the user's text size) */
+    --font: Inter, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+    --fs-2xs: 0.6875rem; /* 11px */
+    --fs-xs: 0.75rem; /* 12px */
+    --fs-sm: 0.8125rem; /* 13px */
+    --fs-base: 0.875rem; /* 14px */
+    --fs-md: 0.9375rem; /* 15px, body text */
+    --fs-lg: 1rem; /* 16px */
+    --fs-xl: 1.125rem; /* 18px */
+    --fs-2xl: 1.25rem; /* 20px */
+    --fs-3xl: 1.375rem; /* 22px */
+    --fs-4xl: 1.5rem; /* 24px */
+
+    /* Control heights (min-height, so labels can wrap instead of clipping) */
+    --control-h: 2.75rem; /* 44px */
+    --control-h-sm: 2.25rem; /* 36px */
+    --control-h-xs: 1.875rem; /* 30px */
+
+    /* Radii */
+    --radius-sm: 0.5rem;
+    --radius-md: 0.625rem;
+    --radius-lg: 0.75rem;
+    --radius-xl: 1rem;
+    --radius-pill: 999px;
+
+    /* Layout */
+    --bar-height: 4rem;
+  }
+
+  :root[data-theme="light"] {
+    color-scheme: light;
+  }
+
+  /* Mobile app bar is shorter */
+  @media (width <= 820px) {
+    :root {
+      --bar-height: 3.5rem;
+    }
+  }
 }

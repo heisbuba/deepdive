@@ -1,0 +1,73 @@
+/* Account page. */
+
+@layer components {
+  .settings-stack {
+    display: flex;
+    flex-direction: column;
+    gap: 1.25rem;
+  }
+
+  .settings-section {
+    display: flex;
+    flex-direction: column;
+    gap: 1rem;
+    padding: 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+
+    h2 {
+      margin: 0;
+      font-size: 1.0625rem;
+      font-weight: 800;
+    }
+  }
+
+  .detail-row {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    flex-wrap: wrap;
+    gap: 0.75rem;
+    font-size: var(--fs-base);
+
+    > span {
+      min-width: 0;
+      overflow-wrap: anywhere;
+    }
+  }
+
+  .profile-row {
+    display: flex;
+    align-items: center;
+    gap: 1rem;
+
+    @media (width <= 480px) {
+      flex-wrap: wrap;
+    }
+    .profile-name {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+
+  .soft-text {
+    color: var(--soft);
+    font-size: var(--fs-base);
+
+    &.divided {
+      padding-top: 1rem;
+      border-top: 1px solid var(--border);
+    }
+  }
+
+  /* Sidebar link of the section in the URL hash is highlighted; Profile when there is none */
+  body:has(#profile:target) a[href="#profile"],
+  body:has(#security:target) a[href="#security"],
+  body:has(#storage:target) a[href="#storage"],
+  body:has(#data:target) a[href="#data"],
+  body:not(:has(:target)) a[href="#profile"] {
+    background: var(--accent-selected);
+    color: var(--accent-text);
+  }
+}
