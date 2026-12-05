@@ -76,6 +76,29 @@
     text-overflow: ellipsis;
     white-space: nowrap;
   }
+  .card-heading {
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+    min-width: 0;
+
+    .card-title {
+      flex: 1;
+      min-width: 0;
+    }
+  }
+  .card-timeframe {
+    flex: none;
+    padding: 0.0625rem 0.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-md);
+    color: var(--dim);
+    font-size: var(--fs-xs);
+
+    &:empty {
+      display: none;
+    }
+  }
   .card-subtitle {
     min-height: 1.125rem;
     overflow: hidden;
