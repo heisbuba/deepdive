@@ -6,7 +6,7 @@ initShell();
 
 const [me, usage] = await Promise.all([api.me(), api.usage()]);
 
-$("#displayName").value = me.name || "";
+$("#nameValue").textContent = me.name || "—";
 $("#email").textContent = me.email;
 $("#verified").hidden = !me.emailVerified;
 
@@ -15,17 +15,46 @@ setMeter($("#chartsBar"), usage.count, usage.maxImages);
 $("#spaceText").textContent = `${formatBytes(usage.bytes)} of ${formatBytes(usage.maxBytes)}`;
 setMeter($("#spaceBar"), usage.bytes, usage.maxBytes);
 
-$("#saveNameButton").onclick = async () => {
-  const status = $("#nameStatus");
-  const name = $("#displayName").value.trim();
-  if (!name) return (status.textContent = "Enter a name.");
-  status.textContent = "Saving...";
+const nameRow = $("#nameRow");
+const nameForm = $("#nameForm");
+const nameInput = $("#displayName");
+const nameStatus = $("#nameStatus");
+const saveButton = $("#saveNameButton");
+
+// Switch between the name row and the edit form
+const editName = (editing) => {
+  nameRow.hidden = editing;
+  nameForm.hidden = !editing;
+  nameStatus.textContent = "";
+  if (editing) {
+    nameInput.value = me.name || "";
+    nameInput.focus();
+    nameInput.select();
+  } else {
+    $("#editNameButton").focus();
+  }
+};
+$("#editNameButton").onclick = () => editName(true);
+$("#cancelNameButton").onclick = () => editName(false);
+nameForm.onkeydown = (event) => {
+  if (event.key === "Escape") editName(false);
+};
+nameForm.onsubmit = async (event) => {
+  event.preventDefault();
+  const name = nameInput.value.trim();
+  if (!name) return (nameStatus.textContent = "Enter a name.");
+  nameStatus.textContent = "Saving...";
+  saveButton.disabled = true;
   try {
     await api.updateProfile(name);
-    status.textContent = "Saved";
-    showUser({ ...me, name });
+    me.name = name;
+    $("#nameValue").textContent = name;
+    showUser(me);
+    editName(false);
   } catch (error) {
-    status.textContent = error.message;
+    nameStatus.textContent = error.message;
+  } finally {
+    saveButton.disabled = false;
   }
 };
 
