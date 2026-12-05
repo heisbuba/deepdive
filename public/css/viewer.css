@@ -187,11 +187,34 @@
       padding: 0.75rem;
       resize: vertical;
     }
+    input:read-only,
+    textarea:read-only {
+      border-color: transparent;
+      cursor: default;
+    }
+    fieldset:disabled .pill {
+      cursor: default;
+    }
+    fieldset:disabled .pill.add {
+      display: none;
+    }
     .pill-input {
       width: 7.5rem;
       min-height: var(--control-h-xs);
       padding: 0 0.625rem;
       border-radius: var(--radius-pill);
+    }
+  }
+  .viewer-panel .field-row {
+    display: flex;
+    gap: 0.5rem;
+
+    input {
+      flex: 1;
+      min-width: 0;
+    }
+    .btn {
+      min-height: var(--control-h);
     }
   }
   .field-pair {
