@@ -98,7 +98,7 @@ form.onsubmit = async (event) => {
         showNotice("signup", email);
       } else showError(friendly(result));
     } else {
-      const result = await post("/request-password-reset", { email, redirectTo: "/reset-password" });
+      const result = await post("/request-password-reset", { email, redirectTo: "/reset" });
       if (result.ok) {
         form.hidden = true;
         showNotice("reset", email);
