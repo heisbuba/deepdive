@@ -2,7 +2,8 @@ import { env } from "cloudflare:workers";
 import { Zip, ZipPassThrough } from "fflate";
 import { Hono } from "hono";
 import { LIMITS } from "../lib/limits";
-import { requireUser, type UserEnv } from "../lib/session";
+import { auth } from "../auth";
+import { forwardCookies, requireUser, type UserEnv } from "../lib/session";
 import { getUsage } from "../lib/usage";
 
 const account = new Hono<UserEnv>();
@@ -23,14 +24,19 @@ account.patch("/profile", async (c) => {
   const body = await c.req.json().catch(() => ({}));
   const name = typeof body.name === "string" ? body.name.trim().slice(0, 80) : "";
   if (!name) return c.json({ error: "name required" }, 400);
-  await env.DB.prepare('UPDATE "user" SET name = ?, updatedAt = ? WHERE id = ?')
-    .bind(name, new Date().toISOString(), c.get("userId"))
-    .run();
+  const { headers } = await auth.api.updateUser({
+    headers: c.req.raw.headers,
+    body: { name },
+    returnHeaders: true,
+  });
+  forwardCookies(c, headers);
   return c.json({ ok: true });
 });
 
 account.post("/sign-out-all", async (c) => {
+  const { headers } = await auth.api.signOut({ headers: c.req.raw.headers, returnHeaders: true });
   await env.DB.prepare("DELETE FROM session WHERE userId = ?").bind(c.get("userId")).run();
+  forwardCookies(c, headers);
   return c.body(null, 204);
 });
 
@@ -144,6 +150,8 @@ account.delete("/", async (c) => {
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
   await env.DB.prepare('DELETE FROM "user" WHERE id = ?').bind(userId).run();
+  const { headers } = await auth.api.signOut({ headers: c.req.raw.headers, returnHeaders: true });
+  forwardCookies(c, headers);
   return c.body(null, 204);
 });
 

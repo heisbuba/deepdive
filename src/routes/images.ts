@@ -219,9 +219,14 @@ images.patch("/:id", async (c) => {
   if ("setups" in body) {
     const setupIds = await ownSetupIds(userId, body.setups);
     statements.push(
-      env.DB.prepare("DELETE FROM image_tags WHERE image_id = ?").bind(id),
+      env.DB.prepare(
+        `DELETE FROM image_tags WHERE image_id = ? AND tag_id NOT IN (${placeholders(setupIds.length)})`,
+      ).bind(id, ...setupIds),
       ...setupIds.map((t) =>
-        env.DB.prepare("INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(id, t),
+        env.DB.prepare("INSERT OR IGNORE INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(
+          id,
+          t,
+        ),
       ),
     );
   }
@@ -238,21 +243,26 @@ images.delete("/:id", async (c) => {
   return result.meta.changes ? c.body(null, 204) : c.notFound();
 });
 
+const UUID = /^[0-9a-f-]{36}$/;
+
 const serve = (thumb: boolean) => async (c: Context<UserEnv>) => {
-  const row = await env.DB.prepare(
-    "SELECT r2_key, thumb_key, mime FROM images WHERE id = ? AND user_id = ?",
-  )
-    .bind(c.req.param("id"), c.get("userId"))
-    .first<{ r2_key: string; thumb_key: string | null; mime: string }>();
-  if (!row) return c.notFound();
-  const obj = await env.IMAGES.get(thumb ? (row.thumb_key ?? row.r2_key) : row.r2_key);
+  const id = c.req.param("id");
+  if (!id || !UUID.test(id)) return c.notFound();
+  const headers = {
+    "Cache-Control": "private, max-age=31536000, immutable",
+    ETag: `"${id}${thumb ? "-thumb" : ""}"`,
+  };
+  if (c.req.header("If-None-Match") === headers.ETag) {
+    return new Response(null, { status: 304, headers });
+  }
+  const key = `${c.get("userId")}/${id}`;
+  const obj = (thumb && (await env.IMAGES.get(`${key}.thumb`))) || (await env.IMAGES.get(key));
   if (!obj) return c.notFound();
   return new Response(obj.body, {
     headers: {
-      "Content-Type": obj.httpMetadata?.contentType ?? row.mime,
-      "Cache-Control": "private, max-age=31536000, immutable",
+      ...headers,
+      "Content-Type": obj.httpMetadata?.contentType ?? "application/octet-stream",
       "X-Content-Type-Options": "nosniff",
-      ETag: obj.httpEtag,
     },
   });
 };
