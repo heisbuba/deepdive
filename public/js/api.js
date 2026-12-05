@@ -21,6 +21,7 @@ export const api = {
   usage: () => call("/api/account/usage"),
   setups: () => call("/api/setups"),
   addSetup: (name) => call("/api/setups", json("POST", { name })),
+  library: (params) => call(`/api/library?${new URLSearchParams(params)}`),
   images: (params) => call(`/api/images?${new URLSearchParams(params)}`),
   image: (id) => call(`/api/images/${id}`),
   update: (id, body) => call(`/api/images/${id}`, json("PATCH", body)),

@@ -91,23 +91,39 @@ const loadSetups = async () => {
   renderSidebar();
 };
 
-const loadItems = async (append = false) => {
-  const request = ++requestCounter;
+const listParams = (append = false) => {
   const params = { limit: PAGE_SIZE, offset: append ? state.items.length : 0, sort: state.sort };
   if (state.setup !== "all") params.setup = state.setup;
   if (state.query) params.q = state.query;
-  const data = await api.images(params);
-  if (request !== requestCounter) return;
+  return params;
+};
+
+const setItems = (data, append) => {
   state.items = append ? state.items.concat(data.images) : data.images;
   state.total = data.total;
   renderGrid();
 };
 
-const loadUsage = async () => {
-  const usage = await api.usage();
-  $("#usageText").textContent =
-    `${formatBytes(usage.bytes)} of ${formatBytes(usage.maxBytes)} used`;
-  setMeter($("#usageBar"), usage.bytes, usage.maxBytes);
+const loadItems = async (append = false) => {
+  const request = ++requestCounter;
+  const data = await api.images(listParams(append));
+  if (request === requestCounter) setItems(data, append);
+};
+
+const renderUsage = ({ bytes, maxBytes }) => {
+  $("#usageText").textContent = `${formatBytes(bytes)} of ${formatBytes(maxBytes)} used`;
+  setMeter($("#usageBar"), bytes, maxBytes);
+};
+
+// Sidebar, usage and the first page of charts in a single request
+const loadLibrary = async () => {
+  const request = ++requestCounter;
+  const data = await api.library(listParams());
+  state.setups = data.setups;
+  state.counts = data.counts;
+  renderSidebar();
+  renderUsage(data.usage);
+  if (request === requestCounter) setItems(data, false);
 };
 
 const readUrl = () => {
@@ -145,15 +161,13 @@ const dropUnknownSetup = () => {
   return !known;
 };
 
-const refresh = () => Promise.all([loadSetups(), loadItems(), loadUsage()]);
-
 const createSetup = async (name) => {
   const setup = await api.addSetup(name);
   await loadSetups();
   return setup;
 };
 
-const upload = initUpload({ getSetups: () => state.setups, createSetup, onDone: refresh });
+const upload = initUpload({ getSetups: () => state.setups, createSetup, onDone: loadLibrary });
 
 const viewer = initViewer({
   getItems: () => state.items,
@@ -235,7 +249,7 @@ window.onpopstate = () => {
 };
 
 readUrl();
-refresh().then(() => {
+loadLibrary().then(() => {
   if (dropUnknownSetup()) {
     renderSidebar();
     loadItems();
