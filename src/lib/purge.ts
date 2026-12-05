@@ -1,15 +1,16 @@
 import { env } from "cloudflare:workers";
 import { LIMITS } from "./limits";
+import { adjustUsage } from "./usage";
 
 const BATCH = 90;
 
-type Row = { id: string; r2_key: string; thumb_key: string | null };
+type Row = { id: string; user_id: string; r2_key: string; thumb_key: string | null; size_bytes: number };
 
 export async function purge(where: string, args: unknown[]): Promise<number> {
   let total = 0;
   for (;;) {
     const { results } = await env.DB.prepare(
-      `SELECT id, r2_key, thumb_key FROM images WHERE ${where} LIMIT ${BATCH}`,
+      `SELECT id, user_id, r2_key, thumb_key, size_bytes FROM images WHERE ${where} LIMIT ${BATCH}`,
     )
       .bind(...args)
       .all<Row>();
@@ -17,9 +18,17 @@ export async function purge(where: string, args: unknown[]): Promise<number> {
     await env.IMAGES.delete(
       results.flatMap((r) => (r.thumb_key ? [r.r2_key, r.thumb_key] : [r.r2_key])),
     );
-    await env.DB.prepare(`DELETE FROM images WHERE id IN (${results.map(() => "?").join(",")})`)
-      .bind(...results.map((r) => r.id))
-      .run();
+    const freed = new Map<string, { count: number; bytes: number }>();
+    for (const { user_id, size_bytes } of results) {
+      const { count, bytes } = freed.get(user_id) ?? { count: 0, bytes: 0 };
+      freed.set(user_id, { count: count + 1, bytes: bytes + size_bytes });
+    }
+    await env.DB.batch([
+      env.DB.prepare(`DELETE FROM images WHERE id IN (${results.map(() => "?").join(",")})`).bind(
+        ...results.map((r) => r.id),
+      ),
+      ...[...freed].map(([userId, { count, bytes }]) => adjustUsage(userId, -count, -bytes)),
+    ]);
     total += results.length;
   }
 }
