@@ -10,27 +10,22 @@ const setups = new Hono<UserEnv>();
 setups.use("*", requireUser);
 
 export const getSetupsOverview = async (userId: string) => {
-  const { results } = await env.DB.prepare(
-    `SELECT t.id, t.name, t.color,
-       (SELECT COUNT(*) FROM image_tags it JOIN images i ON i.id = it.image_id
-        WHERE it.tag_id = t.id AND i.deleted_at IS NULL) AS count
-     FROM tags t WHERE t.user_id = ? ORDER BY t.name`,
-  )
-    .bind(userId)
-    .all();
-  const { n: trashed } = (await env.DB.prepare(
-    "SELECT COUNT(*) AS n FROM images WHERE user_id = ? AND deleted_at IS NOT NULL",
-  )
-    .bind(userId)
-    .first<{ n: number }>())!;
-  const totals = await env.DB.prepare(
-    `SELECT COUNT(*) AS total,
-       COALESCE(SUM(NOT EXISTS (SELECT 1 FROM image_tags WHERE image_id = images.id)), 0) AS unassigned
-     FROM images WHERE user_id = ? AND deleted_at IS NULL`,
-  )
-    .bind(userId)
-    .first<{ total: number; unassigned: number }>();
-  return { setups: results, ...totals, trashed };
+  const [setupRows, counts] = await env.DB.batch([
+    env.DB.prepare(
+      `SELECT t.id, t.name, t.color,
+         (SELECT COUNT(*) FROM image_tags it JOIN images i ON i.id = it.image_id
+          WHERE it.tag_id = t.id AND i.deleted_at IS NULL) AS count
+       FROM tags t WHERE t.user_id = ? ORDER BY t.name`,
+    ).bind(userId),
+    env.DB.prepare(
+      `SELECT COUNT(*) FILTER (WHERE deleted_at IS NULL) AS total,
+         COUNT(*) FILTER (WHERE deleted_at IS NULL
+           AND NOT EXISTS (SELECT 1 FROM image_tags WHERE image_id = images.id)) AS unassigned,
+         COUNT(*) FILTER (WHERE deleted_at IS NOT NULL) AS trashed
+       FROM images WHERE user_id = ?`,
+    ).bind(userId),
+  ]);
+  return { setups: setupRows.results, ...counts.results[0] };
 };
 
 setups.get("/", async (c) => c.json(await getSetupsOverview(c.get("userId"))));
