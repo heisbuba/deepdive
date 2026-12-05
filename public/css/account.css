@@ -37,18 +37,11 @@
     }
   }
 
-  .profile-row {
+  .detail-label,
+  .detail-value {
     display: flex;
     align-items: center;
-    gap: 1rem;
-
-    @media (width <= 480px) {
-      flex-wrap: wrap;
-    }
-    .profile-name {
-      flex: 1;
-      min-width: 0;
-    }
+    gap: 0.75rem;
   }
 
   .soft-text {
