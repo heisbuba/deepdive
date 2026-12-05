@@ -2,8 +2,6 @@ import { api } from "./api.js";
 import { $, formatBytes } from "./ui.js";
 import { setupPicker } from "./setup-picker.js";
 
-const AUTOSAVE_MS = 600;
-
 export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSaved }) {
   const status = $("#saveStatus");
   const fields = {
@@ -12,69 +10,104 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     timeframe: $("#chartTimeframe"),
     notes: $("#chartNotes"),
   };
-  let saveTimer = null;
+  const setupsGroup = $("#viewerSetups").closest("fieldset");
+  const editButton = $("#editDetailsButton");
+  const cancelButton = $("#cancelEditButton");
+  const saveButton = $("#saveEditButton");
+  const editFooter = $("#editFooter");
+  const trashButton = $("#moveToTrashButton");
+  let saved = null;
+  let editing = false;
   let loadCounter = 0;
-
-  const save = async (body) => {
-    const item = getItem();
-    if (!item) return;
-    status.textContent = "Saving...";
-    try {
-      await api.update(item.id, body);
-      for (const key of ["title", "symbol", "timeframe"]) {
-        if (key in body) item[key] = body[key].trim() || null;
-      }
-      if (body.setups) {
-        item.setups = getSetups().filter((setup) => body.setups.includes(setup.id));
-        onSetupsSaved();
-      }
-      status.textContent = "Saved";
-    } catch {
-      status.textContent = "Could not save";
-    }
-  };
-
-  const values = () =>
-    Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value]));
-
-  const flush = async () => {
-    if (!saveTimer) return;
-    clearTimeout(saveTimer);
-    saveTimer = null;
-    await save(values());
-  };
 
   const picker = setupPicker($("#viewerSetups"), {
     getSetups,
-    onChange: () => save({ setups: picker.selected() }),
+    onChange: () => {},
     onCreate: createSetup,
   });
 
+  const setEditing = (value) => {
+    editing = value;
+    for (const field of Object.values(fields)) field.readOnly = !value;
+    setupsGroup.disabled = !value;
+    editButton.hidden = value;
+    saveButton.hidden = !value;
+    editFooter.hidden = !value;
+    trashButton.hidden = value;
+    saveButton.disabled = false;
+    if (value) fields.title.focus();
+  };
+
+  const fill = ({ setupIds, ...values }) => {
+    for (const [key, field] of Object.entries(fields)) field.value = values[key];
+    picker.render(setupIds);
+  };
+
+  const cancel = () => {
+    if (!editing) return;
+    fill(saved);
+    setEditing(false);
+    status.textContent = "";
+  };
+
+  const save = async () => {
+    const item = getItem();
+    if (!item) return;
+    const body = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value]));
+    body.setups = picker.selected();
+    status.textContent = "Saving...";
+    saveButton.disabled = true;
+    try {
+      await api.update(item.id, body);
+    } catch {
+      status.textContent = "Could not save";
+      saveButton.disabled = false;
+      return;
+    }
+    for (const key of ["title", "symbol", "timeframe"]) item[key] = body[key].trim() || null;
+    item.setups = getSetups().filter((setup) => body.setups.includes(setup.id));
+    onSetupsSaved();
+    if (item === getItem()) {
+      saved = { ...body, setupIds: body.setups };
+      setEditing(false);
+      status.textContent = "Saved";
+    }
+  };
+
+  editButton.onclick = () => {
+    status.textContent = "";
+    setEditing(true);
+  };
+  cancelButton.onclick = cancel;
+  saveButton.onclick = save;
   for (const field of Object.values(fields)) {
-    field.oninput = () => {
-      clearTimeout(saveTimer);
-      status.textContent = "";
-      saveTimer = setTimeout(() => {
-        saveTimer = null;
-        save(values());
-      }, AUTOSAVE_MS);
+    field.onkeydown = (event) => {
+      if (event.key !== "Escape" || !editing) return;
+      event.preventDefault();
+      cancel();
     };
   }
 
   return {
-    flush,
+    discard: cancel,
     setStatus: (text) => (status.textContent = text),
     async load(id) {
       const request = ++loadCounter;
       status.textContent = "";
+      setEditing(false);
       for (const field of Object.values(fields)) field.value = "";
+      editButton.disabled = true;
       const detail = await api.image(id);
       if (request !== loadCounter) return;
-      fields.title.value = detail.title ?? "";
-      fields.symbol.value = detail.symbol ?? "";
-      fields.timeframe.value = detail.timeframe ?? "";
-      fields.notes.value = detail.notes ?? "";
-      picker.render(detail.setups.map((setup) => setup.id));
+      saved = {
+        title: detail.title ?? "",
+        symbol: detail.symbol ?? "",
+        timeframe: detail.timeframe ?? "",
+        notes: detail.notes ?? "",
+        setupIds: detail.setups.map((setup) => setup.id),
+      };
+      fill(saved);
+      editButton.disabled = false;
       $("#chartMeta").textContent = [
         new Date(detail.created_at * 1000).toLocaleDateString(),
         formatBytes(detail.size_bytes),
