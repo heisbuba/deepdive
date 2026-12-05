@@ -45,13 +45,10 @@ const renderSidebar = () => {
 };
 
 const chartCard = (item) => {
-  const subtitle = (item.title ? [item.symbol, item.timeframe] : [item.timeframe])
-    .filter(Boolean)
-    .join(" · ");
   const card = fromTemplate("#chartCardTemplate", {
     thumbnail: thumbUrl(item.id),
     title: item.title || item.symbol || item.filename,
-    subtitle,
+    timeframe: item.timeframe || "",
   });
   const hidden = item.setups.length - MAX_VISIBLE_CHIPS;
   card.dataset.id = item.id;
