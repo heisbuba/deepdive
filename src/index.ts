@@ -55,7 +55,7 @@ const embedUser = (asset: Response, user: object) =>
     })
     .transform(asset);
 
-app.get(["/app", "/app/*"], async (c) => {
+app.get("/app/*", async (c) => {
   const { headers, response: session } = await auth.api.getSession({
     headers: c.req.raw.headers,
     returnHeaders: true,
