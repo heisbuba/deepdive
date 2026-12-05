@@ -11,7 +11,7 @@
   "assets": {
     "directory": "./public",
     "binding": "ASSETS",
-    "run_worker_first": ["/", "/login", "/api/*", "/app/*"],
+    "run_worker_first": ["/", "/login", "/api/*", "/app", "/app/*"],
   },
   "d1_databases": [
     {
