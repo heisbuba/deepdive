@@ -1,148 +1,182 @@
 import { api, thumbUrl } from "./api.js";
-import { $, esc, fmtBytes, tagChip } from "./ui.js";
+import { $, formatBytes, fromTemplate, setMeter } from "./ui.js";
 import { initShell } from "./shell.js";
 import { initUpload } from "./upload.js";
 import { initViewer } from "./viewer.js";
 
-const PAGE = 48;
+const PAGE_SIZE = 48;
+const MAX_VISIBLE_CHIPS = 2;
+
 const state = {
-  tag: "all",
-  q: "",
+  setup: "all", // "all", "none" or a setup id
+  query: "",
   sort: "newest",
   items: [],
   total: 0,
-  tags: [],
-  counts: { total: 0, untagged: 0, trashed: 0 },
+  setups: [],
+  counts: { total: 0, unassigned: 0, trashed: 0 },
 };
-let loadId = 0;
+let requestCounter = 0;
 
-const renderSide = () => {
-  const row = (key, name, count, color) =>
-    `<button class="row${state.tag === key ? " on" : ""}" data-tag="${esc(key)}" aria-pressed="${state.tag === key}">${color ? `<i style="background:${esc(color)}"></i>` : ""}<span>${esc(name)}</span><em>${count}</em></button>`;
-  $("#tags").innerHTML =
-    row("all", "All charts", state.counts.total) +
-    state.tags.map((t) => row(t.id, t.name, t.count, t.color)).join("") +
-    row("untagged", "Untagged", state.counts.untagged);
+const setupChip = (setup) => {
+  const chip = fromTemplate("#setupChipTemplate", { name: setup.name });
+  chip.style.setProperty("--c", setup.color || "var(--dim)");
+  return chip;
+};
+
+const sidebarItem = (key, name, count, color) => {
+  const item = fromTemplate("#sidebarItemTemplate", { name, count });
+  const dot = item.querySelector("i");
+  item.dataset.setup = key;
+  item.setAttribute("aria-pressed", String(state.setup === key));
+  dot.hidden = !color;
+  if (color) dot.style.background = color;
+  return item;
+};
+
+const renderSidebar = () => {
+  $("#setupList").replaceChildren(
+    sidebarItem("all", "All charts", state.counts.total),
+    ...state.setups.map((setup) => sidebarItem(setup.id, setup.name, setup.count, setup.color)),
+    sidebarItem("none", "No setup", state.counts.unassigned),
+  );
   $("#trashCount").textContent = state.counts.trashed || "";
 };
 
-const card = (i) => {
-  const sub = (i.title ? [i.symbol, i.timeframe] : [i.timeframe]).filter(Boolean).join(" · ");
-  const shown = i.tags.slice(0, 2).map(tagChip).join("");
-  const more = i.tags.length > 2 ? `<span class="tag plain">+${i.tags.length - 2}</span>` : "";
-  return `<button class="card" data-id="${esc(i.id)}"><img loading="lazy" src="${thumbUrl(i.id)}" alt="">
-<span class="info"><span class="title">${esc(i.title || i.symbol || i.filename)}</span><span class="sub">${esc(sub)}</span>
-<span class="tagrow">${shown}${more}</span></span></button>`;
+const chartCard = (item) => {
+  const subtitle = (item.title ? [item.symbol, item.timeframe] : [item.timeframe])
+    .filter(Boolean)
+    .join(" · ");
+  const card = fromTemplate("#chartCardTemplate", {
+    thumbnail: thumbUrl(item.id),
+    title: item.title || item.symbol || item.filename,
+    subtitle,
+  });
+  const hidden = item.setups.length - MAX_VISIBLE_CHIPS;
+  card.dataset.id = item.id;
+  card
+    .querySelector(".setup-chips")
+    .append(...item.setups.slice(0, MAX_VISIBLE_CHIPS).map(setupChip));
+  if (hidden > 0) {
+    const more = fromTemplate("#setupChipTemplate", { name: `+${hidden}` });
+    more.classList.add("plain");
+    card.querySelector(".setup-chips").append(more);
+  }
+  return card;
 };
 
 const heading = () => {
-  if (state.tag === "all") return "All charts";
-  if (state.tag === "untagged") return "Untagged";
-  return state.tags.find((t) => t.id === state.tag)?.name ?? "Charts";
+  if (state.setup === "all") return "All charts";
+  if (state.setup === "none") return "No setup";
+  return state.setups.find((setup) => setup.id === state.setup)?.name ?? "Charts";
 };
 
 const renderGrid = () => {
-  $("#title").textContent = heading();
-  $("#count").textContent = `${state.total} chart${state.total === 1 ? "" : "s"}`;
-  $("#grid").innerHTML = state.items.map(card).join("");
-  $("#more").hidden = state.items.length >= state.total;
-  const empty = $("#empty");
+  $("#pageTitle").textContent = heading();
+  $("#chartCount").textContent = `${state.total} chart${state.total === 1 ? "" : "s"}`;
+  $("#chartGrid").replaceChildren(...state.items.map(chartCard));
+  $("#loadMore").hidden = state.items.length >= state.total;
+  const empty = $("#emptyState");
   empty.hidden = state.items.length > 0;
   empty.textContent =
-    state.q || state.tag !== "all"
+    state.query || state.setup !== "all"
       ? "No charts match."
       : "No charts yet. Upload your first chart to get started.";
 };
 
-const loadTags = async () => {
-  const d = await api.tags();
-  state.tags = d.tags;
-  state.counts = { total: d.total, untagged: d.untagged, trashed: d.trashed };
-  renderSide();
+const loadSetups = async () => {
+  const data = await api.setups();
+  state.setups = data.setups;
+  state.counts = { total: data.total, unassigned: data.unassigned, trashed: data.trashed };
+  renderSidebar();
 };
 
 const loadItems = async (append = false) => {
-  const id = ++loadId;
-  const params = { limit: PAGE, offset: append ? state.items.length : 0, sort: state.sort };
-  if (state.tag !== "all") params.tag = state.tag;
-  if (state.q) params.q = state.q;
-  const d = await api.images(params);
-  if (id !== loadId) return;
-  state.items = append ? state.items.concat(d.images) : d.images;
-  state.total = d.total;
+  const request = ++requestCounter;
+  const params = { limit: PAGE_SIZE, offset: append ? state.items.length : 0, sort: state.sort };
+  if (state.setup !== "all") params.setup = state.setup;
+  if (state.query) params.q = state.query;
+  const data = await api.images(params);
+  if (request !== requestCounter) return;
+  state.items = append ? state.items.concat(data.images) : data.images;
+  state.total = data.total;
   renderGrid();
 };
 
 const loadUsage = async () => {
-  const u = await api.usage();
-  $("#usageText").textContent = `${fmtBytes(u.bytes)} of ${fmtBytes(u.maxBytes)} used`;
-  $("#usageBar").style.width = `${Math.min(100, (u.bytes / u.maxBytes) * 100)}%`;
+  const usage = await api.usage();
+  $("#usageText").textContent = `${formatBytes(usage.bytes)} of ${formatBytes(usage.maxBytes)} used`;
+  setMeter($("#usageBar"), usage.bytes, usage.maxBytes);
 };
 
-const refresh = () => Promise.all([loadTags(), loadItems(), loadUsage()]);
+const refresh = () => Promise.all([loadSetups(), loadItems(), loadUsage()]);
 
-const createTag = async (name) => {
-  const tag = await api.addTag(name);
-  await loadTags();
-  return tag;
+const createSetup = async (name) => {
+  const setup = await api.addSetup(name);
+  await loadSetups();
+  return setup;
 };
 
-const upload = initUpload({ getTags: () => state.tags, createTag, onDone: refresh });
+const upload = initUpload({ getSetups: () => state.setups, createSetup, onDone: refresh });
 
 const viewer = initViewer({
   getItems: () => state.items,
-  getTags: () => state.tags,
-  createTag,
-  removeItem(i) {
-    state.items.splice(i, 1);
+  getSetups: () => state.setups,
+  createSetup,
+  removeItem(index) {
+    state.items.splice(index, 1);
     state.total -= 1;
   },
   onClose() {
     renderGrid();
-    loadTags();
+    loadSetups();
     loadUsage();
   },
 });
 
-initShell({ search: true, onUpload: () => upload.open() });
+initShell();
 
-$("#grid").onclick = (e) => {
-  const c = e.target.closest(".card");
-  if (c) viewer.open(c.dataset.id);
+for (const button of document.querySelectorAll("[data-upload]")) button.onclick = upload.open;
+
+$("#chartGrid").onclick = (event) => {
+  const card = event.target.closest(".chart-card");
+  if (card) viewer.open(card.dataset.id);
 };
-$("#tags").onclick = (e) => {
-  const r = e.target.closest(".row");
-  if (!r) return;
-  state.tag = r.dataset.tag;
-  renderSide();
+$("#setupList").onclick = (event) => {
+  const item = event.target.closest(".sidebar-item");
+  if (!item) return;
+  state.setup = item.dataset.setup;
+  renderSidebar();
   loadItems();
 };
-$("#more").onclick = () => loadItems(true);
-$("#empty").onclick = () => !state.q && state.tag === "all" && upload.open();
+$("#loadMore").onclick = () => loadItems(true);
+$("#emptyState").onclick = () => {
+  if (!state.query && state.setup === "all") upload.open();
+};
 
 let searchTimer;
-$("#q").oninput = (e) => {
+$("#searchInput").oninput = (event) => {
   clearTimeout(searchTimer);
   searchTimer = setTimeout(() => {
-    state.q = e.target.value.trim();
+    state.query = event.target.value.trim();
     loadItems();
   }, 250);
 };
-$("#sort").onchange = (e) => {
-  state.sort = e.target.value;
+$("#sortSelect").onchange = (event) => {
+  state.sort = event.target.value;
   loadItems();
 };
 
-$("#addTag").onclick = () => {
-  $("#newTag").hidden = false;
-  $("#newTagInput").focus();
+$("#addSetupButton").onclick = () => {
+  $("#newSetupForm").hidden = false;
+  $("#newSetupName").focus();
 };
-$("#newTag").onsubmit = async (e) => {
-  e.preventDefault();
-  const input = $("#newTagInput");
-  if (input.value.trim()) await createTag(input.value.trim()).catch(() => {});
+$("#newSetupForm").onsubmit = async (event) => {
+  event.preventDefault();
+  const input = $("#newSetupName");
+  if (input.value.trim()) await createSetup(input.value.trim()).catch(() => {});
   input.value = "";
-  $("#newTag").hidden = true;
+  $("#newSetupForm").hidden = true;
 };
 
 refresh();

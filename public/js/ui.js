@@ -1,60 +1,33 @@
 export const $ = (selector) => document.querySelector(selector);
 
-export const esc = (v) => String(v ?? "").replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+export const formatBytes = (bytes) =>
+  bytes >= 1048576
+    ? `${(bytes / 1048576).toFixed(bytes >= 10485760 ? 0 : 1)} MB`
+    : `${Math.max(1, Math.ceil(bytes / 1024))} KB`;
 
-export const fmtBytes = (b) =>
-  b >= 1048576
-    ? `${(b / 1048576).toFixed(b >= 10485760 ? 0 : 1)} MB`
-    : `${Math.max(1, Math.ceil(b / 1024))} KB`;
+export const initialOf = (user) => (user.name || user.email || "?").trim()[0].toUpperCase();
 
-export const tagChip = (t) =>
-  `<span class="tag" style="--c:${esc(t.color || "var(--dim)")}">${esc(t.name)}</span>`;
+export const setMeter = (bar, used, max) => {
+  bar.style.width = `${Math.min(100, (used / max) * 100)}%`;
+};
 
-export function tagPicker(el, { getTags, selected, onChange, onCreate }) {
-  const render = () => {
-    el.innerHTML =
-      getTags()
-        .map(
-          (t) =>
-            `<button type="button" class="pill${selected.has(t.id) ? " on" : ""}" data-id="${esc(t.id)}" aria-pressed="${selected.has(t.id)}">${esc(t.name)}</button>`,
-        )
-        .join("") + `<button type="button" class="pill add">Add</button>`;
-  };
+// Clone a <template> and fill its [data-field] elements (img gets src, input gets value)
+const FIELD_PROPERTY = { IMG: "src", INPUT: "value" };
+export function fromTemplate(selector, fields = {}) {
+  const node = $(selector).content.firstElementChild.cloneNode(true);
+  for (const target of [node, ...node.querySelectorAll("[data-field]")]) {
+    const value = fields[target.dataset.field];
+    if (value !== undefined) target[FIELD_PROPERTY[target.tagName] ?? "textContent"] = value;
+  }
+  return node;
+}
 
-  const create = async (name) => {
-    if (!name.trim()) return render();
-    try {
-      const tag = await onCreate(name.trim());
-      selected.add(tag.id);
-      render();
-      onChange();
-    } catch {
-      render();
-    }
-  };
-
-  el.onclick = (e) => {
-    const b = e.target.closest("button");
-    if (!b) return;
-    if (b.dataset.id) {
-      if (!selected.delete(b.dataset.id)) selected.add(b.dataset.id);
-      render();
-      onChange();
-      return;
-    }
-    b.outerHTML = `<input class="pill-input" maxlength="30" placeholder="Name" aria-label="New strategy name">`;
-    const input = el.querySelector(".pill-input");
-    input.focus();
-    input.onkeydown = (ev) => {
-      if (ev.key === "Enter") {
-        ev.preventDefault();
-        input.onblur = null;
-        create(input.value);
-      } else if (ev.key === "Escape") render();
-    };
-    input.onblur = render;
-  };
-
-  render();
-  return { render };
+// Run a task and show its error message instead of throwing
+export async function showErrors(errorElement, task) {
+  errorElement.textContent = "";
+  try {
+    await task();
+  } catch (error) {
+    errorElement.textContent = error.message;
+  }
 }

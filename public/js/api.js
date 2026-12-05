@@ -14,11 +14,13 @@ const json = (method, body) => ({
   body: JSON.stringify(body),
 });
 
+let currentUser;
+
 export const api = {
-  me: () => call("/api/me"),
+  me: () => (currentUser ??= call("/api/me")),
   usage: () => call("/api/account/usage"),
-  tags: () => call("/api/tags"),
-  addTag: (name) => call("/api/tags", json("POST", { name })),
+  setups: () => call("/api/setups"),
+  addSetup: (name) => call("/api/setups", json("POST", { name })),
   images: (params) => call(`/api/images?${new URLSearchParams(params)}`),
   image: (id) => call(`/api/images/${id}`),
   update: (id, body) => call(`/api/images/${id}`, json("PATCH", body)),
@@ -27,8 +29,8 @@ export const api = {
   restore: (id) => call(`/api/trash/${id}/restore`, { method: "POST" }),
   purge: (id) => call(`/api/trash/${id}`, { method: "DELETE" }),
   emptyTrash: () => call("/api/trash", { method: "DELETE" }),
-  renameTag: (id, name) => call(`/api/tags/${id}`, json("PATCH", { name })),
-  deleteTag: (id) => call(`/api/tags/${id}`, { method: "DELETE" }),
+  renameSetup: (id, name) => call(`/api/setups/${id}`, json("PATCH", { name })),
+  deleteSetup: (id) => call(`/api/setups/${id}`, { method: "DELETE" }),
   updateProfile: (name) => call("/api/account/profile", json("PATCH", { name })),
   signOutAll: () => call("/api/account/sign-out-all", { method: "POST" }),
   deleteAccount: () => call("/api/account", json("DELETE", { confirm: "DELETE" })),

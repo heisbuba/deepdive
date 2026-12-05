@@ -5,9 +5,9 @@
 export function redirectIfSignedIn() {
   const check = () =>
     fetch("/api/me", { cache: "no-store" })
-      .then((r) => r.ok && location.replace("/app/"))
+      .then((response) => response.ok && location.replace("/app/"))
       .catch(() => {});
 
   check();
-  addEventListener("pageshow", (e) => e.persisted && check());
+  addEventListener("pageshow", (event) => event.persisted && check());
 }

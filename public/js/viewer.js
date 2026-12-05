@@ -1,31 +1,30 @@
 import { api, fileUrl } from "./api.js";
-import { $, fmtBytes, tagPicker } from "./ui.js";
+import { $, formatBytes } from "./ui.js";
+import { setupPicker } from "./setup-picker.js";
 import { initZoom } from "./zoom.js";
 
 const SLIDESHOW_MS = 4000;
 const IDLE_MS = 2800;
-const PLAY = '<path d="M7 5v14l11-7z"/>';
-const PAUSE = '<path d="M8 5v14M16 5v14"/>';
+const ZOOM_STEP = 1.4;
 
-export function initViewer({ getItems, getTags, createTag, removeItem, onClose }) {
-  const dlg = $("#viewDlg");
-  const img = $("#vImg");
-  const frame = $("#vFrame");
-  const stage = $("#vStage");
-  const status = $("#vStatus");
-  const prev = $("#vPrev");
-  const next = $("#vNext");
-  const play = $("#vPlay");
-  const fs = $("#vFs");
+export function initViewer({ getItems, getSetups, createSetup, removeItem, onClose }) {
+  const dialog = $("#viewerDialog");
+  const image = $("#viewerImage");
+  const frame = $("#viewerFrame");
+  const stage = $("#viewerStage");
+  const status = $("#saveStatus");
+  const previousButton = $("#previousButton");
+  const nextButton = $("#nextButton");
+  const slideshowButton = $("#slideshowButton");
+  const fullscreenButton = $("#fullscreenButton");
   const fields = {
-    title: $("#vTitle"),
-    symbol: $("#vSymbol"),
-    timeframe: $("#vTf"),
-    notes: $("#vNotes"),
+    title: $("#chartTitle"),
+    symbol: $("#chartSymbol"),
+    timeframe: $("#chartTimeframe"),
+    notes: $("#chartNotes"),
   };
-  const selected = new Set();
   let index = -1;
-  let token = 0;
+  let requestCounter = 0;
   let saveTimer = null;
   let playTimer = null;
   let idleTimer = null;
@@ -35,9 +34,9 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
 
   const zoom = initZoom({
     stage,
-    img,
-    label: $("#vZoomLabel"),
-    onSwipe: (dir) => show(index + dir),
+    img: image,
+    label: $("#zoomLabel"),
+    onSwipe: (direction) => show(index + direction),
   });
 
   const save = async (body) => {
@@ -46,16 +45,18 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
     status.textContent = "Saving...";
     try {
       await api.update(item.id, body);
-      for (const k of ["title", "symbol", "timeframe"])
-        if (k in body) item[k] = body[k].trim() || null;
-      if (body.tags) item.tags = getTags().filter((t) => selected.has(t.id));
+      for (const key of ["title", "symbol", "timeframe"]) {
+        if (key in body) item[key] = body[key].trim() || null;
+      }
+      if (body.setups) item.setups = getSetups().filter((setup) => body.setups.includes(setup.id));
       status.textContent = "Saved";
     } catch {
       status.textContent = "Could not save";
     }
   };
 
-  const values = () => Object.fromEntries(Object.entries(fields).map(([k, el]) => [k, el.value]));
+  const values = () =>
+    Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value]));
 
   const flush = async () => {
     if (!saveTimer) return;
@@ -64,19 +65,16 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
     await save(values());
   };
 
-  const picker = tagPicker($("#vTags"), {
-    getTags,
-    selected,
-    onChange: () => save({ tags: [...selected] }),
-    onCreate: createTag,
+  const picker = setupPicker($("#viewerSetups"), {
+    getSetups,
+    onChange: () => save({ setups: picker.selected() }),
+    onCreate: createSetup,
   });
 
   const stopPlay = () => {
     playing = false;
     clearTimeout(playTimer);
-    play.setAttribute("aria-pressed", "false");
-    play.setAttribute("aria-label", "Start slideshow");
-    play.firstElementChild.innerHTML = PLAY;
+    slideshowButton.setAttribute("aria-pressed", "false");
   };
 
   const schedule = () => {
@@ -94,73 +92,73 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
     if (playing) return stopPlay();
     if (getItems().length < 2) return;
     playing = true;
-    play.setAttribute("aria-pressed", "true");
-    play.setAttribute("aria-label", "Pause slideshow");
-    play.firstElementChild.innerHTML = PAUSE;
+    slideshowButton.setAttribute("aria-pressed", "true");
     schedule();
   };
 
-  const toggleFs = () => {
+  const toggleFullscreen = () => {
     if (document.fullscreenElement) document.exitFullscreen();
-    else
+    else {
       frame.requestFullscreen?.().catch(() => {
         status.textContent = "Fullscreen is not available here.";
       });
+    }
   };
 
   const wake = () => {
-    dlg.classList.remove("idle");
+    dialog.classList.remove("idle");
     clearTimeout(idleTimer);
-    if (document.fullscreenElement)
-      idleTimer = setTimeout(() => dlg.classList.add("idle"), IDLE_MS);
+    if (document.fullscreenElement) {
+      idleTimer = setTimeout(() => dialog.classList.add("idle"), IDLE_MS);
+    }
   };
 
-  const show = async (i) => {
+  const show = async (position) => {
     await flush();
     const items = getItems();
-    if (i < 0 || i >= items.length) return;
-    index = i;
-    const item = items[i];
-    const mine = ++token;
+    if (position < 0 || position >= items.length) return;
+    index = position;
+    const item = items[position];
+    const request = ++requestCounter;
     zoom.reset();
     zoom.setReady(false);
-    $("#vErr").hidden = true;
-    img.onload = () => {
+    $("#viewerError").hidden = true;
+    image.onload = () => {
       zoom.setReady(true);
-      for (const n of [items[i - 1], items[i + 1]]) if (n) new Image().src = fileUrl(n.id);
+      for (const neighbor of [items[position - 1], items[position + 1]]) {
+        if (neighbor) new Image().src = fileUrl(neighbor.id);
+      }
       schedule();
     };
-    img.onerror = () => {
-      $("#vErr").hidden = false;
+    image.onerror = () => {
+      $("#viewerError").hidden = false;
       schedule();
     };
-    img.src = fileUrl(item.id);
-    img.alt = item.title || item.filename;
-    $("#vCount").textContent = `${i + 1} / ${items.length}`;
-    prev.disabled = i === 0;
-    next.disabled = i === items.length - 1;
+    image.src = fileUrl(item.id);
+    image.alt = item.title || item.filename;
+    $("#viewerCount").textContent = `${position + 1} / ${items.length}`;
+    previousButton.disabled = position === 0;
+    nextButton.disabled = position === items.length - 1;
     status.textContent = "";
-    for (const el of Object.values(fields)) el.value = "";
-    const d = await api.image(item.id);
-    if (mine !== token) return;
-    fields.title.value = d.title ?? "";
-    fields.symbol.value = d.symbol ?? "";
-    fields.timeframe.value = d.timeframe ?? "";
-    fields.notes.value = d.notes ?? "";
-    selected.clear();
-    d.tags.forEach((t) => selected.add(t.id));
-    picker.render();
-    $("#vMeta").textContent = [
-      new Date(d.created_at * 1000).toLocaleDateString(),
-      fmtBytes(d.size_bytes),
-      d.width && `${d.width} x ${d.height}`,
+    for (const field of Object.values(fields)) field.value = "";
+    const detail = await api.image(item.id);
+    if (request !== requestCounter) return;
+    fields.title.value = detail.title ?? "";
+    fields.symbol.value = detail.symbol ?? "";
+    fields.timeframe.value = detail.timeframe ?? "";
+    fields.notes.value = detail.notes ?? "";
+    picker.render(detail.setups.map((setup) => setup.id));
+    $("#chartMeta").textContent = [
+      new Date(detail.created_at * 1000).toLocaleDateString(),
+      formatBytes(detail.size_bytes),
+      detail.width && `${detail.width} x ${detail.height}`,
     ]
       .filter(Boolean)
       .join(" · ");
   };
 
-  for (const el of Object.values(fields)) {
-    el.oninput = () => {
+  for (const field of Object.values(fields)) {
+    field.oninput = () => {
       clearTimeout(saveTimer);
       status.textContent = "";
       saveTimer = setTimeout(() => {
@@ -170,22 +168,21 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
     };
   }
 
-  prev.onclick = () => show(index - 1);
-  next.onclick = () => show(index + 1);
-  play.onclick = togglePlay;
-  fs.onclick = toggleFs;
-  fs.hidden = !frame.requestFullscreen;
-  $("#vZoomIn").onclick = () => zoom.zoomBy(1.4);
-  $("#vZoomOut").onclick = () => zoom.zoomBy(1 / 1.4);
-  $("#vZoomLabel").onclick = () => zoom.reset();
-  $("#vClose").onclick = () => dlg.close();
+  previousButton.onclick = () => show(index - 1);
+  nextButton.onclick = () => show(index + 1);
+  slideshowButton.onclick = togglePlay;
+  fullscreenButton.onclick = toggleFullscreen;
+  fullscreenButton.hidden = !frame.requestFullscreen;
+  $("#zoomInButton").onclick = () => zoom.zoomBy(ZOOM_STEP);
+  $("#zoomOutButton").onclick = () => zoom.zoomBy(1 / ZOOM_STEP);
+  $("#zoomLabel").onclick = () => zoom.reset();
 
-  dlg.onkeydown = (e) => {
-    if (e.ctrlKey || e.metaKey || e.altKey) return;
-    const tag = e.target.tagName;
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tag)) return;
+  dialog.onkeydown = (event) => {
+    if (event.ctrlKey || event.metaKey || event.altKey) return;
+    const tagName = event.target.tagName;
+    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tagName)) return;
     const items = getItems();
-    switch (e.key) {
+    switch (event.key) {
       case "ArrowLeft":
         show(index - 1);
         break;
@@ -199,43 +196,41 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
         show(items.length - 1);
         break;
       case " ":
-        if (tag === "BUTTON") return;
+        if (tagName === "BUTTON") return;
         togglePlay();
         break;
       case "f":
       case "F":
-        toggleFs();
+        toggleFullscreen();
         break;
       case "+":
       case "=":
-        zoom.zoomBy(1.4);
+        zoom.zoomBy(ZOOM_STEP);
         break;
       case "-":
-        zoom.zoomBy(1 / 1.4);
+        zoom.zoomBy(1 / ZOOM_STEP);
         break;
       default:
         return;
     }
-    e.preventDefault();
+    event.preventDefault();
   };
 
-  dlg.oncancel = (e) => {
+  // Escape first leaves zoom, then stops the slideshow, then closes
+  dialog.oncancel = (event) => {
     if (zoom.scale > 1) {
-      e.preventDefault();
+      event.preventDefault();
       zoom.reset();
     } else if (playing) {
-      e.preventDefault();
+      event.preventDefault();
       stopPlay();
     }
   };
 
-  dlg.addEventListener("pointermove", wake);
-  document.addEventListener("fullscreenchange", () => {
-    dlg.classList.toggle("fs", document.fullscreenElement === frame);
-    wake();
-  });
+  dialog.addEventListener("pointermove", wake);
+  document.addEventListener("fullscreenchange", wake);
 
-  dlg.onclose = async () => {
+  dialog.onclose = async () => {
     stopPlay();
     if (document.fullscreenElement) document.exitFullscreen();
     await flush();
@@ -243,7 +238,7 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
     onClose();
   };
 
-  $("#vTrash").onclick = async () => {
+  $("#moveToTrashButton").onclick = async () => {
     const item = current();
     if (!item) return;
     try {
@@ -254,15 +249,15 @@ export function initViewer({ getItems, getTags, createTag, removeItem, onClose }
     }
     removeItem(index);
     const items = getItems();
-    if (!items.length) return dlg.close();
+    if (!items.length) return dialog.close();
     show(Math.min(index, items.length - 1));
   };
 
   return {
     open(id) {
-      dlg.showModal();
+      dialog.showModal();
       stage.focus({ preventScroll: true });
-      show(getItems().findIndex((i) => i.id === id));
+      show(getItems().findIndex((item) => item.id === id));
     },
   };
 }
