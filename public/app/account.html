@@ -60,19 +60,27 @@
         <h1>Account</h1>
         <section id="profile" class="settings-section">
           <h2>Profile</h2>
-          <div class="profile-row">
-            <div class="icon-btn big" aria-hidden="true" data-user-initial>?</div>
-            <div class="profile-name">
+          <div id="nameRow" class="detail-row">
+            <span>Display name</span>
+            <span class="detail-value">
+              <span id="nameValue"></span>
+              <button id="editNameButton" class="btn ghost small" type="button">Edit name</button>
+            </span>
+          </div>
+          <form id="nameForm" class="settings-stack" hidden>
+            <div>
               <label for="displayName">Display name</label>
-              <input id="displayName" class="field-input" maxlength="80" />
+              <input id="displayName" class="field-input" maxlength="80" autocomplete="name" />
             </div>
-          </div>
+            <div class="actions start">
+              <button id="saveNameButton" class="btn">Save</button>
+              <button id="cancelNameButton" class="btn ghost" type="button">Cancel</button>
+              <span id="nameStatus" class="dim" role="status"></span>
+            </div>
+          </form>
           <div class="detail-row">
-            <span id="email"></span><span id="verified" class="pill on" hidden>Verified</span>
-          </div>
-          <div class="actions start">
-            <button id="saveNameButton" class="btn" type="button">Save changes</button>
-            <span id="nameStatus" class="dim" role="status"></span>
+            <span class="detail-label">Email <span id="verified" class="pill on" hidden>Verified</span></span>
+            <span id="email" class="dim"></span>
           </div>
         </section>
         <section id="security" class="settings-section">
