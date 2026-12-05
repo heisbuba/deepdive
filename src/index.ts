@@ -67,7 +67,10 @@ app.get("/app/*", async (c) => {
   request.headers.delete("If-None-Match");
   request.headers.delete("If-Modified-Since");
   const { name, email, emailVerified } = session.user;
-  const rewritten = embedUser(await c.env.ASSETS.fetch(request), { name, email, emailVerified });
+  const asset = await c.env.ASSETS.fetch(request);
+  // Redirects (e.g. a trailing-slash rule) and 404s carry no page to personalise: pass them through untouched
+  if (!asset.ok) return asset;
+  const rewritten = embedUser(asset, { name, email, emailVerified });
 
   const page = new Response(rewritten.body, rewritten);
   for (const header of ["Content-Length", "ETag", "Last-Modified"]) page.headers.delete(header);
