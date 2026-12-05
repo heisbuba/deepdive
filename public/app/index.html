@@ -144,7 +144,14 @@
         </div>
       </div>
       <div class="viewer-panel">
-        <div><label for="chartTitle">Title</label><input id="chartTitle" maxlength="200" /></div>
+        <div>
+          <label for="chartTitle">Title</label>
+          <div class="field-row">
+            <input id="chartTitle" maxlength="200" />
+            <button id="editDetailsButton" class="btn ghost" type="button">Edit</button>
+            <button id="saveEditButton" class="btn" type="button" hidden>Save</button>
+          </div>
+        </div>
         <div class="field-pair">
           <div><label for="chartSymbol">Symbol</label><input id="chartSymbol" maxlength="30" /></div>
           <div><label for="chartTimeframe">Timeframe</label><input id="chartTimeframe" maxlength="10" /></div>
@@ -157,6 +164,10 @@
           </div>
         </fieldset>
         <div><label for="chartNotes">Notes</label><textarea id="chartNotes" maxlength="5000"></textarea></div>
+        <div id="editFooter" class="actions start" hidden>
+          <button id="cancelEditButton" class="btn ghost small" type="button">Cancel</button>
+          <span class="viewer-status">Unsaved changes</span>
+        </div>
         <div id="chartMeta" class="viewer-meta"></div>
         <div id="saveStatus" class="viewer-status" role="status"></div>
         <button id="moveToTrashButton" class="btn danger" type="button">Move to trash</button>
