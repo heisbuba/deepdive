@@ -81,7 +81,7 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
   };
 
   const show = async (position) => {
-    await details.flush();
+    details.discard();
     const items = getItems();
     if (position < 0 || position >= items.length) return;
     const direction = position < index ? -1 : 1;
@@ -173,7 +173,7 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
   dialog.onclose = async () => {
     stopPlay();
     if (document.fullscreenElement) document.exitFullscreen();
-    await details.flush();
+    details.discard();
     index = -1;
     onClose({ setupsChanged });
     setupsChanged = false;
