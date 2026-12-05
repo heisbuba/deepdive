@@ -9,8 +9,7 @@ const PALETTE = ["#0ecb81", "#f59e0b", "#3b82f6", "#9333ea", "#ec4899", "#14b8a6
 const setups = new Hono<UserEnv>();
 setups.use("*", requireUser);
 
-setups.get("/", async (c) => {
-  const userId = c.get("userId");
+export const getSetupsOverview = async (userId: string) => {
   const { results } = await env.DB.prepare(
     `SELECT t.id, t.name, t.color,
        (SELECT COUNT(*) FROM image_tags it JOIN images i ON i.id = it.image_id
@@ -31,8 +30,10 @@ setups.get("/", async (c) => {
   )
     .bind(userId)
     .first<{ total: number; unassigned: number }>();
-  return c.json({ setups: results, ...totals, trashed });
-});
+  return { setups: results, ...totals, trashed };
+};
+
+setups.get("/", async (c) => c.json(await getSetupsOverview(c.get("userId"))));
 
 setups.post("/", async (c) => {
   const userId = c.get("userId");

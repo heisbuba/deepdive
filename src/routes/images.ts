@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import type { Context } from "hono";
 import { LIMITS } from "../lib/limits";
 import { requireUser, type UserEnv } from "../lib/session";
-import { getUsage } from "../lib/usage";
+import { adjustUsage, getUsage } from "../lib/usage";
 import { sniffImage } from "../lib/validate";
 
 type Setup = { id: string; name: string; color: string | null };
@@ -109,6 +109,7 @@ images.post("/", async (c) => {
         text(form.get("symbol"), 30),
         text(form.get("timeframe"), 10),
       ),
+      adjustUsage(userId, 1, file.size),
       ...setupIds.map((t) =>
         env.DB.prepare("INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(id, t),
       ),
@@ -120,9 +121,7 @@ images.post("/", async (c) => {
   return c.json({ id }, 201);
 });
 
-images.get("/", async (c) => {
-  const userId = c.get("userId");
-  const q = c.req.query();
+export const listImages = async (userId: string, q: Record<string, string>) => {
   const where = ["i.user_id = ?", "i.deleted_at IS NULL"];
   const args: unknown[] = [userId];
 
@@ -163,11 +162,13 @@ images.get("/", async (c) => {
   ]);
 
   const setupMap = await setupsByImage(rows.results.map((r) => r.id));
-  return c.json({
+  return {
     images: rows.results.map((r) => ({ ...r, setups: setupMap.get(r.id) ?? [] })),
     total: count!.n,
-  });
-});
+  };
+};
+
+images.get("/", async (c) => c.json(await listImages(c.get("userId"), c.req.query())));
 
 images.get("/:id", async (c) => {
   const row = await env.DB.prepare(

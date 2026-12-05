@@ -1,24 +1,16 @@
 import { env } from "cloudflare:workers";
 import { Zip, ZipPassThrough } from "fflate";
 import { Hono } from "hono";
-import { LIMITS } from "../lib/limits";
 import { auth } from "../auth";
 import { forwardCookies, requireUser, type UserEnv } from "../lib/session";
-import { getUsage } from "../lib/usage";
+import { getUsageSummary } from "../lib/usage";
 
 const account = new Hono<UserEnv>();
 account.use("*", requireUser);
 
 const safeName = (name: string) => name.replace(/[^\w.-]+/g, "_").slice(0, 100) || "chart";
 
-account.get("/usage", async (c) =>
-  c.json({
-    ...(await getUsage(c.get("userId"))),
-    maxImages: LIMITS.maxImages,
-    maxBytes: LIMITS.maxTotalBytes,
-    maxFileBytes: LIMITS.maxFileBytes,
-  }),
-);
+account.get("/usage", async (c) => c.json(await getUsageSummary(c.get("userId"))));
 
 account.patch("/profile", async (c) => {
   const body = await c.req.json().catch(() => ({}));
