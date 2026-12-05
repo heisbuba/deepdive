@@ -5,7 +5,7 @@
 export function redirectIfSignedIn() {
   const check = () =>
     fetch("/api/me", { cache: "no-store" })
-      .then((response) => response.ok && location.replace("/app/"))
+      .then((response) => response.ok && location.replace("/app"))
       .catch(() => {});
 
   check();
