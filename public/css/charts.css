@@ -43,6 +43,25 @@
       }
     }
   }
+  .card-open {
+    display: flex;
+    flex-direction: column;
+    width: 100%;
+    padding: 0;
+    border: 0;
+    background: none;
+    color: inherit;
+    font: inherit;
+    text-align: left;
+    cursor: pointer;
+
+    .card-info {
+      padding-bottom: 0.5rem;
+    }
+  }
+  .chart-card > .setup-chips {
+    padding: 0 0.875rem 0.75rem;
+  }
   .card-info {
     display: flex;
     flex-direction: column;
@@ -117,6 +136,37 @@
     }
     &.plain::before {
       display: none;
+    }
+  }
+  button.setup-chip {
+    background: none;
+    font-family: inherit;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--accent);
+    }
+    @media (pointer: coarse) {
+      min-height: 1.75rem;
+    }
+  }
+  .filter-tag {
+    max-width: 100%;
+    min-height: var(--control-h-xs);
+    margin-top: 0.5rem;
+    padding: 0 0.75rem;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-pill);
+    background: none;
+    color: var(--soft);
+    font-size: var(--fs-sm);
+    text-overflow: ellipsis;
+    white-space: nowrap;
+    cursor: pointer;
+
+    &:hover {
+      border-color: var(--accent);
     }
   }
 }
