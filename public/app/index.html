@@ -83,6 +83,7 @@
           <div>
             <h1 id="pageTitle">All charts</h1>
             <div id="chartCount" class="dim"></div>
+            <button id="searchTag" class="filter-tag" type="button" aria-label="Clear search" hidden></button>
           </div>
           <select id="sortSelect" aria-label="Sort charts">
             <option value="newest">Sort: Newest</option>
@@ -175,16 +176,18 @@
     </dialog>
 
     <template id="chartCardTemplate">
-      <button class="chart-card" type="button">
-        <img loading="lazy" alt="" data-field="thumbnail" />
-        <span class="card-info">
-          <span class="card-title" data-field="title"></span>
-          <span class="card-subtitle" data-field="subtitle"></span>
-          <span class="setup-chips"></span>
-        </span>
-      </button>
+      <div class="chart-card">
+        <button class="card-open" type="button">
+          <img loading="lazy" alt="" data-field="thumbnail" />
+          <span class="card-info">
+            <span class="card-title" data-field="title"></span>
+            <span class="card-subtitle" data-field="subtitle"></span>
+          </span>
+        </button>
+        <div class="setup-chips"></div>
+      </div>
     </template>
-    <template id="setupChipTemplate"><span class="setup-chip" data-field="name"></span></template>
+    <template id="setupChipTemplate"><button class="setup-chip" type="button" data-field="name"></button></template>
     <template id="sidebarItemTemplate">
       <button class="sidebar-item" type="button"><i hidden></i><span data-field="name"></span><em data-field="count"></em></button>
     </template>
