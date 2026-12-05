@@ -2,7 +2,7 @@ import { Hono, type Context } from "hono";
 import { auth } from "./auth";
 import account from "./routes/account";
 import images from "./routes/images";
-import tags from "./routes/tags";
+import setups from "./routes/setups";
 import trash from "./routes/trash";
 import { purgeExpired } from "./lib/purge";
 import { hasSessionCookie } from "./lib/session";
@@ -18,7 +18,7 @@ app.get("/api/health", (c) => c.json({ ok: true }));
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.route("/api/images", images);
-app.route("/api/tags", tags);
+app.route("/api/setups", setups);
 app.route("/api/trash", trash);
 app.route("/api/account", account);
 
@@ -48,6 +48,7 @@ app.use("/app/*", async (c, next) => {
   await next();
 });
 
+app.get("/app/strategies", (c) => c.redirect("/app/setups", 301));
 app.get("/app/*", (c) => c.env.ASSETS.fetch(c.req.raw));
 
 export default {
