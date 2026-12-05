@@ -1,47 +1,69 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Deepdive: Trading Deep Dive Platform</title>
     <meta
       name="description"
-      content="Upload your chart screenshots, tag them by strategy and review them later with your notes."
+      content="Upload your chart screenshots, group them by setup and review them later with your notes."
     />
+    <script src="/js/theme.js"></script>
     <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
-    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/landing.css" />
   </head>
   <body>
-    <header id="siteBar" class="sitebar"></header>
+    <header class="sitebar">
+      <a class="logo" href="/">Deep<span>dive</span></a>
+      <nav class="site-nav" aria-label="Main">
+        <a href="/#features">Features</a><a href="/#how">How it works</a
+        ><a href="/privacy">Privacy</a>
+      </nav>
+      <div class="site-actions">
+        <a class="signin-link" href="/login">Sign in</a>
+        <button class="menu-btn" type="button" popovertarget="mobileMenu" aria-label="Menu">
+          <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
+          <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+        </button>
+      </div>
+      <nav id="mobileMenu" class="mobile-menu" popover aria-label="Menu">
+        <a href="/#features">Features</a><a href="/#how">How it works</a
+        ><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+        <div class="mobile-menu-actions">
+          <a class="btn" href="/login?mode=signup">Get started</a
+          ><a class="btn ghost" href="/login">Sign in</a>
+        </div>
+      </nav>
+    </header>
     <main>
       <section class="hero">
         <h1>Study your own setups.</h1>
-        <p>Upload chart screenshots, tag your setups, add notes, and review them later.</p>
-        <div class="actions">
+        <p>Upload chart screenshots, group them by setup, add notes, and review them later.</p>
+        <div class="hero-actions">
           <a class="btn" href="/login?mode=signup">Start free</a
           ><a class="btn ghost" href="#how">How it works</a>
         </div>
-        <div class="card strip" aria-hidden="true">
+        <div class="card sparkline-strip" aria-hidden="true">
           <svg viewBox="0 0 200 150" preserveAspectRatio="none">
             <polyline
               points="0,120 25,110 50,115 75,90 100,95 125,60 150,70 175,40 200,30"
-              class="up"
+              class="line-up"
               vector-effect="non-scaling-stroke"
             />
           </svg>
           <svg viewBox="0 0 200 150" preserveAspectRatio="none">
             <polyline
               points="0,30 30,45 55,40 85,80 110,70 140,110 170,100 200,125"
-              class="down"
+              class="line-down"
               vector-effect="non-scaling-stroke"
             />
           </svg>
           <svg viewBox="0 0 200 150" preserveAspectRatio="none">
             <polyline
               points="0,80 30,60 60,90 90,55 120,85 150,60 180,80 200,70"
-              class="info"
+              class="line-info"
               vector-effect="non-scaling-stroke"
             />
           </svg>
@@ -53,7 +75,7 @@
           <p>Drag in charts or paste a screenshot straight from your clipboard.</p>
         </div>
         <div class="card">
-          <h2>Tag by setup or strategy</h2>
+          <h2>Group by setup</h2>
           <p>Group charts under setups, then filter in one tap.</p>
         </div>
         <div class="card">
@@ -64,29 +86,29 @@
           </p>
         </div>
       </section>
-      <section id="how" class="how">
+      <section id="how" class="how-it-works">
         <h2>How it works</h2>
         <ol class="steps">
           <li class="card">
-            <span class="step-n">1</span>
+            <span class="step-number">1</span>
             <h3>Capture a setup</h3>
             <p>
               Take a screenshot of your chart (annonated or not), then upload it or paste it in.
             </p>
           </li>
           <li class="card">
-            <span class="step-n">2</span>
-            <h3>Tag and note it</h3>
-            <p>Pick a setup or strategy, add the symbol and timeframe, and write why behind it.</p>
+            <span class="step-number">2</span>
+            <h3>Assign a setup and note it</h3>
+            <p>Pick a setup, add the symbol and timeframe, and write why behind it.</p>
           </li>
           <li class="card">
-            <span class="step-n">3</span>
+            <span class="step-number">3</span>
             <h3>Review later</h3>
-            <p>Filter by setup or strategy, search your notes, zoom in and run a slideshow.</p>
+            <p>Filter by setup, search your notes, zoom in and run a slideshow.</p>
           </li>
         </ol>
       </section>
-      <section class="band">
+      <section class="cta-band">
         <h2>Your charts stay private to your account.</h2>
         <a class="btn" href="/login?mode=signup">Create your account</a>
       </section>

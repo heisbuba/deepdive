@@ -4,9 +4,11 @@
 /fonts/*
   Cache-Control: public, max-age=31536000, immutable
 
-# Stylesheets and scripts are shared by every page. Browsers keep one copy and
+# Stylesheets, scripts and the icon sprite are shared by every page. Browsers keep one copy and
 # reuse it for 10 minutes, then check with a cheap 304 instead of re-downloading.
 /css/*
   Cache-Control: public, max-age=600, must-revalidate
 /js/*
+  Cache-Control: public, max-age=600, must-revalidate
+/icons.svg
   Cache-Control: public, max-age=600, must-revalidate

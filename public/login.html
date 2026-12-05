@@ -1,13 +1,14 @@
 <!doctype html>
-<html lang="en">
+<html lang="en" data-theme="dark">
   <head>
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Sign in · Deepdive</title>
+    <script src="/js/theme.js"></script>
     <link rel="preload" href="/fonts/inter-var.woff2" as="font" type="font/woff2" crossorigin />
     <link rel="stylesheet" href="/css/tokens.css" />
     <link rel="stylesheet" href="/css/base.css" />
-    <link rel="stylesheet" href="/css/site.css" />
+    <link rel="stylesheet" href="/css/auth.css" />
   </head>
   <body>
     <div class="split">
@@ -17,50 +18,75 @@
           <h1>Study your own setups.</h1>
           <ul>
             <li>Upload your chart screenshots</li>
-            <li>Tag them by strategy</li>
+            <li>Group them by setup</li>
             <li>Review them later with your notes</li>
           </ul>
         </div>
         <small>Your charts are private to your account.</small>
       </section>
-      <main class="signin">
+      <main class="signin" data-mode="signin">
         <a class="logo mobile-logo" href="/">Deep<span>dive</span></a>
-        <div class="tabs" role="tablist" aria-label="Account">
-          <button id="tabIn" class="tab" role="tab" aria-selected="true" type="button">
+        <div class="mode-tabs" role="tablist" aria-label="Account" data-modes="signin signup">
+          <button class="mode-tab" role="tab" aria-selected="true" type="button" data-set-mode="signin">
             Sign in
           </button>
-          <button id="tabUp" class="tab" role="tab" aria-selected="false" type="button">
+          <button class="mode-tab" role="tab" aria-selected="false" type="button" data-set-mode="signup">
             Create account
           </button>
         </div>
-        <h2 id="heading" hidden>Reset your password</h2>
-        <form id="form" class="form" novalidate>
-          <div id="nameField" class="field" hidden>
-            <label for="name">Name</label><input id="name" autocomplete="name" maxlength="80" />
-          </div>
+        <h2 data-modes="forgot">Reset your password</h2>
+        <form id="authForm" class="form">
+          <fieldset class="field" data-modes="signup" disabled>
+            <label for="name">Name</label>
+            <input id="name" name="name" autocomplete="name" maxlength="80" required />
+            <small class="field-error">Enter your name.</small>
+          </fieldset>
           <div class="field">
-            <label for="email">Email</label
-            ><input id="email" type="email" autocomplete="email" placeholder="you@example.com" />
+            <label for="email">Email</label>
+            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+            <small class="field-error">Enter a valid email address.</small>
           </div>
-          <div id="pwField" class="field">
-            <label for="password">Password</label
-            ><input
-              id="password"
-              type="password"
-              autocomplete="current-password"
-              maxlength="128"
-            /><small id="pwHint" class="hint" hidden>At least 10 characters.</small>
-          </div>
-          <a id="forgot" href="#">Forgot password?</a>
+          <fieldset class="field" data-modes="signin">
+            <label for="signinPassword">Password</label>
+            <input id="signinPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required />
+            <small class="field-error">Enter your password.</small>
+          </fieldset>
+          <fieldset class="field" data-modes="signup" disabled>
+            <label for="signupPassword">Password</label>
+            <input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required />
+            <small class="hint">At least 10 characters.</small>
+          </fieldset>
+          <button class="link-button" type="button" data-set-mode="forgot" data-modes="signin">
+            Forgot password?
+          </button>
           <div id="captcha"></div>
-          <button id="submit" class="btn" type="submit">Sign in</button>
+          <button id="submitButton" class="btn" type="submit">
+            <span data-modes="signin">Sign in</span><span data-modes="signup">Create account</span
+            ><span data-modes="forgot">Send reset link</span>
+          </button>
         </form>
-        <div id="notice" class="notice" role="status" hidden></div>
-        <div id="err" role="alert"></div>
-        <a id="back" href="#" hidden>Back to sign in</a>
-        <div id="social" class="social">
-          <div class="or">or</div>
-          <button id="google" class="btn ghost" type="button">Continue with Google</button>
+        <div id="notice" class="notice" role="status" hidden>
+          <p data-notice="verify">
+            Please verify your email first. We just sent you a new link.
+            <button class="link-button" type="button" data-resend>Resend the email</button>
+          </p>
+          <p data-notice="signup">
+            Check your email. We sent a verification link to <strong data-email></strong>. Open it to
+            finish creating your account.
+            <button class="link-button" type="button" data-resend>Resend the email</button>
+          </p>
+          <p data-notice="reset">
+            If an account exists for <strong data-email></strong>, we sent a link to reset the
+            password.
+          </p>
+        </div>
+        <div id="errorMessage" class="error-message" role="alert"></div>
+        <button class="link-button" type="button" data-set-mode="signin" data-modes="forgot">
+          Back to sign in
+        </button>
+        <div class="social-signin" data-modes="signin signup">
+          <div class="divider-or">or</div>
+          <button id="googleButton" class="btn ghost" type="button">Continue with Google</button>
         </div>
         <small
           >By continuing you agree to the <a href="/terms">Terms</a> and
