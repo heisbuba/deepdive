@@ -88,8 +88,8 @@ form.onsubmit = async (event) => {
   $("#submitButton").disabled = true;
   try {
     if (mode === "signin") {
-      const result = await post("/sign-in/email", { email, password, callbackURL: "/app/" });
-      if (result.ok) return void location.replace("/app/");
+      const result = await post("/sign-in/email", { email, password, callbackURL: "/app" });
+      if (result.ok) return void location.replace("/app");
       if (result.data.code === "EMAIL_NOT_VERIFIED") showNotice("verify", email);
       else showError(friendly(result));
     } else if (mode === "signup") {
@@ -130,7 +130,7 @@ notice.onclick = async (event) => {
 };
 
 $("#googleButton").onclick = async () => {
-  const result = await post("/sign-in/social", { provider: "google", callbackURL: "/app/" }, false);
+  const result = await post("/sign-in/social", { provider: "google", callbackURL: "/app" }, false);
   if (result.data.url) location.href = result.data.url;
   else showError("Sign-in failed. Try again.");
 };
