@@ -20,6 +20,7 @@ let requestCounter = 0;
 
 const setupChip = (setup) => {
   const chip = fromTemplate("#setupChipTemplate", { name: setup.name });
+  chip.dataset.setup = setup.id;
   chip.style.setProperty("--c", setup.color || "var(--dim)");
   return chip;
 };
@@ -74,6 +75,8 @@ const heading = () => {
 const renderGrid = () => {
   $("#pageTitle").textContent = heading();
   $("#chartCount").textContent = `${state.total} chart${state.total === 1 ? "" : "s"}`;
+  $("#searchTag").hidden = !state.query;
+  $("#searchTag").textContent = `Search: ${state.query} ×`;
   $("#chartGrid").replaceChildren(...state.items.map(chartCard));
   $("#loadMore").hidden = state.items.length >= state.total;
   const empty = $("#emptyState");
@@ -174,9 +177,19 @@ initShell();
 for (const button of document.querySelectorAll("[data-upload]")) button.onclick = upload.open;
 
 $("#chartGrid").onclick = (event) => {
+  const chip = event.target.closest(".setup-chip[data-setup]");
+  if (chip) {
+    state.setup = chip.dataset.setup;
+    writeUrl(true);
+    renderSidebar();
+    loadItems();
+    scrollTo({ top: 0 });
+    return;
+  }
   const card = event.target.closest(".chart-card");
   if (card) viewer.open(card.dataset.id);
 };
+$("#searchTag").onclick = () => $("#searchClose").click();
 $("#setupList").onclick = (event) => {
   const item = event.target.closest(".sidebar-item");
   if (!item) return;
