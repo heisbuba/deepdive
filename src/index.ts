@@ -42,12 +42,40 @@ const guestPage = async (c: Context<Env>) => {
 
 app.on("GET", ["/", "/login"], guestPage);
 
-app.use("/app/*", async (c, next) => {
-  if (!(await getSession(c.req.raw.headers))) return c.redirect("/login");
-  await next();
-});
+// The page carries the signed-in user, so the browser needs no separate /api/me call.
+// "<" is escaped so a display name can never close the script tag.
+const embedUser = (asset: Response, user: object) =>
+  new HTMLRewriter()
+    .on("head", {
+      element: (head) =>
+        head.append(
+          `<script id="currentUser" type="application/json">${JSON.stringify(user).replaceAll("<", "\\u003c")}</script>`,
+          { html: true },
+        ),
+    })
+    .transform(asset);
 
-app.get("/app/*", (c) => c.env.ASSETS.fetch(c.req.raw));
+app.get("/app/*", async (c) => {
+  const { headers, response: session } = await auth.api.getSession({
+    headers: c.req.raw.headers,
+    returnHeaders: true,
+  });
+  if (!session) return c.redirect("/login");
+
+  // Personalised page: the asset layer must never answer "304 not modified" for a cached copy
+  const request = new Request(c.req.raw);
+  request.headers.delete("If-None-Match");
+  request.headers.delete("If-Modified-Since");
+  const { name, email, emailVerified } = session.user;
+  const rewritten = embedUser(await c.env.ASSETS.fetch(request), { name, email, emailVerified });
+
+  const page = new Response(rewritten.body, rewritten);
+  for (const header of ["Content-Length", "ETag", "Last-Modified"]) page.headers.delete(header);
+  page.headers.set("Cache-Control", "private, no-store");
+  // Send the refreshed session cache cookie so the page's API calls skip the database lookup
+  for (const cookie of headers.getSetCookie()) page.headers.append("Set-Cookie", cookie);
+  return page;
+});
 
 export default {
   fetch: app.fetch,
