@@ -12,7 +12,6 @@ const MAX_VISIBLE_CHIPS = 2;
 const state = {
   filters: structuredClone(NO_FILTERS), // setupIds may also be ["none"] for charts without a setup
   query: "",
-  sort: "newest",
   items: [],
   total: 0,
   setups: [],
@@ -114,7 +113,6 @@ const loadSetups = async () => {
 const listParams = (append = false) => ({
   limit: PAGE_SIZE,
   offset: append ? state.items.length : 0,
-  sort: state.sort,
   ...filterParams(),
 });
 
@@ -152,9 +150,7 @@ const readUrl = () => {
   const params = new URLSearchParams(location.search);
   state.filters = filtersFromParams(params);
   state.query = (params.get("q") ?? "").trim();
-  state.sort = params.get("sort") === "oldest" ? "oldest" : "newest";
   $("#searchInput").value = state.query;
-  $("#sortSelect").value = state.sort;
   if (state.query) $(".app-bar").classList.add("searching");
 };
 
@@ -162,7 +158,6 @@ const writeUrl = (push = false) => {
   const params = new URLSearchParams();
   for (const [key, value] of Object.entries(filtersToParams(state.filters))) params.set(key, value);
   if (state.query) params.set("q", state.query);
-  if (state.sort !== "newest") params.set("sort", state.sort);
   const search = params.toString();
   const url = location.pathname + (search && `?${search}`);
   if (url !== location.pathname + location.search) {
@@ -258,11 +253,6 @@ $("#searchInput").oninput = (event) => {
     writeUrl();
     loadItems();
   }, 250);
-};
-$("#sortSelect").onchange = (event) => {
-  state.sort = event.target.value;
-  writeUrl();
-  loadItems();
 };
 
 $("#addSetupButton").onclick = () => {
