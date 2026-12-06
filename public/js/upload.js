@@ -27,7 +27,7 @@ export function initUpload({ getSetups, createSetup, onDone }) {
   const uploadButton = $("#uploadButton");
   const errorMessage = $("#uploadError");
   let queue = [];
-  let maxFileBytes = 10 * 1024 * 1024;
+  let maxFileBytes = Infinity;
   let busy = false;
 
   const picker = setupPicker($("#uploadSetups"), {

@@ -6,7 +6,6 @@ import { initSelection } from "./selection.js";
 import { initUpload } from "./upload.js";
 import { initViewer } from "./viewer.js";
 
-const PAGE_SIZE = 48;
 const MAX_VISIBLE_CHIPS = 2;
 
 const state = {
@@ -111,7 +110,6 @@ const loadSetups = async () => {
 };
 
 const listParams = (append = false) => ({
-  limit: PAGE_SIZE,
   offset: append ? state.items.length : 0,
   ...filterParams(),
 });
