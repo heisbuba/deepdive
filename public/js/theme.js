@@ -6,3 +6,9 @@ try {
 } catch {
   root.dataset.theme = "dark";
 }
+
+// Browser and installed-app bars follow the theme
+const bar = document.querySelector('meta[name="theme-color"]');
+const paintBar = () => bar?.setAttribute("content", root.dataset.theme === "light" ? "#f5f7fa" : "#151a1e");
+paintBar();
+new MutationObserver(paintBar).observe(root, { attributes: true, attributeFilter: ["data-theme"] });
