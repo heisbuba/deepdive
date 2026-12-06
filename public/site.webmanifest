@@ -2,7 +2,7 @@
   "id": "/",
   "name": "Deepdive",
   "short_name": "Deepdive",
-  "description": "Your trading chart library, available offline.",
+  "description": "Your trading chart library.",
   "start_url": "/app",
   "scope": "/",
   "display": "standalone",
