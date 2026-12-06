@@ -4,5 +4,7 @@ export const LIMITS = {
   maxImages: 2000,
   maxTotalBytes: 1024 * 1024 * 1024,
   maxSetups: 50,
+  pageSize: 48,
+  maxPageSize: 100,
   trashDays: 30,
 };
