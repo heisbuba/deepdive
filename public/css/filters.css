@@ -1,0 +1,211 @@
+/* Library toolbar, active filter chips and the panels (filters, tag sheet). */
+@layer components {
+  .toolbar {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+
+    /* Phones: Select, Filters and Sort share one row */
+    @media (width <= 820px) {
+      width: 100%;
+
+      .btn {
+        padding-inline: 0.75rem;
+      }
+      select {
+        flex: 1;
+        min-width: 0;
+      }
+    }
+    .btn {
+      min-height: var(--control-h-sm);
+      border-radius: var(--radius-pill);
+
+      &.active,
+      &[aria-pressed="true"] {
+        border-color: var(--accent);
+        background: var(--accent-selected);
+        color: var(--accent-text);
+      }
+    }
+    #filterCount {
+      min-width: 1.25rem;
+      padding: 0 0.375rem;
+      border-radius: var(--radius-pill);
+      background: var(--accent);
+      color: var(--on-accent);
+      font-size: var(--fs-xs);
+      font-style: normal;
+      font-weight: 700;
+      line-height: 1.25rem;
+    }
+  }
+
+  .active-filters {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    margin-top: 0.75rem;
+
+    .filter-tag {
+      margin-top: 0;
+    }
+    .clear-all {
+      border-color: transparent;
+      color: var(--accent-text);
+    }
+  }
+
+  /* Desktop: floating panel under the toolbar. Phones: bottom sheet. */
+  .panel-dialog {
+    inset: calc(var(--bar-height) + 4.25rem) 1.5rem auto auto;
+    width: min(26rem, 100vw);
+    max-width: none;
+    height: min(34rem, calc(100dvh - var(--bar-height) - 5.5rem));
+    max-height: none;
+    margin: 0;
+    overflow: hidden;
+    border: 1px solid var(--border);
+    box-shadow: 0 1.125rem 3rem var(--shadow-strong);
+
+    &::backdrop {
+      background: transparent;
+    }
+    @media (width <= 820px) {
+      inset: auto 0 0;
+      width: 100%;
+      height: min(35rem, 70dvh);
+      border-width: 1px 0 0;
+      border-radius: var(--radius-xl) var(--radius-xl) 0 0;
+
+      &::backdrop {
+        background: var(--backdrop);
+      }
+    }
+    /* Content-sized dialog, centred on desktop */
+    &.sheet {
+      inset: 0;
+      height: auto;
+      max-height: min(36rem, 85dvh);
+      margin: auto;
+
+      &::backdrop {
+        background: var(--backdrop);
+      }
+      @media (width <= 820px) {
+        inset: auto 0 0;
+        margin: 0;
+      }
+    }
+  }
+  .panel-form {
+    display: flex;
+    flex-direction: column;
+    height: 100%;
+    max-height: inherit;
+  }
+  .panel-header {
+    position: relative;
+    display: flex;
+    align-items: flex-start;
+    justify-content: space-between;
+    gap: 0.75rem;
+    padding: 0.75rem 0.75rem 0.75rem 1.25rem;
+    border-bottom: 1px solid var(--border);
+
+    .dialog-title {
+      padding-block: 0.5rem 0;
+      font-size: var(--fs-xl);
+    }
+    p {
+      margin: 0.25rem 0 0.5rem;
+      font-size: var(--fs-sm);
+    }
+    @media (width <= 820px) {
+      padding-top: 1.25rem;
+
+      /* Sheet grab handle */
+      &::before {
+        content: "";
+        position: absolute;
+        top: 0.5rem;
+        left: 50%;
+        width: 2.5rem;
+        height: 0.25rem;
+        translate: -50% 0;
+        border-radius: 0.125rem;
+        background: var(--border);
+      }
+    }
+  }
+  .panel-body {
+    flex: 1;
+    min-height: 0;
+    padding: 0 1.25rem;
+    overflow-y: auto;
+    overscroll-behavior: contain;
+    scrollbar-width: thin;
+  }
+  .panel-footer {
+    display: flex;
+    gap: 0.75rem;
+    padding: 0.875rem 1.25rem calc(0.875rem + env(safe-area-inset-bottom));
+    border-top: 1px solid var(--border);
+
+    .btn {
+      min-height: var(--control-h);
+      border-radius: var(--radius-pill);
+    }
+    .btn:last-child {
+      flex: 1;
+    }
+  }
+
+  .filter-group {
+    min-width: 0;
+    margin: 0;
+    padding: 0 0 1.125rem;
+    border: 0;
+    border-bottom: 1px solid var(--border);
+
+    &:last-child {
+      border-bottom: 0;
+    }
+    legend {
+      margin-bottom: 0.75rem;
+      padding-top: 1.125rem;
+    }
+    .match-mode,
+    .date-range {
+      margin-top: 0.75rem;
+    }
+    .pill em {
+      margin-left: 0.375rem;
+      color: var(--dim);
+      font-size: var(--fs-xs);
+      font-style: normal;
+    }
+  }
+  .match-mode {
+    display: flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.5rem;
+    color: var(--dim);
+    font-size: var(--fs-xs);
+  }
+  .date-range {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 0.75rem;
+
+    label {
+      margin: 0;
+    }
+    label:first-child {
+      grid-column: 1 / -1;
+    }
+  }
+}
