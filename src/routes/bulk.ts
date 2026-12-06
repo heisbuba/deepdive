@@ -3,7 +3,7 @@ import { Hono } from "hono";
 import { buildFilter } from "../lib/filter";
 import { LIMITS } from "../lib/limits";
 import { requireUser, type UserEnv } from "../lib/session";
-import { ownSetupIds } from "./images";
+import { ownSetupIds } from "../lib/setup-queries";
 
 const bulk = new Hono<UserEnv>();
 bulk.use("*", requireUser);

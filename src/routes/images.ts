@@ -1,13 +1,13 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
-import { buildFilter, placeholders } from "../lib/filter";
+import { placeholders } from "../lib/filter";
+import { listImages } from "../lib/image-queries";
 import { LIMITS } from "../lib/limits";
 import { requireUser, type UserEnv } from "../lib/session";
+import { ownSetupIds, setupsByImage } from "../lib/setup-queries";
 import { adjustUsage, getUsage } from "../lib/usage";
 import { sniffImage } from "../lib/validate";
-
-type Setup = { id: string; name: string; color: string | null };
 
 const images = new Hono<UserEnv>();
 images.use("*", requireUser);
@@ -19,35 +19,6 @@ const int = (v: unknown) => {
 
 const text = (v: unknown, max: number) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
-
-export const ownSetupIds = async (userId: string, ids: unknown): Promise<string[]> => {
-  const list = Array.isArray(ids)
-    ? ids.filter((i): i is string => typeof i === "string").slice(0, LIMITS.maxSetups)
-    : [];
-  if (!list.length) return [];
-  const { results } = await env.DB.prepare(
-    `SELECT id FROM tags WHERE user_id = ? AND id IN (${placeholders(list.length)})`,
-  )
-    .bind(userId, ...list)
-    .all<{ id: string }>();
-  return results.map((r) => r.id);
-};
-
-const setupsByImage = async (ids: string[]) => {
-  const map = new Map<string, Setup[]>();
-  if (!ids.length) return map;
-  const { results } = await env.DB.prepare(
-    `SELECT it.image_id, t.id, t.name, t.color FROM image_tags it
-     JOIN tags t ON t.id = it.tag_id
-     WHERE it.image_id IN (${placeholders(ids.length)}) ORDER BY t.name`,
-  )
-    .bind(...ids)
-    .all<Setup & { image_id: string }>();
-  for (const { image_id, ...setup } of results) {
-    map.set(image_id, [...(map.get(image_id) ?? []), setup]);
-  }
-  return map;
-};
 
 images.post("/", async (c) => {
   const userId = c.get("userId");
@@ -119,31 +90,6 @@ images.post("/", async (c) => {
   }
   return c.json({ id }, 201);
 });
-
-export const listImages = async (userId: string, q: Record<string, string>) => {
-  const { clause, args } = buildFilter(userId, q);
-
-  const limit = Math.min(Number(q.limit) || 48, 100);
-  const offset = Math.max(Number(q.offset) || 0, 0);
-
-  const [rows, count] = await Promise.all([
-    env.DB.prepare(
-      `SELECT i.id, i.filename, i.title, i.symbol, i.timeframe, i.size_bytes, i.width, i.height, i.created_at
-       FROM images i WHERE ${clause} ORDER BY i.created_at DESC, i.id LIMIT ? OFFSET ?`,
-    )
-      .bind(...args, limit, offset)
-      .all<{ id: string }>(),
-    env.DB.prepare(`SELECT COUNT(*) AS n FROM images i WHERE ${clause}`)
-      .bind(...args)
-      .first<{ n: number }>(),
-  ]);
-
-  const setupMap = await setupsByImage(rows.results.map((r) => r.id));
-  return {
-    images: rows.results.map((r) => ({ ...r, setups: setupMap.get(r.id) ?? [] })),
-    total: count!.n,
-  };
-};
 
 images.get("/", async (c) => c.json(await listImages(c.get("userId"), c.req.query())));
 

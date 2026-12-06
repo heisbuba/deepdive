@@ -1,8 +1,8 @@
 import { Hono } from "hono";
+import { listImages } from "../lib/image-queries";
 import { requireUser, type UserEnv } from "../lib/session";
+import { getSetupsOverview } from "../lib/setup-queries";
 import { getUsageSummary } from "../lib/usage";
-import { listImages } from "./images";
-import { getSetupsOverview } from "./setups";
 
 // Everything the library page needs on load, in one request
 const library = new Hono<UserEnv>();
