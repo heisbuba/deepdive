@@ -12,3 +12,9 @@
   Cache-Control: public, max-age=600, must-revalidate
 /icons.svg
   Cache-Control: public, max-age=600, must-revalidate
+
+# The service worker and manifest must always be re-checked, or devices stay stuck on an old version.
+/sw.js
+  Cache-Control: no-cache
+/site.webmanifest
+  Cache-Control: no-cache
