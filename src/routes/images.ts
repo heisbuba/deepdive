@@ -1,6 +1,7 @@
 import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import type { Context } from "hono";
+import { buildFilter, placeholders } from "../lib/filter";
 import { LIMITS } from "../lib/limits";
 import { requireUser, type UserEnv } from "../lib/session";
 import { adjustUsage, getUsage } from "../lib/usage";
@@ -19,9 +20,7 @@ const int = (v: unknown) => {
 const text = (v: unknown, max: number) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
 
-const placeholders = (n: number) => Array(n).fill("?").join(",");
-
-const ownSetupIds = async (userId: string, ids: unknown): Promise<string[]> => {
+export const ownSetupIds = async (userId: string, ids: unknown): Promise<string[]> => {
   const list = Array.isArray(ids)
     ? ids.filter((i): i is string => typeof i === "string").slice(0, LIMITS.maxSetups)
     : [];
@@ -122,32 +121,11 @@ images.post("/", async (c) => {
 });
 
 export const listImages = async (userId: string, q: Record<string, string>) => {
-  const where = ["i.user_id = ?", "i.deleted_at IS NULL"];
-  const args: unknown[] = [userId];
-
-  if (q.setup === "none") {
-    where.push("NOT EXISTS (SELECT 1 FROM image_tags WHERE image_id = i.id)");
-  } else if (q.setup) {
-    where.push("EXISTS (SELECT 1 FROM image_tags WHERE image_id = i.id AND tag_id = ?)");
-    args.push(q.setup);
-  }
-
-  const term = q.q?.trim();
-  if (term) {
-    const like = `%${term.slice(0, 100).replace(/[\\%_]/g, "\\$&")}%`;
-    where.push(
-      `(i.title LIKE ? ESCAPE '\\' OR i.notes LIKE ? ESCAPE '\\' OR i.symbol LIKE ? ESCAPE '\\'
-        OR i.filename LIKE ? ESCAPE '\\'
-        OR EXISTS (SELECT 1 FROM image_tags it JOIN tags t ON t.id = it.tag_id
-                   WHERE it.image_id = i.id AND t.name LIKE ? ESCAPE '\\'))`,
-    );
-    args.push(like, like, like, like, like);
-  }
+  const { clause, args } = buildFilter(userId, q);
 
   const limit = Math.min(Number(q.limit) || 48, 100);
   const offset = Math.max(Number(q.offset) || 0, 0);
   const order = q.sort === "oldest" ? "ASC" : "DESC";
-  const clause = where.join(" AND ");
 
   const [rows, count] = await Promise.all([
     env.DB.prepare(
@@ -169,6 +147,21 @@ export const listImages = async (userId: string, q: Record<string, string>) => {
 };
 
 images.get("/", async (c) => c.json(await listImages(c.get("userId"), c.req.query())));
+
+// Values the filter panel offers, with how many charts use each
+images.get("/facets", async (c) => {
+  const facet = (column: string, collate = "") =>
+    env.DB.prepare(
+      `SELECT ${column} AS value, COUNT(*) AS count FROM images
+       WHERE user_id = ? AND deleted_at IS NULL AND ${column} IS NOT NULL
+       GROUP BY ${column}${collate} ORDER BY count DESC`,
+    ).bind(c.get("userId"));
+  const [symbols, timeframes] = await env.DB.batch([
+    facet("symbol", " COLLATE NOCASE"),
+    facet("timeframe"),
+  ]);
+  return c.json({ symbols: symbols.results, timeframes: timeframes.results });
+});
 
 images.get("/:id", async (c) => {
   const row = await env.DB.prepare(
