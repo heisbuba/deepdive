@@ -1,0 +1,67 @@
+export const placeholders = (count: number) => Array(count).fill("?").join(",");
+
+const csv = (value?: string) =>
+  [...new Set(value?.split(",").map((part) => part.trim()).filter(Boolean))].slice(0, 20);
+
+// "YYYY-MM-DD" as unix seconds at local midnight, given the browser's Date.getTimezoneOffset()
+const DAY = /^\d{4}-\d{2}-\d{2}$/;
+const dayStart = (day: string | undefined, offsetMinutes: number) => {
+  const seconds = DAY.test(day ?? "") ? Date.parse(`${day}T00:00:00Z`) / 1000 : NaN;
+  return Number.isFinite(seconds) ? seconds + offsetMinutes * 60 : null;
+};
+
+const inList = (column: string, values: string[]) =>
+  `${column} IN (${placeholders(values.length)})`;
+
+// WHERE clause (alias `i` for images) shared by the chart list and the bulk actions
+export const buildFilter = (userId: string, q: Record<string, string>) => {
+  const where = ["i.user_id = ?", "i.deleted_at IS NULL"];
+  const args: unknown[] = [userId];
+
+  const setupIds = csv(q.setup);
+  if (setupIds[0] === "none") {
+    where.push("NOT EXISTS (SELECT 1 FROM image_tags WHERE image_id = i.id)");
+  } else if (setupIds.length) {
+    const tagged = `FROM image_tags WHERE image_id = i.id AND ${inList("tag_id", setupIds)}`;
+    const matchAll = q.match === "all";
+    where.push(matchAll ? `(SELECT COUNT(*) ${tagged}) = ?` : `EXISTS (SELECT 1 ${tagged})`);
+    args.push(...setupIds, ...(matchAll ? [setupIds.length] : []));
+  }
+
+  const symbols = csv(q.symbol);
+  if (symbols.length) {
+    where.push(inList("i.symbol COLLATE NOCASE", symbols));
+    args.push(...symbols);
+  }
+  // Case matters here: "1m" is a minute, "1M" a month
+  const timeframes = csv(q.timeframe);
+  if (timeframes.length) {
+    where.push(inList("i.timeframe", timeframes));
+    args.push(...timeframes);
+  }
+
+  const offset = Math.max(-840, Math.min(840, Math.trunc(Number(q.tz)) || 0));
+  const from = dayStart(q.from, offset);
+  const to = dayStart(q.to, offset);
+  if (from !== null) {
+    where.push("i.created_at >= ?");
+    args.push(from);
+  }
+  if (to !== null) {
+    where.push("i.created_at < ?");
+    args.push(to + 86400);
+  }
+
+  const term = q.q?.trim();
+  if (term) {
+    const like = `%${term.slice(0, 100).replace(/[\\%_]/g, "\\$&")}%`;
+    where.push(
+      `(i.title LIKE ? ESCAPE '\\' OR i.notes LIKE ? ESCAPE '\\' OR i.symbol LIKE ? ESCAPE '\\'
+        OR i.filename LIKE ? ESCAPE '\\'
+        OR EXISTS (SELECT 1 FROM image_tags it JOIN tags t ON t.id = it.tag_id
+                   WHERE it.image_id = i.id AND t.name LIKE ? ESCAPE '\\'))`,
+    );
+    args.push(like, like, like, like, like);
+  }
+  return { clause: where.join(" AND "), args };
+};
