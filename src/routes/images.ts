@@ -125,12 +125,11 @@ export const listImages = async (userId: string, q: Record<string, string>) => {
 
   const limit = Math.min(Number(q.limit) || 48, 100);
   const offset = Math.max(Number(q.offset) || 0, 0);
-  const order = q.sort === "oldest" ? "ASC" : "DESC";
 
   const [rows, count] = await Promise.all([
     env.DB.prepare(
       `SELECT i.id, i.filename, i.title, i.symbol, i.timeframe, i.size_bytes, i.width, i.height, i.created_at
-       FROM images i WHERE ${clause} ORDER BY i.created_at ${order}, i.id LIMIT ? OFFSET ?`,
+       FROM images i WHERE ${clause} ORDER BY i.created_at DESC, i.id LIMIT ? OFFSET ?`,
     )
       .bind(...args, limit, offset)
       .all<{ id: string }>(),
