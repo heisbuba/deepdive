@@ -88,4 +88,7 @@ $("#addForm").onsubmit = (event) => {
   });
 };
 
+addEventListener("dd:reconnected", () => {
+  if (!editingId) load();
+});
 load();
