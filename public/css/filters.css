@@ -6,16 +6,13 @@
     align-items: center;
     gap: 0.5rem;
 
-    /* Phones: Select, Filters and Sort share one row */
+    /* Phones: Select and Filters share one row */
     @media (width <= 820px) {
       width: 100%;
 
       .btn {
-        padding-inline: 0.75rem;
-      }
-      select {
         flex: 1;
-        min-width: 0;
+        padding-inline: 0.75rem;
       }
     }
     .btn {
