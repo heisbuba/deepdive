@@ -1,6 +1,8 @@
 import { api, thumbUrl } from "./api.js";
 import { $, formatBytes, fromTemplate, setMeter } from "./ui.js";
 import { initShell } from "./shell.js";
+import { NO_FILTERS, filtersFromParams, filtersToParams, initFilters } from "./filters.js";
+import { initSelection } from "./selection.js";
 import { initUpload } from "./upload.js";
 import { initViewer } from "./viewer.js";
 
@@ -8,7 +10,7 @@ const PAGE_SIZE = 48;
 const MAX_VISIBLE_CHIPS = 2;
 
 const state = {
-  setup: "all", // "all", "none" or a setup id
+  filters: structuredClone(NO_FILTERS), // setupIds may also be ["none"] for charts without a setup
   query: "",
   sort: "newest",
   items: [],
@@ -17,6 +19,11 @@ const state = {
   counts: { total: 0, unassigned: 0, trashed: 0 },
 };
 let requestCounter = 0;
+
+const isCurrentSetup = (key) => {
+  const { setupIds } = state.filters;
+  return key === "all" ? !setupIds.length : setupIds.length === 1 && setupIds[0] === key;
+};
 
 const setupChip = (setup) => {
   const chip = fromTemplate("#setupChipTemplate", { name: setup.name });
@@ -29,7 +36,7 @@ const sidebarItem = (key, name, count, color) => {
   const item = fromTemplate("#sidebarItemTemplate", { name, count });
   const dot = item.querySelector("i");
   item.dataset.setup = key;
-  item.setAttribute("aria-pressed", String(state.setup === key));
+  item.setAttribute("aria-pressed", String(isCurrentSetup(key)));
   dot.hidden = !color;
   if (color) dot.style.background = color;
   return item;
@@ -64,10 +71,21 @@ const chartCard = (item) => {
 };
 
 const heading = () => {
-  if (state.setup === "all") return "All charts";
-  if (state.setup === "none") return "No setup";
-  return state.setups.find((setup) => setup.id === state.setup)?.name ?? "Charts";
+  const { setupIds } = state.filters;
+  if (!setupIds.length) return "All charts";
+  if (setupIds.length > 1) return "Filtered charts";
+  if (setupIds[0] === "none") return "No setup";
+  return state.setups.find((setup) => setup.id === setupIds[0])?.name ?? "Charts";
 };
+
+// Everything that narrows the list, as the server reads it
+const filterParams = () => {
+  const params = filtersToParams(state.filters);
+  if (state.query) params.q = state.query;
+  if (params.from || params.to) params.tz = String(new Date().getTimezoneOffset());
+  return params;
+};
+const hasFilters = () => Object.keys(filterParams()).length > 0;
 
 const renderGrid = () => {
   $("#pageTitle").textContent = heading();
@@ -75,11 +93,13 @@ const renderGrid = () => {
   $("#searchTag").hidden = !state.query;
   $("#searchTag").textContent = `Search: ${state.query} ×`;
   $("#chartGrid").replaceChildren(...state.items.map(chartCard));
+  filtersUi.update();
+  selection.refresh();
   $("#loadMore").hidden = state.items.length >= state.total;
   const empty = $("#emptyState");
   empty.hidden = state.items.length > 0;
   empty.textContent =
-    state.query || state.setup !== "all"
+    hasFilters()
       ? "No charts match."
       : "No charts yet. Upload your first chart to get started.";
 };
@@ -91,16 +111,17 @@ const loadSetups = async () => {
   renderSidebar();
 };
 
-const listParams = (append = false) => {
-  const params = { limit: PAGE_SIZE, offset: append ? state.items.length : 0, sort: state.sort };
-  if (state.setup !== "all") params.setup = state.setup;
-  if (state.query) params.q = state.query;
-  return params;
-};
+const listParams = (append = false) => ({
+  limit: PAGE_SIZE,
+  offset: append ? state.items.length : 0,
+  sort: state.sort,
+  ...filterParams(),
+});
 
 const setItems = (data, append) => {
   state.items = append ? state.items.concat(data.images) : data.images;
   state.total = data.total;
+  if (!append) selection.prune();
   renderGrid();
 };
 
@@ -119,6 +140,7 @@ const renderUsage = ({ bytes, maxBytes }) => {
 const loadLibrary = async () => {
   const request = ++requestCounter;
   const data = await api.library(listParams());
+  filtersUi.invalidate();
   state.setups = data.setups;
   state.counts = data.counts;
   renderSidebar();
@@ -128,7 +150,7 @@ const loadLibrary = async () => {
 
 const readUrl = () => {
   const params = new URLSearchParams(location.search);
-  state.setup = params.get("setup") || "all";
+  state.filters = filtersFromParams(params);
   state.query = (params.get("q") ?? "").trim();
   state.sort = params.get("sort") === "oldest" ? "oldest" : "newest";
   $("#searchInput").value = state.query;
@@ -138,7 +160,7 @@ const readUrl = () => {
 
 const writeUrl = (push = false) => {
   const params = new URLSearchParams();
-  if (state.setup !== "all") params.set("setup", state.setup);
+  for (const [key, value] of Object.entries(filtersToParams(state.filters))) params.set(key, value);
   if (state.query) params.set("q", state.query);
   if (state.sort !== "newest") params.set("sort", state.sort);
   const search = params.toString();
@@ -148,17 +170,21 @@ const writeUrl = (push = false) => {
   }
 };
 
-// Falls back to "All charts" when the URL names a setup that no longer exists
-const dropUnknownSetup = () => {
-  const known =
-    state.setup === "all" ||
-    state.setup === "none" ||
-    state.setups.some((setup) => setup.id === state.setup);
-  if (!known) {
-    state.setup = "all";
-    writeUrl();
-  }
-  return !known;
+// Drops setups from the URL that no longer exist; true when it changed anything
+const dropUnknownSetups = () => {
+  const { setupIds } = state.filters;
+  const known = setupIds.filter((id) => id === "none" || state.setups.some((setup) => setup.id === id));
+  if (known.length === setupIds.length) return false;
+  state.filters.setupIds = known;
+  writeUrl();
+  return true;
+};
+
+const applyFilters = (filters) => {
+  state.filters = filters;
+  writeUrl(true);
+  renderSidebar();
+  loadItems();
 };
 
 const createSetup = async (name) => {
@@ -183,6 +209,21 @@ const viewer = initViewer({
   },
 });
 
+const filtersUi = initFilters({
+  getFilters: () => state.filters,
+  getSetups: () => state.setups,
+  onApply: applyFilters,
+});
+
+const selection = initSelection({
+  getItems: () => state.items,
+  getTotal: () => state.total,
+  getSetups: () => state.setups,
+  getFilterParams: filterParams,
+  createSetup,
+  onChanged: loadLibrary,
+});
+
 initShell();
 
 for (const button of document.querySelectorAll("[data-upload]")) button.onclick = upload.open;
@@ -190,10 +231,7 @@ for (const button of document.querySelectorAll("[data-upload]")) button.onclick 
 $("#chartGrid").onclick = (event) => {
   const chip = event.target.closest(".setup-chip[data-setup]");
   if (chip) {
-    state.setup = chip.dataset.setup;
-    writeUrl(true);
-    renderSidebar();
-    loadItems();
+    applyFilters({ ...state.filters, setupIds: [chip.dataset.setup] });
     scrollTo({ top: 0 });
     return;
   }
@@ -204,14 +242,12 @@ $("#searchTag").onclick = () => $("#searchClose").click();
 $("#setupList").onclick = (event) => {
   const item = event.target.closest(".sidebar-item");
   if (!item) return;
-  state.setup = item.dataset.setup;
-  writeUrl(true);
-  renderSidebar();
-  loadItems();
+  const { setup } = item.dataset;
+  applyFilters({ ...state.filters, setupIds: setup === "all" ? [] : [setup] });
 };
 $("#loadMore").onclick = () => loadItems(true);
 $("#emptyState").onclick = () => {
-  if (!state.query && state.setup === "all") upload.open();
+  if (!hasFilters()) upload.open();
 };
 
 let searchTimer;
@@ -243,14 +279,14 @@ $("#newSetupForm").onsubmit = async (event) => {
 
 window.onpopstate = () => {
   readUrl();
-  dropUnknownSetup();
+  dropUnknownSetups();
   renderSidebar();
   loadItems();
 };
 
 readUrl();
 loadLibrary().then(() => {
-  if (dropUnknownSetup()) {
+  if (dropUnknownSetups()) {
     renderSidebar();
     loadItems();
   }

@@ -22,6 +22,12 @@ export function fromTemplate(selector, fields = {}) {
   return node;
 }
 
+// Backdrop clicks (the dialog itself is the target there) and [data-close] buttons close a dialog
+export const initDismiss = (dialog) =>
+  dialog.addEventListener("click", (event) => {
+    if (event.target === dialog || event.target.closest("[data-close]")) dialog.close();
+  });
+
 // Run a task and show its error message instead of throwing
 export async function showErrors(errorElement, task) {
   errorElement.textContent = "";
