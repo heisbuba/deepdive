@@ -14,8 +14,6 @@ const app = new Hono<Env>();
 
 const getSession = (headers: Headers) => auth.api.getSession({ headers });
 
-app.get("/api/health", (c) => c.json({ ok: true }));
-
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.route("/api/images", images);
