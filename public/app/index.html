@@ -16,6 +16,8 @@
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/app-shell.css" />
     <link rel="stylesheet" href="/css/charts.css" />
+    <link rel="stylesheet" href="/css/filters.css" />
+    <link rel="stylesheet" href="/css/selection.css" />
     <link rel="stylesheet" href="/css/upload.css" />
     <link rel="stylesheet" href="/css/viewer.css" />
     <link rel="modulepreload" href="/js/library.js" />
@@ -24,6 +26,8 @@
     <link rel="modulepreload" href="/js/shell.js" />
     <link rel="modulepreload" href="/js/upload.js" />
     <link rel="modulepreload" href="/js/viewer.js" />
+    <link rel="modulepreload" href="/js/filters.js" />
+    <link rel="modulepreload" href="/js/selection.js" />
     <link rel="modulepreload" href="/js/viewer-details.js" />
     <link rel="modulepreload" href="/js/setup-picker.js" />
     <link rel="modulepreload" href="/js/zoom.js" />
@@ -86,17 +90,38 @@
         </div>
       </aside>
       <main>
+        <div class="selection-bar" role="toolbar" aria-label="Selected charts">
+          <div class="selection-summary">
+            <button id="selectionCancel" class="icon-btn flat" type="button" aria-label="Cancel selection"><svg class="icon" aria-hidden="true"><use href="/icons.svg#close" /></svg></button>
+            <strong id="selectionCount" aria-live="polite"></strong>
+            <button id="selectionAll" class="btn ghost small" type="button">Select all</button>
+          </div>
+          <div class="selection-actions">
+            <button id="tagButton" class="btn ghost" type="button"><svg class="icon" aria-hidden="true"><use href="/icons.svg#tag" /></svg>Tag</button>
+            <button id="trashSelectedButton" class="btn danger" type="button"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash" /></svg>Move to trash</button>
+          </div>
+          <div id="selectionBanner" class="selection-banner" hidden>
+            <span id="selectionBannerText"></span>
+            <button id="selectionBannerAction" class="btn ghost small" type="button"></button>
+          </div>
+          <div id="selectionStatus" class="error-message" role="status"></div>
+        </div>
         <div class="page-header">
           <div>
             <h1 id="pageTitle">All charts</h1>
             <div id="chartCount" class="dim"></div>
             <button id="searchTag" class="filter-tag" type="button" aria-label="Clear search" hidden></button>
           </div>
-          <select id="sortSelect" aria-label="Sort charts">
-            <option value="newest">Sort: Newest</option>
-            <option value="oldest">Sort: Oldest</option>
-          </select>
+          <div class="toolbar">
+            <button id="selectButton" class="btn ghost" type="button" aria-pressed="false"><svg class="icon" aria-hidden="true"><use href="/icons.svg#select" /></svg>Select</button>
+            <button id="filtersButton" class="btn ghost" type="button" aria-haspopup="dialog"><svg class="icon" aria-hidden="true"><use href="/icons.svg#filters" /></svg>Filters<em id="filterCount" hidden></em></button>
+            <select id="sortSelect" aria-label="Sort charts">
+              <option value="newest">Sort: Newest</option>
+              <option value="oldest">Sort: Oldest</option>
+            </select>
+          </div>
         </div>
+        <div id="activeFilters" class="active-filters" hidden></div>
         <div id="chartGrid" class="chart-grid"></div>
         <div id="emptyState" class="empty-state" role="status" hidden></div>
         <button id="loadMore" class="btn ghost load-more" type="button" hidden>Load more</button>
@@ -182,8 +207,80 @@
       </div>
     </dialog>
 
+    <dialog id="filtersDialog" class="panel-dialog" aria-labelledby="filtersTitle">
+      <form id="filtersForm" method="dialog" class="panel-form">
+        <header class="panel-header">
+          <h2 id="filtersTitle" class="dialog-title">Filters</h2>
+          <button class="icon-btn flat" type="button" data-close aria-label="Close filters"><svg class="icon" aria-hidden="true"><use href="/icons.svg#close" /></svg></button>
+        </header>
+        <div class="panel-body">
+          <fieldset class="filter-group">
+            <legend class="field-label">Setups</legend>
+            <div id="filterSetups" class="pills"></div>
+            <div class="match-mode">
+              Match
+              <label class="pill"><input type="radio" name="match" value="any" checked /><span>Any</span></label>
+              <label class="pill"><input type="radio" name="match" value="all" /><span>All</span></label>
+              of the selected
+            </div>
+          </fieldset>
+          <fieldset class="filter-group">
+            <legend class="field-label">Ticker</legend>
+            <div id="filterSymbols" class="pills"></div>
+          </fieldset>
+          <fieldset class="filter-group">
+            <legend class="field-label">Timeframe</legend>
+            <div id="filterTimeframes" class="pills"></div>
+          </fieldset>
+          <fieldset class="filter-group">
+            <legend class="field-label">Date added</legend>
+            <div id="datePresets" class="pills">
+              <button class="pill" type="button" data-days-back="0">Today</button>
+              <button class="pill" type="button" data-days-back="6">Last 7 days</button>
+              <button class="pill" type="button" data-days-back="29">Last 30 days</button>
+            </div>
+            <div class="date-range">
+              <label>Month <input class="field-input" type="month" name="month" /></label>
+              <label>From <input class="field-input" type="date" name="from" /></label>
+              <label>To <input class="field-input" type="date" name="to" /></label>
+            </div>
+          </fieldset>
+        </div>
+        <footer class="panel-footer">
+          <button class="btn ghost" type="reset">Clear all</button>
+          <button class="btn" value="apply">Show results</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <dialog id="tagDialog" class="panel-dialog sheet" aria-labelledby="tagTitle">
+      <form id="tagForm" class="panel-form">
+        <header class="panel-header">
+          <div>
+            <h2 id="tagTitle" class="dialog-title"></h2>
+            <p id="tagHint" class="dim"></p>
+          </div>
+        </header>
+        <div class="panel-body">
+          <div id="tagRows"></div>
+          <button id="tagNewSetup" class="btn ghost small" type="button">+ New setup</button>
+          <input id="tagNewSetupName" class="field-input" maxlength="30" placeholder="Setup name, then Enter" aria-label="New setup name" hidden />
+          <div id="tagError" class="error-message" role="alert"></div>
+        </div>
+        <footer class="panel-footer">
+          <button class="btn ghost" type="button" data-close>Cancel</button>
+          <button class="btn" type="submit">Apply</button>
+        </footer>
+      </form>
+    </dialog>
+
+    <template id="filterPillTemplate"><label class="pill"><input type="checkbox" /><span data-field="label"></span><em data-field="count"></em></label></template>
+    <template id="filterChipTemplate"><button class="filter-tag" type="button" data-field="label"></button></template>
+    <template id="tagRowTemplate"><label class="tag-row"><input type="checkbox" /><i></i><span data-field="name"></span><em data-field="note"></em></label></template>
+
     <template id="chartCardTemplate">
       <div class="chart-card">
+        <span class="select-badge" aria-hidden="true"></span>
         <button class="card-open" type="button">
           <img loading="lazy" alt="" data-field="thumbnail" />
           <span class="card-info">
