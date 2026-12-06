@@ -3,7 +3,6 @@ import { $, formatBytes, fromTemplate, setMeter } from "./ui.js";
 import { initShell } from "./shell.js";
 import { initUpload } from "./upload.js";
 import { initViewer } from "./viewer.js";
-import { isOffline, syncSoon } from "./offline.js";
 
 const PAGE_SIZE = 48;
 const MAX_VISIBLE_CHIPS = 2;
@@ -168,14 +167,7 @@ const createSetup = async (name) => {
   return setup;
 };
 
-const upload = initUpload({
-  getSetups: () => state.setups,
-  createSetup,
-  onDone: async () => {
-    await loadLibrary();
-    syncSoon();
-  },
-});
+const upload = initUpload({ getSetups: () => state.setups, createSetup, onDone: loadLibrary });
 
 const viewer = initViewer({
   getItems: () => state.items,
@@ -219,7 +211,7 @@ $("#setupList").onclick = (event) => {
 };
 $("#loadMore").onclick = () => loadItems(true);
 $("#emptyState").onclick = () => {
-  if (!state.query && state.setup === "all" && !isOffline()) upload.open();
+  if (!state.query && state.setup === "all") upload.open();
 };
 
 let searchTimer;
@@ -255,11 +247,6 @@ window.onpopstate = () => {
   renderSidebar();
   loadItems();
 };
-
-// Back online: show the latest, unless a chart is open (its position in the list must not move)
-addEventListener("dd:reconnected", () => {
-  if (!$("#viewerDialog").open) loadLibrary();
-});
 
 readUrl();
 loadLibrary().then(() => {

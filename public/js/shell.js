@@ -1,6 +1,5 @@
 import { api } from "./api.js";
 import { initInstall } from "./install.js";
-import { OfflineError } from "./offline.js";
 import { $, initialOf } from "./ui.js";
 
 const root = document.documentElement;
@@ -42,12 +41,7 @@ export function initShell() {
   });
 
   $("#signOutButton").onclick = async () => {
-    try {
-      await api.signOut();
-    } catch (error) {
-      // Offline: the session cannot be ended, so stay put rather than look signed out
-      if (error instanceof OfflineError) return;
-    }
+    await api.signOut().catch(() => {});
     location.href = "/login";
   };
 
