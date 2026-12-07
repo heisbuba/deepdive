@@ -25,7 +25,7 @@
       <a class="logo" href="/">Deep<span>dive</span></a>
       <nav class="site-nav" aria-label="Main">
         <a href="/#features">Features</a><a href="/#how">How it works</a
-        ><a href="/privacy">Privacy</a>
+        ><a href="/#faq">FAQ</a><a href="/privacy">Privacy</a>
       </nav>
       <div class="site-actions">
         <a class="signin-link" href="/login">Sign in</a>
@@ -36,7 +36,7 @@
       </div>
       <nav id="mobileMenu" class="mobile-menu" popover aria-label="Menu">
         <a href="/#features">Features</a><a href="/#how">How it works</a
-        ><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+        ><a href="/#faq">FAQ</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
         <div class="mobile-menu-actions">
           <a class="btn" href="/login?mode=signup">Get started</a
           ><a class="btn ghost" href="/login">Sign in</a>
@@ -51,28 +51,58 @@
           <a class="btn" href="/login?mode=signup">Start free</a
           ><a class="btn ghost" href="#how">How it works</a>
         </div>
-        <div class="card sparkline-strip" aria-hidden="true">
-          <svg viewBox="0 0 200 150" preserveAspectRatio="none">
-            <polyline
-              points="0,120 25,110 50,115 75,90 100,95 125,60 150,70 175,40 200,30"
-              class="line-up"
-              vector-effect="non-scaling-stroke"
-            />
-          </svg>
-          <svg viewBox="0 0 200 150" preserveAspectRatio="none">
-            <polyline
-              points="0,30 30,45 55,40 85,80 110,70 140,110 170,100 200,125"
-              class="line-down"
-              vector-effect="non-scaling-stroke"
-            />
-          </svg>
-          <svg viewBox="0 0 200 150" preserveAspectRatio="none">
-            <polyline
-              points="0,80 30,60 60,90 90,55 120,85 150,60 180,80 200,70"
-              class="line-info"
-              vector-effect="non-scaling-stroke"
-            />
-          </svg>
+      </section>
+      <section id="charts" class="chart-showcase" aria-labelledby="chartsHeading">
+        <h2 id="chartsHeading">Charts worth a deep dive</h2>
+        <div class="chart-slider" data-chart-slider>
+          <ul class="slider-track" tabindex="0" aria-label="Example charts">
+            <li class="slider-slide">
+              <figure>
+                <img
+                  src="/img/showcase/chart-1.webp"
+                  width="1600"
+                  height="900"
+                  alt="Annotated chart of a breakout above resistance followed by a retest"
+                />
+                <figcaption><strong>Breakout and retest</strong><span>Resistance flips to support</span></figcaption>
+              </figure>
+            </li>
+            <li class="slider-slide">
+              <figure>
+                <img
+                  src="/img/showcase/chart-2.webp"
+                  width="1600"
+                  height="900"
+                  loading="lazy"
+                  alt="Annotated chart of a liquidity sweep below support and a reclaim"
+                />
+                <figcaption><strong>Liquidity sweep and reclaim</strong><span>Stops taken, level won back</span></figcaption>
+              </figure>
+            </li>
+            <li class="slider-slide">
+              <figure>
+                <img
+                  src="/img/showcase/chart-3.webp"
+                  width="1600"
+                  height="900"
+                  loading="lazy"
+                  alt="Annotated chart of an uptrend pulling back to a trendline"
+                />
+                <figcaption><strong>Trend pullback</strong><span>Entry at the rising trendline</span></figcaption>
+              </figure>
+            </li>
+          </ul>
+          <button class="icon-btn slider-button slider-previous" type="button" aria-label="Previous chart">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-left" /></svg>
+          </button>
+          <button class="icon-btn slider-button slider-next" type="button" aria-label="Next chart">
+            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right" /></svg>
+          </button>
+          <div class="slider-dots">
+            <button type="button" aria-label="Show chart 1"></button>
+            <button type="button" aria-label="Show chart 2"></button>
+            <button type="button" aria-label="Show chart 3"></button>
+          </div>
         </div>
       </section>
       <section id="features" class="features">
@@ -114,15 +144,42 @@
           </li>
         </ol>
       </section>
+      <section id="faq" class="faq">
+        <p class="faq-label">FAQ</p>
+        <h2>Questions traders ask</h2>
+        <div class="faq-list">
+          <details name="faq">
+            <summary>Is it free?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <p>Yes. An account costs nothing and includes up to 2,000 charts, 1 GB of screenshots and 50 setups.</p>
+          </details>
+          <details name="faq">
+            <summary>Is it safe to sign in?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <p>You sign in with Google or an email and password. Deepdive never asks for a wallet, exchange keys or any access to your trading accounts. It only stores the screenshots and notes you add.</p>
+          </details>
+          <details name="faq">
+            <summary>Which platforms can my screenshots come from?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <p>Any of them. TradingView, your exchange, a trading terminal or your phone. Upload an image up to 10 MB or paste one straight from your clipboard.</p>
+          </details>
+          <details name="faq">
+            <summary>Who can see my charts?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <p>Only you. Your charts, setups and notes stay private to your account.</p>
+          </details>
+          <details name="faq">
+            <summary>Which markets does it work for?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <p>All of them. Crypto, forex, stocks or futures. Deepdive stores screenshots, so it doesn't matter where the chart came from.</p>
+          </details>
+        </div>
+      </section>
       <section class="cta-band">
         <h2>Your charts stay private to your account.</h2>
         <a class="btn" href="/login?mode=signup">Create your account</a>
       </section>
     </main>
     <footer>
-      <span>Deepdive.trade</span>
-      <nav><a href="/privacy">Privacy Policy</a><a href="/terms">Terms</a></nav>
+      <span>&copy; Deepdive.</span>
+      <nav><a href="/privacy">Privacy</a><a href="/terms">Terms</a><a href="/contact">Contact</a></nav>
     </footer>
     <script src="/js/site.js" type="module"></script>
+    <script src="/js/chart-slider.js" type="module"></script>
   </body>
 </html>
