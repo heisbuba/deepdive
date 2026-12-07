@@ -1,4 +1,4 @@
-/* Landing page: header, hero, chart slider, features, how it works, FAQ, footer. */
+/* Landing page: header, hero, chart slider, how it works, FAQ, footer. */
 
 @layer components {
   html {
@@ -172,7 +172,7 @@
       font-size: var(--fs-xl);
     }
   }
-  .hero-actions {
+  .action-row {
     display: flex;
     flex-wrap: wrap;
     justify-content: center;
@@ -195,14 +195,6 @@
     max-width: 62.5rem;
     margin: 0 auto;
     padding: 1.5rem 1.5rem 4.5rem;
-
-    h2 {
-      margin: 0 0 1.5rem;
-      font-size: 1.75rem;
-      font-weight: 800;
-      letter-spacing: -0.5px;
-      text-align: center;
-    }
   }
   .chart-slider {
     position: relative;
@@ -294,29 +286,6 @@
   }
 
   /* ---- Sections ---- */
-  .features {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 1rem;
-    max-width: 68.75rem;
-    margin: 0 auto;
-    padding: 1.5rem 1.5rem 4.5rem;
-
-    .card {
-      flex: 1;
-      min-width: min(16.25rem, 100%);
-      padding: 1.5rem;
-    }
-    h2 {
-      margin: 0 0 0.5rem;
-      font-size: var(--fs-xl);
-      font-weight: 800;
-    }
-    p {
-      margin: 0;
-      color: var(--soft);
-    }
-  }
   .how-it-works {
     max-width: 68.75rem;
     margin: 0 auto;
@@ -445,24 +414,39 @@
     }
   }
   .cta-band {
+    max-width: 62.5rem;
+    margin: 0 auto;
+    padding: 1.5rem 1.5rem 4.5rem;
+  }
+  .cta-card {
     display: flex;
     flex-direction: column;
     align-items: center;
     gap: 1rem;
-    padding: 3.5rem 1.5rem;
-    border-block: 1px solid var(--border);
-    background: var(--surface);
+    padding: 4rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background:
+      radial-gradient(circle at top, var(--accent-glow), transparent 65%),
+      var(--surface);
     text-align: center;
 
-    h2 {
-      margin: 0;
-      font-size: 1.625rem;
-      font-weight: 800;
-    }
     @media (width <= 480px) {
-      .btn {
-        width: 100%;
-      }
+      padding-block: 3rem;
+    }
+    h2 {
+      max-width: 30rem;
+      margin: 0;
+      font-size: clamp(1.75rem, 4vw, 2.5rem);
+      font-weight: 800;
+      letter-spacing: -1px;
+      line-height: 1.15;
+    }
+    p {
+      max-width: 32rem;
+      margin: 0 0 0.5rem;
+      color: var(--soft);
+      font-size: var(--fs-xl);
     }
   }
 

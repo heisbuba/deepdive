@@ -1,4 +1,4 @@
-/* Privacy and terms pages. */
+/* Privacy, terms and contact pages. */
 
 @layer components {
   .simple-header {
@@ -38,5 +38,43 @@
       color: var(--dim);
       font-size: var(--fs-base);
     }
+  }
+
+  .contact-options {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    margin: 2rem 0 0;
+    padding: 0;
+    list-style: none;
+  }
+  .contact-option {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    gap: 1rem;
+    padding: 1.25rem 1.5rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-lg);
+    background: var(--surface);
+    color: var(--soft);
+    text-decoration: none;
+
+    &:hover {
+      border-color: var(--accent);
+    }
+    strong {
+      display: block;
+      color: var(--text);
+      font-size: var(--fs-xl);
+      font-weight: 800;
+    }
+    .icon {
+      color: var(--dim);
+    }
+  }
+  .legal .contact-direct {
+    margin-top: 1.5rem;
+    color: var(--dim);
   }
 }
