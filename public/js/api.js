@@ -4,7 +4,10 @@ const call = async (url, opts) => {
     location.href = "/login";
     throw new Error("unauthorized");
   }
-  if (!r.ok) throw new Error((await r.json().catch(() => ({}))).error || "request failed");
+  if (!r.ok) {
+    const body = await r.json().catch(() => ({}));
+    throw new Error(body.error || body.message || "request failed");
+  }
   return r.status === 204 ? null : r.json();
 };
 
@@ -43,6 +46,14 @@ export const api = {
   renameSetup: (id, name) => call(`/api/setups/${id}`, json("PATCH", { name })),
   deleteSetup: (id) => call(`/api/setups/${id}`, { method: "DELETE" }),
   updateProfile: (name) => call("/api/account/profile", json("PATCH", { name })),
+  accounts: () => call("/api/auth/list-accounts"),
+  changeEmail: (newEmail) =>
+    call("/api/auth/change-email", json("POST", { newEmail, callbackURL: "/app/account" })),
+  changePassword: (currentPassword, newPassword, revokeOtherSessions) =>
+    call(
+      "/api/auth/change-password",
+      json("POST", { currentPassword, newPassword, revokeOtherSessions }),
+    ),
   signOutAll: () => call("/api/account/sign-out-all", { method: "POST" }),
   deleteAccount: () => call("/api/account", json("DELETE", { confirm: "DELETE" })),
   signOut: () => call("/api/auth/sign-out", json("POST", {})),

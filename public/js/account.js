@@ -1,14 +1,20 @@
+import "./validation.js";
+import "./password-toggle.js";
 import { api } from "./api.js";
-import { $, formatBytes, setMeter } from "./ui.js";
+import { confirmDialog } from "./confirm-dialog.js";
+import { $, formatBytes, initDismiss, setMeter, showErrors } from "./ui.js";
 import { initShell, showUser } from "./shell.js";
 
 initShell();
 
-const [me, usage] = await Promise.all([api.me(), api.usage()]);
+const [me, usage, accounts] = await Promise.all([api.me(), api.usage(), api.accounts()]);
+const providers = new Set(accounts.map((account) => account.providerId));
 
 $("#nameValue").textContent = me.name || "—";
 $("#email").textContent = me.email;
 $("#verified").hidden = !me.emailVerified;
+$("#googleMethod").hidden = !providers.has("google");
+$("#passwordMethod").hidden = $("#passwordRow").hidden = !providers.has("credential");
 
 $("#chartsText").textContent = `${usage.count} of ${usage.maxImages}`;
 setMeter($("#chartsBar"), usage.count, usage.maxImages);
@@ -58,9 +64,63 @@ nameForm.onsubmit = async (event) => {
   }
 };
 
+// Dialog form: closes on success, shows the error otherwise, and resets when closed
+function bindDialogForm(dialog, task) {
+  const form = dialog.querySelector("form");
+  const errorMessage = form.querySelector(".error-message");
+  const submitButton = form.querySelector("[type=submit]");
+  initDismiss(dialog);
+  dialog.onclose = () => {
+    form.reset();
+    errorMessage.textContent = "";
+  };
+  form.onsubmit = async (event) => {
+    event.preventDefault();
+    submitButton.disabled = true;
+    await showErrors(errorMessage, async () => {
+      await task();
+      dialog.close();
+    });
+    submitButton.disabled = false;
+  };
+}
+
+const emailDialog = $("#emailDialog");
+$("#editEmailButton").onclick = () => emailDialog.showModal();
+bindDialogForm(emailDialog, async () => {
+  const newEmail = $("#newEmail").value.trim();
+  await api.changeEmail(newEmail);
+  $("#emailNotice").textContent =
+    `Verification link sent to ${newEmail}. Your email changes after you confirm it.`;
+  $("#emailNotice").hidden = false;
+});
+
+const passwordDialog = $("#passwordDialog");
+const newPassword = $("#newPassword");
+const repeatPassword = $("#repeatPassword");
+// Native checks cover required and length; the match needs a custom validity message
+newPassword.oninput = repeatPassword.oninput = () =>
+  repeatPassword.setCustomValidity(
+    repeatPassword.value === newPassword.value ? "" : "Passwords must match",
+  );
+$("#editPasswordButton").onclick = () => passwordDialog.showModal();
+bindDialogForm(passwordDialog, () =>
+  api.changePassword($("#currentPassword").value, newPassword.value, $("#signOutOthers").checked),
+);
+
 $("#signOutAllButton").onclick = async () => {
   await api.signOutAll();
   location.href = "/login";
+};
+
+$("#exportButton").onclick = async () => {
+  const confirmed = await confirmDialog({
+    title: "Export your data?",
+    message:
+      "We’ll build a ZIP of your charts, setups and notes. Large libraries can take a moment, so only continue if you want the file now.",
+    confirmLabel: "Export data",
+  });
+  if (confirmed) location.href = "/api/account/export";
 };
 
 // Delete dialog: the Delete button unlocks once the input matches its `pattern`
