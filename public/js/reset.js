@@ -1,4 +1,5 @@
 import "./validation.js";
+import "./password-toggle.js";
 import { $ } from "./ui.js";
 
 const params = new URLSearchParams(location.search);

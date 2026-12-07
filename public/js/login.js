@@ -1,10 +1,12 @@
 import "./validation.js";
+import "./password-toggle.js";
 import { redirectIfSignedIn } from "./guest.js";
 import { $ } from "./ui.js";
 
 const SITE_KEY = "0x4AAAAAAGar7d-vezU0MzDf";
 
-const container = $(".signin");
+const container = $(".auth-shell");
+const panel = $("#authPanel");
 const form = $("#authForm");
 const errorMessage = $("#errorMessage");
 const notice = $("#notice");
@@ -54,13 +56,10 @@ const showNotice = (kind, email) => {
 // CSS shows the parts for the mode (data-modes)
 const setMode = (mode) => {
   container.dataset.mode = mode;
-  for (const tab of document.querySelectorAll(".mode-tab")) {
-    tab.setAttribute("aria-selected", String(tab.dataset.setMode === mode));
-  }
   for (const group of form.querySelectorAll("fieldset[data-modes]")) {
     group.disabled = !group.dataset.modes.includes(mode);
   }
-  form.hidden = false;
+  panel.hidden = false;
   errorMessage.textContent = "";
   notice.hidden = true;
 };
@@ -94,13 +93,13 @@ form.onsubmit = async (event) => {
     } else if (mode === "signup") {
       const result = await post("/sign-up/email", { name, email, password, callbackURL: "/login" });
       if (result.ok) {
-        form.hidden = true;
+        panel.hidden = true;
         showNotice("signup", email);
       } else showError(friendly(result));
     } else {
       const result = await post("/request-password-reset", { email, redirectTo: "/reset" });
       if (result.ok) {
-        form.hidden = true;
+        panel.hidden = true;
         showNotice("reset", email);
       } else showError(friendly(result));
     }
