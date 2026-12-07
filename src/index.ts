@@ -7,11 +7,14 @@ import library from "./routes/library";
 import setups from "./routes/setups";
 import trash from "./routes/trash";
 import { purgeExpired } from "./lib/purge";
+import { securityHeaders } from "./lib/security-headers";
 import { hasSessionCookie, requireUser } from "./lib/session";
 
 type Env = { Bindings: { ASSETS: { fetch: typeof fetch } } };
 
 const app = new Hono<Env>();
+
+app.use(securityHeaders);
 
 const getSession = (headers: Headers) => auth.api.getSession({ headers });
 
