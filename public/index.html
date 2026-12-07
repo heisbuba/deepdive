@@ -24,8 +24,8 @@
     <header class="sitebar">
       <a class="logo" href="/">Deep<span>dive</span></a>
       <nav class="site-nav" aria-label="Main">
-        <a href="/#features">Features</a><a href="/#how">How it works</a
-        ><a href="/#faq">FAQ</a><a href="/privacy">Privacy</a>
+        <a href="/#how">How it works</a><a href="/#faq">FAQ</a
+        ><a href="/privacy">Privacy</a>
       </nav>
       <div class="site-actions">
         <a class="signin-link" href="/login">Sign in</a>
@@ -35,8 +35,8 @@
         </button>
       </div>
       <nav id="mobileMenu" class="mobile-menu" popover aria-label="Menu">
-        <a href="/#features">Features</a><a href="/#how">How it works</a
-        ><a href="/#faq">FAQ</a><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
+        <a href="/#how">How it works</a><a href="/#faq">FAQ</a
+        ><a href="/privacy">Privacy</a><a href="/terms">Terms</a>
         <div class="mobile-menu-actions">
           <a class="btn" href="/login?mode=signup">Get started</a
           ><a class="btn ghost" href="/login">Sign in</a>
@@ -47,13 +47,12 @@
       <section class="hero">
         <h1>Study your own setups.</h1>
         <p>Upload chart screenshots, group them by setup, add notes, and review them later.</p>
-        <div class="hero-actions">
-          <a class="btn" href="/login?mode=signup">Start free</a
+        <div class="action-row">
+          <a class="btn" href="/login?mode=signup">Start free <svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-right" /></svg></a
           ><a class="btn ghost" href="#how">How it works</a>
         </div>
       </section>
-      <section id="charts" class="chart-showcase" aria-labelledby="chartsHeading">
-        <h2 id="chartsHeading">Charts worth a deep dive</h2>
+      <section id="charts" class="chart-showcase" aria-label="Chart examples">
         <div class="chart-slider" data-chart-slider>
           <ul class="slider-track" tabindex="0" aria-label="Example charts">
             <li class="slider-slide">
@@ -105,23 +104,6 @@
           </div>
         </div>
       </section>
-      <section id="features" class="features">
-        <div class="card">
-          <h2>Upload in seconds</h2>
-          <p>Drag in charts or paste a screenshot straight from your clipboard.</p>
-        </div>
-        <div class="card">
-          <h2>Group by setup</h2>
-          <p>Group charts under setups, then filter in one tap.</p>
-        </div>
-        <div class="card">
-          <h2>Notes on every chart</h2>
-          <p>
-            Write what you saw, why you keep it, and deep dive into its kind later. Pattern
-            recognition isn't build in one day!
-          </p>
-        </div>
-      </section>
       <section id="how" class="how-it-works">
         <h2>How it works</h2>
         <ol class="steps">
@@ -129,18 +111,21 @@
             <span class="step-number">1</span>
             <h3>Capture a setup</h3>
             <p>
-              Take a screenshot of your chart (annonated or not), then upload it or paste it in.
+              Screenshot your chart, annotated or not, then upload it or paste it straight from your
+              clipboard.
             </p>
           </li>
           <li class="card">
             <span class="step-number">2</span>
             <h3>Assign a setup and note it</h3>
-            <p>Pick a setup, add the symbol and timeframe, and write why behind it.</p>
+            <p>Pick a setup, add the symbol and timeframe, and write why you kept it.</p>
           </li>
           <li class="card">
             <span class="step-number">3</span>
             <h3>Review later</h3>
-            <p>Filter by setup, search your notes, zoom in and run a slideshow.</p>
+            <p>
+              Filter by setup in one tap, search notes and tickers, use advanced filters, then zoom in and run a slideshow.
+            </p>
           </li>
         </ol>
       </section>
@@ -171,8 +156,13 @@
         </div>
       </section>
       <section class="cta-band">
-        <h2>Your charts stay private to your account.</h2>
-        <a class="btn" href="/login?mode=signup">Create your account</a>
+        <div class="cta-card">
+          <h2>One place for your chart study</h2>
+          <p>Because pattern recognition and the market feel aren't built in one day.</p>
+          <div class="action-row">
+            <a class="btn" href="/login?mode=signup">Start free <svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-right" /></svg></a>
+          </div>
+        </div>
       </section>
     </main>
     <footer>

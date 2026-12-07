@@ -11,6 +11,7 @@
   <symbol id="sign-out" viewBox="0 0 24 24"><path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4M16 17l5-5-5-5M21 12H9" /></symbol>
   <symbol id="plus" viewBox="0 0 24 24"><path d="M12 5v14M5 12h14" /></symbol>
   <symbol id="minus" viewBox="0 0 24 24"><path d="M5 12h14" /></symbol>
+  <symbol id="arrow-right" viewBox="0 0 24 24"><path d="M5 12h14m-6-6 6 6-6 6" /></symbol>
   <symbol id="chevron-left" viewBox="0 0 24 24"><path d="m15 5-7 7 7 7" /></symbol>
   <symbol id="chevron-down" viewBox="0 0 24 24"><path d="m5 9 7 7 7-7" /></symbol>
   <symbol id="chevron-right" viewBox="0 0 24 24"><path d="m9 5 7 7-7 7" /></symbol>
