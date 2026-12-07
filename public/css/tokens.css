@@ -34,11 +34,6 @@
     --on-accent: #000; 
     --danger: light-dark(#c0293f, #ff6b7d);
 
-    /* Landing-page sparkline colors */
-    --up: #0ecb81;
-    --down: #f6465d;
-    --info: #3b82f6;
-
     /* Overlays */
     --shadow: rgb(0 0 0 / 0.35);
     --shadow-strong: rgb(0 0 0 / 0.5);
