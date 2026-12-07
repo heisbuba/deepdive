@@ -16,90 +16,117 @@
     <link rel="stylesheet" href="/css/base.css" />
     <link rel="stylesheet" href="/css/auth.css" />
   </head>
-  <body>
-    <div class="split">
-      <section class="pitch">
-        <a class="logo" href="/">Deep<span>dive</span></a>
-        <div>
-          <h1>Study your own setups.</h1>
-          <ul>
-            <li>Upload your chart screenshots</li>
-            <li>Group them by setup</li>
-            <li>Review them later with your notes</li>
-          </ul>
-        </div>
-        <small>Your charts are private to your account.</small>
-      </section>
-      <main class="signin" data-mode="signin">
-        <a class="logo mobile-logo" href="/">Deep<span>dive</span></a>
-        <div class="mode-tabs" role="tablist" aria-label="Account" data-modes="signin signup">
-          <button class="mode-tab" role="tab" aria-selected="true" type="button" data-set-mode="signin">
-            Sign in
-          </button>
-          <button class="mode-tab" role="tab" aria-selected="false" type="button" data-set-mode="signup">
-            Create account
-          </button>
-        </div>
-        <h2 data-modes="forgot">Reset your password</h2>
-        <form id="authForm" class="form">
-          <fieldset class="field" data-modes="signup" disabled>
-            <label for="name">Name</label>
-            <input id="name" name="name" autocomplete="name" maxlength="80" required />
-            <small class="field-error">Enter your name.</small>
-          </fieldset>
-          <div class="field">
-            <label for="email">Email</label>
-            <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
-            <small class="field-error">Enter a valid email address.</small>
+  <body class="auth-page">
+    <main class="auth-shell" data-mode="signin">
+      <a class="logo" href="/">Deep<span>dive</span></a>
+      <section class="auth-card">
+        <div id="authPanel">
+          <header data-modes="signin">
+            <h1 class="auth-heading">Welcome back</h1>
+            <p class="auth-subtitle">Sign in to review your setups.</p>
+          </header>
+          <header data-modes="signup">
+            <h1 class="auth-heading">Create your account</h1>
+            <p class="auth-subtitle">Start organizing your chart screenshots.</p>
+          </header>
+          <header data-modes="forgot">
+            <h1 class="auth-heading">Reset your password</h1>
+            <p class="auth-subtitle">Enter your email and we’ll send you a reset link.</p>
+          </header>
+          <div data-modes="signin signup">
+            <button id="googleButton" class="btn ghost google-button" type="button">
+              <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true">
+                <path fill="#ea4335" d="M24 9.5c3.5 0 6.6 1.2 9.1 3.6l6.8-6.8C35.8 2.4 30.3 0 24 0 14.6 0 6.5 5.4 2.6 13.2l7.9 6.1C12.4 13.6 17.7 9.5 24 9.5z" />
+                <path fill="#4285f4" d="M46.1 24.5c0-1.6-.1-3.1-.4-4.5H24v9h12.4c-.5 2.9-2.2 5.3-4.6 6.9l7.1 5.5c4.3-4 6.7-9.9 6.7-16.9z" />
+                <path fill="#fbbc05" d="M10.5 28.7a14.5 14.5 0 0 1 0-9.4l-7.9-6.1a24 24 0 0 0 0 21.6l7.9-6.1z" />
+                <path fill="#34a853" d="M24 48c6.5 0 11.9-2.1 15.9-5.8l-7.1-5.5c-2 1.4-4.6 2.3-8.8 2.3-6.3 0-11.6-4.1-13.5-9.8l-7.9 6.1C6.5 42.6 14.6 48 24 48z" />
+              </svg>
+              <span>Continue with Google</span>
+            </button>
+            <div class="divider-or">or</div>
           </div>
-          <fieldset class="field" data-modes="signin">
-            <label for="signinPassword">Password</label>
-            <input id="signinPassword" name="password" type="password" autocomplete="current-password" maxlength="128" required />
-            <small class="field-error">Enter your password.</small>
-          </fieldset>
-          <fieldset class="field" data-modes="signup" disabled>
-            <label for="signupPassword">Password</label>
-            <input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" required />
-            <small class="hint">At least 10 characters.</small>
-          </fieldset>
-          <button class="link-button" type="button" data-set-mode="forgot" data-modes="signin">
-            Forgot password?
-          </button>
-          <div id="captcha"></div>
-          <button id="submitButton" class="btn" type="submit">
-            <span data-modes="signin">Sign in</span><span data-modes="signup">Create account</span
-            ><span data-modes="forgot">Send reset link</span>
-          </button>
-        </form>
-        <div id="notice" class="notice" role="status" hidden>
-          <p data-notice="verify">
+          <form id="authForm" class="auth-form">
+            <fieldset class="field" data-modes="signup" disabled>
+              <label for="name">Name</label>
+              <input id="name" name="name" autocomplete="name" maxlength="80" placeholder="Your name" required />
+              <small class="field-error">Enter your name.</small>
+            </fieldset>
+            <div class="field">
+              <label for="email">Email</label>
+              <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
+              <small class="field-error">Enter a valid email address.</small>
+            </div>
+            <fieldset class="field" data-modes="signin">
+              <div class="field-row">
+                <label for="signinPassword">Password</label>
+                <button class="link-button" type="button" data-set-mode="forgot">Forgot password?</button>
+              </div>
+              <div class="password-field">
+                <input id="signinPassword" name="password" type="password" autocomplete="current-password" maxlength="128" placeholder="Enter your password" required />
+                <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>
+                  <svg class="icon icon-show" aria-hidden="true"><use href="/icons.svg#eye" /></svg>
+                  <svg class="icon icon-hide" aria-hidden="true"><use href="/icons.svg#eye-off" /></svg>
+                </button>
+              </div>
+              <small class="field-error">Enter your password.</small>
+            </fieldset>
+            <fieldset class="field" data-modes="signup" disabled>
+              <label for="signupPassword">Password</label>
+              <div class="password-field">
+                <input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="10+ characters" required />
+                <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>
+                  <svg class="icon icon-show" aria-hidden="true"><use href="/icons.svg#eye" /></svg>
+                  <svg class="icon icon-hide" aria-hidden="true"><use href="/icons.svg#eye-off" /></svg>
+                </button>
+              </div>
+              <small class="field-error">Use at least 10 characters.</small>
+            </fieldset>
+            <div id="captcha"></div>
+            <button id="submitButton" class="btn" type="submit">
+              <span data-modes="signin">Sign in</span><span data-modes="signup">Create account</span
+              ><span data-modes="forgot">Send reset link</span>
+            </button>
+          </form>
+          <p class="auth-legal" data-modes="signin signup">
+            By continuing you agree to the <a href="/terms">Terms</a> and
+            <a href="/privacy">Privacy Policy</a>.
+          </p>
+        </div>
+        <div id="notice" role="status" hidden>
+          <p class="auth-notice" data-notice="verify">
             Please verify your email first. We just sent you a new link.
             <button class="link-button" type="button" data-resend>Resend the email</button>
           </p>
-          <p data-notice="signup">
-            Check your email. We sent a verification link to <strong data-email></strong>. Open it to
-            finish creating your account.
+          <div class="auth-sent" data-notice="signup">
+            <span class="auth-sent-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span>
+            <h1 class="auth-heading">Check your email</h1>
+            <p class="auth-subtitle">
+              We sent a verification link to <strong data-email></strong>. Open it to finish creating
+              your account.
+            </p>
             <button class="link-button" type="button" data-resend>Resend the email</button>
-          </p>
-          <p data-notice="reset">
-            If an account exists for <strong data-email></strong>, we sent a link to reset the
-            password.
-          </p>
+          </div>
+          <div class="auth-sent" data-notice="reset">
+            <span class="auth-sent-icon"><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg></span>
+            <h1 class="auth-heading">Check your email</h1>
+            <p class="auth-subtitle">
+              If an account exists for <strong data-email></strong>, we sent a link to reset the
+              password.
+            </p>
+          </div>
         </div>
         <div id="errorMessage" class="error-message" role="alert"></div>
-        <button class="link-button" type="button" data-set-mode="signin" data-modes="forgot">
-          Back to sign in
-        </button>
-        <div class="social-signin" data-modes="signin signup">
-          <div class="divider-or">or</div>
-          <button id="googleButton" class="btn ghost" type="button">Continue with Google</button>
-        </div>
-        <small
-          >By continuing you agree to the <a href="/terms">Terms</a> and
-          <a href="/privacy">Privacy Policy</a>.</small
+      </section>
+      <p class="auth-switch">
+        <span data-modes="signin"
+          >New here? <button class="link-button" type="button" data-set-mode="signup">Create an account</button></span
         >
-      </main>
-    </div>
+        <span data-modes="signup"
+          >Already have an account? <button class="link-button" type="button" data-set-mode="signin">Sign in</button></span
+        >
+        <button class="link-button" type="button" data-set-mode="signin" data-modes="forgot">Back to sign in</button>
+      </p>
+    </main>
     <script type="module" src="/js/login.js"></script>
   </body>
 </html>
