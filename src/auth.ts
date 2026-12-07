@@ -32,6 +32,7 @@ export const auth = betterAuth({
       waitUntil(verificationEmail(user.email, url));
     },
   },
+  user: { changeEmail: { enabled: true } },
   session: { cookieCache: { enabled: true, maxAge: 2 * 60 } },
   plugins: [captcha({ provider: "cloudflare-turnstile", secretKey: env.TURNSTILE_SECRET_KEY })],
   rateLimit: {
@@ -43,6 +44,7 @@ export const auth = betterAuth({
       "/sign-up/email": { window: 600, max: 5 },
       "/request-password-reset": { window: 600, max: 3 },
       "/send-verification-email": { window: 600, max: 3 },
+      "/change-email": { window: 600, max: 3 },
     },
   },
   advanced: { ipAddress: { ipAddressHeaders: ["cf-connecting-ip"] } },
