@@ -17,7 +17,6 @@
     /* Surfaces */
     --bg: light-dark(#f5f7fa, #151a1e);
     --surface: light-dark(#fff, #1e252a);
-    --deep: #0b0f12; 
     --thumb: light-dark(#e9edf2, #0b0f12); 
     --input: light-dark(#fff, #111827);
     --border: light-dark(#dfe4ea, #2b3139);
