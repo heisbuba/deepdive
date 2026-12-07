@@ -4,8 +4,12 @@ import type { MiddlewareHandler } from "hono";
 // Switch to "Content-Security-Policy" once the report-only phase is clean.
 const CSP_HEADER = "Content-Security-Policy-Report-Only";
 
+// Cloudflare Web Analytics injects its beacon script into every HTML page
+const analytics = "https://static.cloudflareinsights.com";
+
 const baseDirectives = {
   "default-src": "'self'",
+  "script-src": `'self' ${analytics}`,
   "frame-src": "'none'",
   "object-src": "'none'",
   "base-uri": "'self'",
@@ -15,7 +19,11 @@ const baseDirectives = {
 
 // Only the sign-in page embeds the Turnstile widget
 const turnstile = "https://challenges.cloudflare.com";
-const loginDirectives = { ...baseDirectives, "script-src": `'self' ${turnstile}`, "frame-src": turnstile };
+const loginDirectives = {
+  ...baseDirectives,
+  "script-src": `'self' ${analytics} ${turnstile}`,
+  "frame-src": turnstile,
+};
 
 const toPolicy = (directives: Record<string, string>) =>
   Object.entries(directives)
