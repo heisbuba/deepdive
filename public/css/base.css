@@ -176,6 +176,38 @@
   :user-invalid ~ .field-error {
     display: block;
   }
+  .field:has(input:user-invalid) > .field-error {
+    display: block;
+  }
+
+  .password-field {
+    position: relative;
+
+    input {
+      padding-right: var(--control-h);
+    }
+  }
+  .password-toggle {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-h);
+    border: 0;
+    background: none;
+    color: var(--dim);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+    &[aria-pressed="true"] .icon-show,
+    &:not([aria-pressed="true"]) .icon-hide {
+      display: none;
+    }
+  }
 
   .error-message {
     min-height: 1.2em;
