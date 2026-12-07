@@ -4,7 +4,7 @@
 # reset, css, js). Worker-served routes get theirs from src/lib/security-headers.ts: keep the CSP in sync.
 # Switch to Content-Security-Policy once the report-only phase is clean.
 /*
-  Content-Security-Policy-Report-Only: default-src 'self'; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
+  Content-Security-Policy-Report-Only: default-src 'self'; script-src 'self' https://static.cloudflareinsights.com; frame-src 'none'; object-src 'none'; base-uri 'self'; form-action 'self'; frame-ancestors 'none'
   X-Frame-Options: DENY
   Referrer-Policy: strict-origin-when-cross-origin
   X-Content-Type-Options: nosniff
