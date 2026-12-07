@@ -167,24 +167,14 @@
   input:user-invalid {
     border-color: var(--danger);
   }
-  .hint,
-  .field-error {
-    display: block;
-    margin-top: 0.375rem;
-    font-size: var(--fs-xs);
-  }
-  .hint {
-    color: var(--dim);
-  }
   .field-error {
     display: none;
+    margin-top: 0.375rem;
     color: var(--danger);
+    font-size: var(--fs-xs);
   }
   :user-invalid ~ .field-error {
     display: block;
-  }
-  :user-invalid ~ .hint {
-    color: var(--danger);
   }
 
   .error-message {

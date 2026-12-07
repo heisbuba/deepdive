@@ -1,79 +1,56 @@
 /* Sign-in and password-reset pages. */
 
 @layer components {
-  .split {
+  .auth-page {
     display: flex;
-    min-height: 100vh;
-  }
-
-  /* Dark panel in both themes: color-scheme re-resolves every token inside it */
-  .pitch {
-    display: flex;
-    flex: 1;
-    flex-direction: column;
-    justify-content: space-between;
-    padding: 3.5rem;
+    min-height: 100dvh;
     background:
-      radial-gradient(circle at top right, var(--accent-glow), transparent 55%), var(--deep);
-    color: var(--text);
-    color-scheme: dark;
+      radial-gradient(circle at 50% 0, var(--accent-glow), transparent 55%), var(--bg);
+  }
+  .auth-shell {
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    gap: 1.5rem;
+    width: 100%;
+    max-width: 27rem;
+    margin: auto;
+    padding: 2rem 1.25rem;
+  }
 
-    @media (width <= 820px) {
-      display: none;
-    }
-    h1 {
-      max-width: 28.75rem;
-      margin: 0;
-      font-size: 2.75rem;
-      font-weight: 800;
-      letter-spacing: -1px;
-      line-height: 1.1;
-    }
-    ul {
-      display: flex;
-      flex-direction: column;
-      gap: 0.75rem;
-      margin: 1.5rem 0 0;
+  .auth-card {
+    width: 100%;
+    padding: 2rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-xl);
+    background: var(--surface);
+
+    @media (width <= 480px) {
       padding: 0;
-      color: var(--soft);
-      font-size: var(--fs-lg);
-      list-style: none;
+      border: 0;
+      background: none;
     }
-    small {
-      color: var(--dim);
-      font-size: var(--fs-sm);
+    .btn {
+      width: 100%;
+      min-height: var(--control-h);
+      font-size: var(--fs-md);
+    }
+    .field input {
+      min-height: var(--control-h);
     }
   }
 
-  .signin {
-    display: flex;
-    flex-direction: column;
-    justify-content: center;
-    gap: 1.25rem;
-    width: 32.5rem;
-    max-width: 100%;
-    padding: 3.5rem;
-
-    @media (width <= 820px) {
-      width: 100%;
-      padding: 2rem 1.5rem;
-    }
-    h2 {
-      margin: 0;
-      font-size: var(--fs-4xl);
-      font-weight: 800;
-    }
-    small {
-      color: var(--dim);
-      font-size: var(--fs-sm);
-    }
-    .mobile-logo {
-      display: none;
-
-      @media (width <= 820px) {
-        display: inline-block;
-      }
-    }
+  .auth-heading {
+    margin: 0 0 0.375rem;
+    font-size: var(--fs-4xl);
+    font-weight: 800;
+    text-align: center;
+  }
+  .auth-subtitle {
+    margin: 0 0 1.5rem;
+    color: var(--dim);
+    font-size: var(--fs-base);
+    text-align: center;
   }
 
   /* The form shows only what its mode needs: data-mode on the container, data-modes on the parts */
@@ -83,80 +60,144 @@
     display: none;
   }
 
-  .mode-tabs {
-    display: flex;
-    flex-wrap: wrap;
-    gap: 0.5rem;
+  .google-button {
+    gap: 0.625rem;
   }
-  .mode-tab {
-    min-height: 2.375rem;
-    padding: 0.25rem 1.125rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-pill);
-    background: none;
-    color: var(--soft);
-    font-size: var(--fs-md);
-    font-weight: 500;
-    line-height: 1.25;
-    cursor: pointer;
+  .google-icon {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+  }
+  .divider-or {
+    display: flex;
+    align-items: center;
+    gap: 0.75rem;
+    margin: 1.25rem 0;
+    color: var(--dim);
+    font-size: var(--fs-sm);
 
-    &[aria-selected="true"] {
-      border-color: var(--accent);
-      background: var(--accent-soft);
-      color: var(--accent-text);
+    &::before,
+    &::after {
+      flex: 1;
+      height: 1px;
+      background: var(--border);
+      content: "";
     }
   }
 
-  .form {
+  .auth-form {
     display: flex;
     flex-direction: column;
     gap: 1rem;
   }
+  .field-row {
+    display: flex;
+    align-items: baseline;
+    justify-content: space-between;
+
+    .link-button {
+      font-size: var(--fs-sm);
+    }
+  }
+  .field:has(input:user-invalid) > .field-error {
+    display: block;
+  }
+
+  .password-field {
+    position: relative;
+
+    input {
+      padding-right: var(--control-h);
+    }
+  }
+  .password-toggle {
+    position: absolute;
+    inset-block: 0;
+    right: 0;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: var(--control-h);
+    border: 0;
+    background: none;
+    color: var(--dim);
+    cursor: pointer;
+
+    &:hover {
+      color: var(--text);
+    }
+    &[aria-pressed="true"] .icon-show,
+    &:not([aria-pressed="true"]) .icon-hide {
+      display: none;
+    }
+  }
+
   .link-button {
     padding: 0;
     border: 0;
     background: none;
     color: var(--accent-text);
     text-align: left;
-    text-decoration: underline;
+    text-decoration: none;
     cursor: pointer;
+
+    &:hover {
+      text-decoration: underline;
+    }
   }
-  .notice {
+
+  .auth-notice {
+    margin: 0 0 1rem;
     padding: 0.875rem 1rem;
     border: 1px solid var(--accent);
     border-radius: var(--radius-md);
     background: var(--accent-faint);
     color: var(--soft);
     font-size: var(--fs-base);
-
-    p {
-      margin: 0;
-    }
   }
-  .social-signin {
+  .auth-sent {
     display: flex;
     flex-direction: column;
-    gap: 1.25rem;
+    align-items: center;
+    text-align: center;
 
-    .divider-or {
-      color: var(--dim);
-      font-size: var(--fs-sm);
-      text-align: center;
+    .auth-subtitle {
+      margin-bottom: 1rem;
+    }
+    strong {
+      color: var(--text);
+    }
+  }
+  .auth-sent-icon {
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    width: 3.25rem;
+    height: 3.25rem;
+    margin-bottom: 1rem;
+    border-radius: 50%;
+    background: var(--accent-soft);
+    color: var(--accent-text);
+
+    .icon {
+      --icon-size: 1.5rem;
     }
   }
 
-  .center-card {
-    display: flex;
-    flex-direction: column;
-    gap: 1.25rem;
-    max-width: 26.25rem;
-    margin: 0 auto;
-    padding: 4rem 1.5rem;
+  .auth-legal {
+    margin: 1rem 0 0;
+    color: var(--dim);
+    font-size: var(--fs-xs);
+    text-align: center;
 
-    h2 {
-      margin: 0;
-      font-size: var(--fs-4xl);
-      font-weight: 800;
+    a {
+      color: var(--soft);
     }
+  }
+  .auth-switch {
+    margin: 0;
+    color: var(--dim);
+    font-size: var(--fs-base);
+    text-align: center;
   }
 }
