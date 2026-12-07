@@ -41,7 +41,7 @@ export const verificationEmail = (to: string, url: string) =>
     to,
     "Verify your email for Deepdive",
     "Verify your email",
-    "Confirm your email address to finish creating your account.",
+    "Confirm this email address to use it with your Deepdive account.",
     "Verify email",
     url,
   );
