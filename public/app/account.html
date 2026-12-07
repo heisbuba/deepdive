@@ -70,30 +70,46 @@
           <div id="nameRow" class="detail-row">
             <span>Display name</span>
             <span class="detail-value">
-              <span id="nameValue"></span>
-              <button id="editNameButton" class="btn ghost small" type="button">Edit name</button>
+              <span id="nameValue" class="value-box"></span>
+              <button id="editNameButton" class="edit-button" type="button" aria-label="Edit name"><svg class="icon" aria-hidden="true"><use href="/icons.svg#edit" /></svg></button>
             </span>
           </div>
-          <form id="nameForm" class="settings-stack" hidden>
-            <div>
-              <label for="displayName">Display name</label>
+          <form id="nameForm" class="detail-row flush" hidden>
+            <label for="displayName">Display name</label>
+            <span class="detail-value">
               <input id="displayName" class="field-input" maxlength="80" autocomplete="name" />
-            </div>
-            <div class="actions start">
               <button id="saveNameButton" class="btn">Save</button>
               <button id="cancelNameButton" class="btn ghost" type="button">Cancel</button>
               <span id="nameStatus" class="dim" role="status"></span>
-            </div>
+            </span>
           </form>
           <div class="detail-row">
-            <span class="detail-label">Email <span id="verified" class="pill on" hidden>Verified</span></span>
-            <span id="email" class="dim"></span>
+            <span class="detail-label">Email <span id="verified" class="verified-badge" role="img" aria-label="Verified" title="Verified" hidden><svg class="icon" aria-hidden="true"><use href="/icons.svg#check" /></svg></span></span>
+            <span class="detail-value">
+              <span id="email" class="value-box"></span>
+              <button id="editEmailButton" class="edit-button" type="button" aria-label="Change email"><svg class="icon" aria-hidden="true"><use href="/icons.svg#edit" /></svg></button>
+            </span>
           </div>
+          <p id="emailNotice" class="settings-notice" role="status" hidden></p>
         </section>
         <section id="security" class="settings-section">
           <h2>Security</h2>
-          <div class="detail-row"><span>Sign-in methods</span><span class="dim">Google</span></div>
-          <div class="actions start">
+          <div class="detail-row">
+            <span>Sign-in methods</span>
+            <span class="detail-value">
+              <span id="googleMethod" class="value-box soft" hidden><svg class="icon" aria-hidden="true"><use href="/icons.svg#google" /></svg>Google</span>
+              <span id="passwordMethod" class="value-box soft" hidden><svg class="icon" aria-hidden="true"><use href="/icons.svg#mail" /></svg>Email and password</span>
+            </span>
+          </div>
+          <div id="passwordRow" class="detail-row" hidden>
+            <span>Password</span>
+            <span class="detail-value">
+              <span class="value-box soft" aria-hidden="true">••••••••••</span>
+              <button id="editPasswordButton" class="edit-button" type="button" aria-label="Change password"><svg class="icon" aria-hidden="true"><use href="/icons.svg#edit" /></svg></button>
+            </span>
+          </div>
+          <div class="detail-row">
+            <span>Sessions</span>
             <button id="signOutAllButton" class="btn ghost" type="button">Sign out of all devices</button>
           </div>
         </section>
@@ -106,14 +122,12 @@
         </section>
         <section id="data" class="settings-section">
           <h2>Data and privacy</h2>
-          <div class="soft-text">Download all your charts, setups and notes as a ZIP file.</div>
-          <div class="actions start">
-            <a class="btn ghost" href="/api/account/export" download>Export my data</a>
+          <div class="detail-row">
+            <span class="soft-text">Download all your charts, setups and notes as a ZIP file.</span>
+            <button id="exportButton" class="btn ghost" type="button">Export my data</button>
           </div>
-          <div class="soft-text divided">
-            Deleting your account permanently removes your charts, notes and setups.
-          </div>
-          <div class="actions start">
+          <div class="detail-row">
+            <span class="soft-text">Deleting your account permanently removes your charts, notes and setups.</span>
             <button id="deleteButton" class="btn danger" type="button">Delete account</button>
           </div>
         </section>
@@ -138,6 +152,67 @@
         </div>
       </form>
     </dialog>
+    <dialog id="emailDialog" aria-labelledby="emailTitle">
+      <form class="dialog-content small">
+        <h2 id="emailTitle" class="dialog-title">Change email</h2>
+        <div class="soft-text">We’ll send a verification link to the new address. Your email changes after you confirm it.</div>
+        <div class="field">
+          <label for="newEmail">New email</label>
+          <input id="newEmail" type="email" autocomplete="email" maxlength="254" placeholder="name@company.com" required />
+          <small class="field-error">Enter a valid email address.</small>
+        </div>
+        <div class="error-message" role="alert"></div>
+        <div class="actions">
+          <button class="btn ghost" type="button" data-close>Cancel</button>
+          <button class="btn" type="submit">Send verification link</button>
+        </div>
+      </form>
+    </dialog>
+
+    <dialog id="passwordDialog" aria-labelledby="passwordTitle">
+      <form class="dialog-content small">
+        <h2 id="passwordTitle" class="dialog-title">Change password</h2>
+        <div class="field">
+          <label for="currentPassword">Current password</label>
+          <div class="password-field">
+            <input id="currentPassword" type="password" autocomplete="current-password" maxlength="128" required />
+            <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>
+                <svg class="icon icon-show" aria-hidden="true"><use href="/icons.svg#eye" /></svg>
+                <svg class="icon icon-hide" aria-hidden="true"><use href="/icons.svg#eye-off" /></svg>
+              </button>
+          </div>
+        </div>
+        <div class="field">
+          <label for="newPassword">New password</label>
+          <div class="password-field">
+            <input id="newPassword" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="10+ characters" required />
+            <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>
+                <svg class="icon icon-show" aria-hidden="true"><use href="/icons.svg#eye" /></svg>
+                <svg class="icon icon-hide" aria-hidden="true"><use href="/icons.svg#eye-off" /></svg>
+              </button>
+          </div>
+          <small class="field-error">Use at least 10 characters.</small>
+        </div>
+        <div class="field">
+          <label for="repeatPassword">Confirm new password</label>
+          <div class="password-field">
+            <input id="repeatPassword" type="password" autocomplete="new-password" maxlength="128" required />
+            <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>
+                <svg class="icon icon-show" aria-hidden="true"><use href="/icons.svg#eye" /></svg>
+                <svg class="icon icon-hide" aria-hidden="true"><use href="/icons.svg#eye-off" /></svg>
+              </button>
+          </div>
+          <small class="field-error">Passwords must match.</small>
+        </div>
+        <label class="checkbox-row"><input id="signOutOthers" type="checkbox" checked /> Sign out of other devices</label>
+        <div class="error-message" role="alert"></div>
+        <div class="actions">
+          <button class="btn ghost" type="button" data-close>Cancel</button>
+          <button class="btn" type="submit">Update password</button>
+        </div>
+      </form>
+    </dialog>
+
     <button class="sidebar-reveal desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Show side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right" /></svg></button>
     <nav class="tabbar" aria-label="Main">
       <a class="tabbar-link" href="/app"><svg class="icon" aria-hidden="true"><use href="/icons.svg#library" /></svg><span>Library</span></a>
