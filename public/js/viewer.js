@@ -118,46 +118,32 @@ export function initViewer({ getItems, getTotal, loadMore, getSetups, createSetu
   slideshowButton.onclick = togglePlay;
   fullscreenButton.onclick = toggleFullscreen;
   fullscreenButton.hidden = !frame.requestFullscreen;
-  $("#zoomInButton").onclick = () => zoom.zoomBy(ZOOM_STEP);
-  $("#zoomOutButton").onclick = () => zoom.zoomBy(1 / ZOOM_STEP);
+  const zoomIn = () => zoom.zoomBy(ZOOM_STEP);
+  const zoomOut = () => zoom.zoomBy(1 / ZOOM_STEP);
+  $("#zoomInButton").onclick = zoomIn;
+  $("#zoomOutButton").onclick = zoomOut;
   $("#zoomLabel").onclick = () => zoom.reset();
 
+  const keyActions = {
+    ArrowLeft: () => show(index - 1),
+    ArrowRight: () => show(index + 1),
+    Home: () => show(0),
+    End: () => show(getItems().length - 1),
+    " ": togglePlay,
+    f: toggleFullscreen,
+    F: toggleFullscreen,
+    "+": zoomIn,
+    "=": zoomIn,
+    "-": zoomOut,
+  };
+
   dialog.onkeydown = (event) => {
-    if (event.ctrlKey || event.metaKey || event.altKey) return;
-    const tagName = event.target.tagName;
-    if (/^(INPUT|TEXTAREA|SELECT)$/.test(tagName)) return;
-    const items = getItems();
-    switch (event.key) {
-      case "ArrowLeft":
-        show(index - 1);
-        break;
-      case "ArrowRight":
-        show(index + 1);
-        break;
-      case "Home":
-        show(0);
-        break;
-      case "End":
-        show(items.length - 1);
-        break;
-      case " ":
-        if (tagName === "BUTTON") return;
-        togglePlay();
-        break;
-      case "f":
-      case "F":
-        toggleFullscreen();
-        break;
-      case "+":
-      case "=":
-        zoom.zoomBy(ZOOM_STEP);
-        break;
-      case "-":
-        zoom.zoomBy(1 / ZOOM_STEP);
-        break;
-      default:
-        return;
-    }
+    const { tagName } = event.target;
+    // Text fields use their keys for typing, and Space presses a focused button
+    const ownsKey = /^(INPUT|TEXTAREA|SELECT)$/.test(tagName) || (event.key === " " && tagName === "BUTTON");
+    const action = keyActions[event.key];
+    if (!action || ownsKey || event.ctrlKey || event.metaKey || event.altKey) return;
+    action();
     event.preventDefault();
   };
 
@@ -167,16 +153,11 @@ export function initViewer({ getItems, getTotal, loadMore, getSetups, createSetu
 
   // Escape first leaves zoom, then stops the slideshow, then asks before dropping unsaved edits, then closes
   dialog.oncancel = (event) => {
-    if (zoom.scale > 1) {
-      event.preventDefault();
-      zoom.reset();
-    } else if (playing) {
-      event.preventDefault();
-      stopPlay();
-    } else if (details.isDirty()) {
-      event.preventDefault();
-      requestClose();
-    }
+    if (zoom.scale > 1) zoom.reset();
+    else if (playing) stopPlay();
+    else if (details.isDirty()) requestClose();
+    else return; // nothing to step out of: Escape closes the viewer
+    event.preventDefault();
   };
 
   $(".viewer-topbar form").onsubmit = (event) => {

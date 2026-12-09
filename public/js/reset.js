@@ -8,12 +8,12 @@ const form = $("#resetForm");
 const errorMessage = $("#errorMessage");
 const password = $("#password");
 const confirmation = $("#confirm");
+const reveal = (element, text) => Object.assign(element, { textContent: text, hidden: false });
 
 if (!token || params.get("error")) {
   form.hidden = true;
   errorMessage.textContent = "This reset link is invalid or has expired.";
-  $("#toLogin").textContent = "Request a new link";
-  $("#toLogin").hidden = false;
+  reveal($("#toLogin"), "Request a new link");
 }
 
 // Native checks cover required and length; the match needs a custom validity message
@@ -33,10 +33,8 @@ form.onsubmit = async (event) => {
   const data = await response.json().catch(() => ({}));
   if (response.ok) {
     form.hidden = true;
-    $("#notice").textContent = "Your password has been updated. You can sign in now.";
-    $("#notice").hidden = false;
-    $("#toLogin").textContent = "Go to sign in";
-    $("#toLogin").hidden = false;
+    reveal($("#notice"), "Your password has been updated. You can sign in now.");
+    reveal($("#toLogin"), "Go to sign in");
     history.replaceState(null, "", "/reset");
   } else {
     $("#submitButton").disabled = false;

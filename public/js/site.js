@@ -8,11 +8,11 @@ $(".mobile-menu").onclick = (event) => {
   if (event.target.closest("a")) event.currentTarget.hidePopover();
 };
 
-// SLIDER 
+// SLIDER
 
 const AUTO_SLIDE_MILLISECONDS = 5000;
 
-const slider = document.querySelector("[data-chart-slider]");
+const slider = $("[data-chart-slider]");
 const track = slider.querySelector(".slider-track");
 const slideCount = track.children.length;
 const dots = [...slider.querySelectorAll(".slider-dots button")];

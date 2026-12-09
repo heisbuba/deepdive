@@ -8,6 +8,7 @@ const SITE_KEY = "0x4AAAAAAGar7d-vezU0MzDf";
 const container = $(".auth-shell");
 const panel = $("#authPanel");
 const form = $("#authForm");
+const submit = $("#submitButton");
 const errorMessage = $("#errorMessage");
 const notice = $("#notice");
 const state = { token: "", widget: null, busy: false, email: "" };
@@ -15,11 +16,8 @@ const state = { token: "", widget: null, busy: false, email: "" };
 const loadTurnstile = () =>
   new Promise((resolve) => {
     window.onTurnstileLoad = resolve;
-    const script = document.createElement("script");
-    script.src =
-      "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit";
-    script.async = true;
-    document.head.append(script);
+    const src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit";
+    document.head.append(Object.assign(document.createElement("script"), { src, async: true }));
   });
 
 const post = async (path, body, withCaptcha = true) => {
@@ -39,10 +37,7 @@ const resetCaptcha = () => {
   if (state.widget !== null) window.turnstile.reset(state.widget);
 };
 
-const showError = (message) => {
-  errorMessage.textContent = message;
-  notice.hidden = true;
-};
+const showError = (message) => ((errorMessage.textContent = message), (notice.hidden = true));
 
 // Notices are written in the HTML; show the one named `kind` and fill in the email
 const showNotice = (kind, email) => {
@@ -82,8 +77,7 @@ form.onsubmit = async (event) => {
   errorMessage.textContent = "";
   if (!state.token) return showError("Please wait for the security check to finish.");
 
-  state.busy = true;
-  $("#submitButton").disabled = true;
+  state.busy = submit.disabled = true;
   try {
     if (mode === "signin") {
       const result = await post("/sign-in/email", { email, password, callbackURL: "/app" });
@@ -104,8 +98,7 @@ form.onsubmit = async (event) => {
       } else showError(friendly(result));
     }
   } finally {
-    state.busy = false;
-    $("#submitButton").disabled = false;
+    state.busy = submit.disabled = false;
     resetCaptcha();
   }
 };
@@ -145,10 +138,8 @@ loadTurnstile().then(() => {
   });
 });
 
-setMode("signin");
-
 const params = new URLSearchParams(location.search);
-if (params.get("mode") === "signup") setMode("signup");
+setMode(params.get("mode") === "signup" ? "signup" : "signin");
 if (params.get("error")) {
   showError("That link is invalid or has expired. Sign in to get a new verification email.");
   history.replaceState(null, "", "/login");

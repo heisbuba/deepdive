@@ -44,3 +44,6 @@ export function confirmDialog({
   dialog.showModal();
   return pending;
 }
+
+// The same dialog for destructive actions: the confirm button is styled as dangerous
+export const confirmDanger = (options) => confirmDialog({ ...options, danger: true });

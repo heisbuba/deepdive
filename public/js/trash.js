@@ -1,7 +1,7 @@
 import { api, thumbUrl } from "./api.js";
 import { $, fromTemplate, showErrors } from "./ui.js";
 import { initShell } from "./shell.js";
-import { confirmDialog } from "./confirm-dialog.js";
+import { confirmDanger } from "./confirm-dialog.js";
 
 initShell();
 
@@ -50,11 +50,10 @@ $("#chartGrid").onclick = async (event) => {
   if (button.dataset.action === "restore") run(() => api.restore(id));
   if (
     button.dataset.action === "purge" &&
-    (await confirmDialog({
+    (await confirmDanger({
       title: "Delete this chart permanently?",
       message: "This cannot be undone.",
       confirmLabel: "Delete",
-      danger: true,
     }))
   ) {
     run(() => api.purge(id));
@@ -62,11 +61,10 @@ $("#chartGrid").onclick = async (event) => {
 };
 
 $("#emptyTrashButton").onclick = async () => {
-  const confirmed = await confirmDialog({
+  const confirmed = await confirmDanger({
     title: "Empty the trash?",
     message: "Everything in the trash is deleted permanently. This cannot be undone.",
     confirmLabel: "Empty trash",
-    danger: true,
   });
   if (confirmed) run(() => api.emptyTrash());
 };

@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { $, formatBytes } from "./ui.js";
 import { setupPicker } from "./setup-picker.js";
-import { confirmDialog } from "./confirm-dialog.js";
+import { confirmDanger } from "./confirm-dialog.js";
 import { normalizeTimeframe } from "./timeframe.js";
 
 export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSaved }) {
@@ -36,17 +36,11 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     try {
       const { symbols } = await api.facets();
       knownTickers = [...new Set(symbols.map(({ value }) => value.toUpperCase()))];
-    } catch {
-      return;
-    }
-    renderTickerSuggestions();
+      renderTickerSuggestions();
+    } catch {}
   };
 
-  const picker = setupPicker($("#viewerSetups"), {
-    getSetups,
-    onChange: () => {},
-    onCreate: createSetup,
-  });
+  const picker = setupPicker($("#viewerSetups"), { getSetups, onCreate: createSetup });
 
   const setEditing = (value) => {
     editing = value;
@@ -73,12 +67,11 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
   // Resolves true when it is safe to leave this chart: nothing unsaved, or the user chose to discard
   const confirmLeave = async () =>
     !isDirty() ||
-    (await confirmDialog({
+    (await confirmDanger({
       title: "Discard changes?",
       message: "You have unsaved edits to this chart.",
       confirmLabel: "Discard",
       cancelLabel: "Keep editing",
-      danger: true,
     }));
 
   const cancel = () => {

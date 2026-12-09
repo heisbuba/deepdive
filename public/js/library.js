@@ -98,12 +98,12 @@ const renderGrid = (appended) => {
   $("#loadMore").hidden = state.items.length >= state.total;
   const empty = $("#emptyState");
   empty.hidden = state.items.length > 0;
-  empty.textContent =
-    hasFilters()
-      ? "No charts match."
-      : "No charts yet. Upload your first chart to get started.";
+  empty.textContent = hasFilters()
+    ? "No charts match."
+    : "No charts yet. Upload your first chart to get started.";
 };
 
+// Light refresh after createSetup or a viewer close; loadLibrary is the heavy path
 const loadSetups = async () => {
   const data = await api.setups();
   state.setups = data.setups;
@@ -168,7 +168,8 @@ const renderUsage = ({ bytes, maxBytes }) => {
   setMeter($("#usageBar"), bytes, maxBytes);
 };
 
-// Sidebar, usage and the first page of charts in a single request
+// Sidebar, usage and the first page of charts in a single request.
+// Sidebar and usage are applied regardless of the race; only setItems is guarded.
 const loadLibrary = async () => {
   const request = ++requestCounter;
   const data = await api.library(listParams());

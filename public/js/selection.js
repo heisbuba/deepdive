@@ -1,6 +1,6 @@
 import { api } from "./api.js";
 import { $, fromTemplate, initDismiss, showErrors } from "./ui.js";
-import { confirmDialog } from "./confirm-dialog.js";
+import { confirmDanger } from "./confirm-dialog.js";
 
 const LONG_PRESS_MS = 450;
 const plural = (count) => `${count} chart${count === 1 ? "" : "s"}`;
@@ -108,11 +108,10 @@ export function initSelection({ getItems, getTotal, getSetups, getFilterParams, 
   };
 
   $("#trashSelectedButton").onclick = async () => {
-    const confirmed = await confirmDialog({
+    const confirmed = await confirmDanger({
       title: `Move ${plural(count())} to trash?`,
       message: "You can restore them from the trash.",
       confirmLabel: "Move to trash",
-      danger: true,
     });
     if (confirmed) await showErrors($("#selectionStatus"), async () => (await api.bulkTrash(target()), finish()));
   };

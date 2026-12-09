@@ -1,16 +1,18 @@
 import { fromTemplate } from "./ui.js";
 
 // Setup chooser: a checkbox pill per setup plus an inline "Add" field. The checkboxes hold the selection.
-export function setupPicker(container, { getSetups, onChange, onCreate }) {
+export function setupPicker(container, { getSetups, onChange = () => {}, onCreate }) {
   const addButton = container.querySelector(".pill.add");
   const nameInput = container.querySelector(".pill-input");
 
   const selected = () => [...container.querySelectorAll("input:checked")].map((box) => box.value);
 
-  const cancelAdd = () => {
-    nameInput.hidden = true;
+  // Swap between the "Add" pill and its name field
+  const setAdding = (adding) => {
+    addButton.hidden = adding;
+    nameInput.hidden = !adding;
     nameInput.value = "";
-    addButton.hidden = false;
+    if (adding) nameInput.focus();
   };
 
   const render = (checkedIds = []) => {
@@ -24,12 +26,12 @@ export function setupPicker(container, { getSetups, onChange, onCreate }) {
         return pill;
       }),
     );
-    cancelAdd();
+    setAdding(false);
   };
 
   const create = async () => {
     const name = nameInput.value.trim();
-    cancelAdd();
+    setAdding(false);
     if (!name) return;
     try {
       const setup = await onCreate(name);
@@ -41,18 +43,14 @@ export function setupPicker(container, { getSetups, onChange, onCreate }) {
   };
 
   container.addEventListener("change", (event) => event.target.type === "checkbox" && onChange());
-  addButton.onclick = () => {
-    addButton.hidden = true;
-    nameInput.hidden = false;
-    nameInput.focus();
-  };
+  addButton.onclick = () => setAdding(true);
   nameInput.onkeydown = (event) => {
     if (event.key === "Enter") {
       event.preventDefault();
       create();
-    } else if (event.key === "Escape") cancelAdd();
+    } else if (event.key === "Escape") setAdding(false);
   };
-  nameInput.onblur = cancelAdd;
+  nameInput.onblur = () => setAdding(false);
 
   return { render, selected };
 }

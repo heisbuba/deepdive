@@ -49,19 +49,16 @@ nameForm.onsubmit = async (event) => {
   event.preventDefault();
   const name = nameInput.value.trim();
   if (!name) return (nameStatus.textContent = "Enter a name.");
-  nameStatus.textContent = "Saving...";
   saveButton.disabled = true;
-  try {
+  await showErrors(nameStatus, async () => {
+    nameStatus.textContent = "Saving...";
     await api.updateProfile(name);
     me.name = name;
     $("#nameValue").textContent = name;
     showUser(me);
     editName(false);
-  } catch (error) {
-    nameStatus.textContent = error.message;
-  } finally {
-    saveButton.disabled = false;
-  }
+  });
+  saveButton.disabled = false;
 };
 
 // Dialog form: closes on success, shows the error otherwise, and resets when closed

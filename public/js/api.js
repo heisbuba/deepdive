@@ -1,14 +1,14 @@
 const call = async (url, opts) => {
-  const r = await fetch(url, opts);
-  if (r.status === 401) {
+  const response = await fetch(url, opts);
+  if (response.status === 401) {
     location.href = "/login";
     throw new Error("unauthorized");
   }
-  if (!r.ok) {
-    const body = await r.json().catch(() => ({}));
+  if (!response.ok) {
+    const body = await response.json().catch(() => ({}));
     throw new Error(body.error || body.message || "request failed");
   }
-  return r.status === 204 ? null : r.json();
+  return response.status === 204 ? null : response.json();
 };
 
 const json = (method, body) => ({

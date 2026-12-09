@@ -38,12 +38,12 @@ export function initZoom({ stage, img, label, onSwipe, onChange }) {
     return { x: rect.left + rect.width / 2, y: rect.top + rect.height / 2 };
   };
 
-  // Zoom so the point (x, y) stays under the cursor or fingers
+  // Zoom so the point (x, y) stays under the cursor or fingers; without a point, around the center
   const zoomAt = (requestedScale, x, y) => {
     const nextScale = Math.min(Math.max(requestedScale, 1), MAX_SCALE);
     const center = stageCenter();
-    const offsetX = x - center.x;
-    const offsetY = y - center.y;
+    const offsetX = (x ?? center.x) - center.x;
+    const offsetY = (y ?? center.y) - center.y;
     const ratio = nextScale / scale;
     panX = offsetX - (offsetX - panX) * ratio;
     panY = offsetY - (offsetY - panY) * ratio;
@@ -52,20 +52,12 @@ export function initZoom({ stage, img, label, onSwipe, onChange }) {
   };
 
   const zoomBy = (factor) => {
-    if (!ready) return;
-    const center = stageCenter();
-    zoomAt(scale * factor, center.x, center.y);
+    if (ready) zoomAt(scale * factor);
   };
 
+  // Double tap or click: back to fit when zoomed in, otherwise in on the tapped point
   const toggle = (x, y) => {
-    if (!ready) return;
-    if (scale > 1) {
-      scale = 1;
-      apply();
-    } else {
-      const center = stageCenter();
-      zoomAt(TAP_SCALE, x ?? center.x, y ?? center.y);
-    }
+    if (ready) zoomAt(scale > 1 ? 1 : TAP_SCALE, x, y);
   };
 
   const pinchDistance = () => {

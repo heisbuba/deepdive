@@ -42,11 +42,7 @@ export function initUpload({ getSetups, createSetup, onDone }) {
   let busy = false;
   let checking = false; // hashing and duplicate check in progress
 
-  const picker = setupPicker($("#uploadSetups"), {
-    getSetups,
-    onChange() {},
-    onCreate: createSetup,
-  });
+  const picker = setupPicker($("#uploadSetups"), { getSetups, onCreate: createSetup });
 
   const fileRow = (entry) => {
     const row = fromTemplate("#fileRowTemplate", {
