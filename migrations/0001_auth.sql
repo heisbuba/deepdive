@@ -1,4 +1,4 @@
--- Better Auth core tables (user, session, account, verification).
+-- Better Auth tables: user, session, account, verification, rateLimit.
 
 CREATE TABLE "user" (
   id             TEXT PRIMARY KEY,
@@ -44,6 +44,13 @@ CREATE TABLE verification (
   expiresAt   DATE NOT NULL,
   createdAt   DATE NOT NULL DEFAULT CURRENT_TIMESTAMP,
   updatedAt   DATE NOT NULL DEFAULT CURRENT_TIMESTAMP
+);
+
+CREATE TABLE rateLimit (
+  id           TEXT PRIMARY KEY,
+  key          TEXT NOT NULL UNIQUE,
+  count        INTEGER NOT NULL,
+  lastRequest  INTEGER NOT NULL
 );
 
 CREATE INDEX idx_session_user ON session (userId);
