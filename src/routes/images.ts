@@ -20,6 +20,8 @@ const int = (v: unknown) => {
 const text = (v: unknown, max: number) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
 
+const ticker = (v: unknown) => text(v, 30)?.toUpperCase() ?? null;
+
 // Which of these file hashes are already in the library (trash excluded)
 images.post("/check", async (c) => {
   const body = await c.req.json().catch(() => ({}));
@@ -93,7 +95,7 @@ images.post("/", async (c) => {
         int(form.get("width")),
         int(form.get("height")),
         text(form.get("title"), 200),
-        text(form.get("symbol"), 30),
+        ticker(form.get("symbol")),
         text(form.get("timeframe"), 10),
         isSha256(hash) ? hash : null,
       ),
@@ -151,14 +153,14 @@ images.patch("/:id", async (c) => {
 
   const sets = ["updated_at = unixepoch()"];
   const args: unknown[] = [];
-  for (const [field, max] of [
-    ["title", 200],
-    ["symbol", 30],
-    ["timeframe", 10],
+  for (const [field, parse] of [
+    ["title", (v: unknown) => text(v, 200)],
+    ["symbol", ticker],
+    ["timeframe", (v: unknown) => text(v, 10)],
   ] as const) {
     if (field in body) {
       sets.push(`${field} = ?`);
-      args.push(text(body[field], max));
+      args.push(parse(body[field]));
     }
   }
   if ("notes" in body) {
