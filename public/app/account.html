@@ -134,13 +134,24 @@
       </main>
     </div>
 
+    <dialog id="exportDialog" aria-labelledby="exportTitle">
+      <div class="dialog-content small">
+        <h2 id="exportTitle" class="dialog-title">Download your export</h2>
+        <div class="soft-text">Your library is split into several ZIP files so each one downloads reliably. Download every part and unzip them into the same folder.</div>
+        <ol id="exportParts" class="export-parts"></ol>
+        <div class="actions">
+          <button class="btn" type="button" data-close>Done</button>
+        </div>
+      </div>
+    </dialog>
+
     <dialog id="deleteDialog" aria-labelledby="deleteTitle">
       <form id="deleteForm" class="dialog-content small">
         <h2 id="deleteTitle" class="dialog-title">Delete your account?</h2>
         <div class="soft-text">
           This permanently deletes your charts, notes and setups. It cannot be undone.
         </div>
-        <a href="/api/account/export" download>Export my data first</a>
+        <button id="exportFirstButton" class="btn ghost" type="button">Export my data first</button>
         <div>
           <label for="confirmText">Type DELETE to confirm</label>
           <input id="confirmText" class="field-input" placeholder="DELETE" autocomplete="off" required pattern="DELETE" />
