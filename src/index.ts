@@ -17,8 +17,6 @@ const app = new Hono<Env>();
 
 app.use(securityHeaders);
 
-const getSession = (headers: Headers) => auth.api.getSession({ headers });
-
 app.on(["GET", "POST"], "/api/auth/*", (c) => auth.handler(c.req.raw));
 
 app.route("/api/images", images);
@@ -34,7 +32,7 @@ app.get("/api/me", requireUser, (c) => c.json(c.get("user")));
 // sent before any HTML, so there is no flash of the marketing page.
 const guestPage = async (c: Context<Env>) => {
   const { headers } = c.req.raw;
-  if (hasSessionCookie(headers) && (await getSession(headers))) {
+  if (hasSessionCookie(headers) && (await auth.api.getSession({ headers }))) {
     c.header("Cache-Control", "private, no-store");
     return c.redirect("/app", 302);
   }
