@@ -16,14 +16,17 @@ export const listImages = async (userId: string, q: Record<string, string>) => {
     )
       .bind(...args, limit, offset)
       .all<{ id: string }>(),
-    env.DB.prepare(`SELECT COUNT(*) AS n FROM images i WHERE ${clause}`)
-      .bind(...args)
-      .first<{ n: number }>(),
+    // Appended pages skip the count; the client keeps the total from the first page
+    offset
+      ? null
+      : env.DB.prepare(`SELECT COUNT(*) AS n FROM images i WHERE ${clause}`)
+          .bind(...args)
+          .first<{ n: number }>(),
   ]);
 
   const setupMap = await setupsByImage(rows.results.map((r) => r.id));
   return {
     images: rows.results.map((r) => ({ ...r, setups: setupMap.get(r.id) ?? [] })),
-    total: count!.n,
+    total: count?.n ?? null,
   };
 };

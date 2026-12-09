@@ -7,4 +7,8 @@ export const LIMITS = {
   pageSize: 48,
   maxPageSize: 100,
   trashDays: 30,
+  // The Free plan allows 50 subrequests per invocation: an export part needs one R2 read per chart plus a few queries
+  exportPartSize: 40,
+  hashBackfillBatch: 20,
+  maxHashChecks: 90, // D1 allows 100 bound parameters per query
 };
