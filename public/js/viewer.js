@@ -5,9 +5,10 @@ import { initZoom } from "./zoom.js";
 
 const SLIDESHOW_MS = 4000;
 const IDLE_MS = 2800;
+const LOAD_MORE_AHEAD = 3; // charts left before the grid is asked for its next page
 const ZOOM_STEP = 1.4;
 
-export function initViewer({ getItems, getSetups, createSetup, removeItem, onClose }) {
+export function initViewer({ getItems, getTotal, loadMore, getSetups, createSetup, removeItem, onClose }) {
   const dialog = $("#viewerDialog");
   const image = $("#viewerImage");
   const frame = $("#viewerFrame");
@@ -49,8 +50,10 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     if (!playing) return;
     const tick = () => {
       if (!playing) return;
-      if (document.hidden || zoom.scale > 1 || details.isDirty()) playTimer = setTimeout(tick, 400);
-      else show((index + 1) % getItems().length);
+      const loaded = getItems().length;
+      const waiting = index + 1 >= loaded && loaded < getTotal(); // next page still on its way
+      if (document.hidden || zoom.scale > 1 || details.isDirty() || waiting) playTimer = setTimeout(tick, 400);
+      else show((index + 1) % loaded);
     };
     playTimer = setTimeout(tick, SLIDESHOW_MS);
   };
@@ -87,6 +90,7 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     details.discard();
     const direction = position < index ? -1 : 1;
     index = position;
+    if (position >= items.length - LOAD_MORE_AHEAD) loadMore();
     const item = items[position];
     zoom.reset();
     zoom.setReady(false);
@@ -103,9 +107,9 @@ export function initViewer({ getItems, getSetups, createSetup, removeItem, onClo
     };
     image.src = fileUrl(item.id);
     image.alt = item.title || item.filename;
-    $("#viewerCount").textContent = `${position + 1} / ${items.length}`;
+    $("#viewerCount").textContent = `${position + 1} / ${getTotal()}`;
     previousButton.disabled = position === 0;
-    nextButton.disabled = position === items.length - 1;
+    nextButton.disabled = position >= getTotal() - 1;
     await details.load(item.id);
   };
 

@@ -113,15 +113,37 @@ $("#signOutAllButton").onclick = async () => {
   location.href = "/login";
 };
 
-$("#exportButton").onclick = async () => {
+// Libraries over one part's size download as several ZIP files, one request each
+const exportDialog = $("#exportDialog");
+initDismiss(exportDialog);
+
+const exportData = async () => {
   const confirmed = await confirmDialog({
     title: "Export your data?",
     message:
-      "We’ll build a ZIP of your charts, setups and notes. Large libraries can take a moment, so only continue if you want the file now.",
+      "We’ll build ZIP files of your charts, setups and notes. Larger libraries are split into several files.",
     confirmLabel: "Export data",
   });
-  if (confirmed) location.href = "/api/account/export";
+  if (!confirmed) return;
+  const { charts, partSize, parts } = await api.exportInfo();
+  if (parts === 1) {
+    location.href = "/api/account/export";
+    return;
+  }
+  $("#exportParts").replaceChildren(
+    ...Array.from({ length: parts }, (_, index) => {
+      const part = index + 1;
+      const row = document.createElement("li");
+      row.className = "detail-row";
+      row.innerHTML = `<a href="/api/account/export?part=${part}" download>Part ${part} of ${parts}</a>
+        <span class="dim">Charts ${index * partSize + 1}–${Math.min(part * partSize, charts)}</span>`;
+      return row;
+    }),
+  );
+  exportDialog.showModal();
 };
+$("#exportButton").onclick = exportData;
+$("#exportFirstButton").onclick = exportData;
 
 // Delete dialog: the Delete button unlocks once the input matches its `pattern`
 const dialog = $("#deleteDialog");

@@ -85,12 +85,14 @@ const filterParams = () => {
 };
 const hasFilters = () => Object.keys(filterParams()).length > 0;
 
-const renderGrid = () => {
+// `appended` holds only the newly loaded charts; without it the whole grid is rebuilt
+const renderGrid = (appended) => {
   $("#pageTitle").textContent = heading();
   $("#chartCount").textContent = `${state.total} chart${state.total === 1 ? "" : "s"}`;
   $("#searchTag").hidden = !state.query;
   $("#searchTag").textContent = `Search: ${state.query} ×`;
-  $("#chartGrid").replaceChildren(...state.items.map(chartCard));
+  if (appended?.length) $("#chartGrid").append(...appended.map(chartCard));
+  else $("#chartGrid").replaceChildren(...state.items.map(chartCard));
   filtersUi.update();
   selection.refresh();
   $("#loadMore").hidden = state.items.length >= state.total;
@@ -116,15 +118,49 @@ const listParams = (append = false) => ({
 
 const setItems = (data, append) => {
   state.items = append ? state.items.concat(data.images) : data.images;
-  state.total = data.total;
-  if (!append) selection.prune();
-  renderGrid();
+  state.total = data.total ?? state.total; // appended pages come without a count
+  if (!append) {
+    loadFailed = false;
+    loadMoreButton.textContent = "Load more";
+    selection.prune();
+  }
+  renderGrid(append ? data.images : undefined);
 };
 
 const loadItems = async (append = false) => {
   const request = ++requestCounter;
   const data = await api.images(listParams(append));
   if (request === requestCounter) setItems(data, append);
+};
+
+// The next page loads as the button below the grid nears the viewport; the button is also the retry after a failure
+const loadMoreButton = $("#loadMore");
+let loadingMore = false;
+let loadFailed = false;
+
+const loadNextPage = async () => {
+  if (loadingMore || loadFailed || state.items.length >= state.total) return;
+  loadingMore = true;
+  try {
+    await loadItems(true);
+  } catch {
+    loadFailed = true;
+    loadMoreButton.textContent = "Couldn’t load more. Tap to retry";
+  } finally {
+    loadingMore = false;
+    pageObserver.unobserve(loadMoreButton); // observing again re-checks a button that is still in range
+    pageObserver.observe(loadMoreButton);
+  }
+};
+
+const pageObserver = new IntersectionObserver((entries) => entries.at(-1).isIntersecting && loadNextPage(), {
+  rootMargin: "800px",
+});
+pageObserver.observe(loadMoreButton);
+loadMoreButton.onclick = () => {
+  loadFailed = false;
+  loadMoreButton.textContent = "Load more";
+  loadNextPage();
 };
 
 const renderUsage = ({ bytes, maxBytes }) => {
@@ -190,6 +226,8 @@ const upload = initUpload({ getSetups: () => state.setups, createSetup, onDone: 
 
 const viewer = initViewer({
   getItems: () => state.items,
+  getTotal: () => state.total,
+  loadMore: loadNextPage,
   getSetups: () => state.setups,
   createSetup,
   removeItem(index) {
@@ -238,7 +276,6 @@ $("#setupList").onclick = (event) => {
   const { setup } = item.dataset;
   applyFilters({ ...state.filters, setupIds: setup === "all" ? [] : [setup] });
 };
-$("#loadMore").onclick = () => loadItems(true);
 $("#emptyState").onclick = () => {
   if (!hasFilters()) upload.open();
 };

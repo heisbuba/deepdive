@@ -29,11 +29,13 @@ const embeddedUser = () => {
 export const api = {
   me: () => (currentUser ??= Promise.resolve(embeddedUser() ?? call("/api/me"))),
   usage: () => call("/api/account/usage"),
+  exportInfo: () => call("/api/account/export/info"),
   setups: () => call("/api/setups"),
   addSetup: (name) => call("/api/setups", json("POST", { name })),
   library: (params) => call(`/api/library?${new URLSearchParams(params)}`),
   images: (params) => call(`/api/images?${new URLSearchParams(params)}`),
   facets: () => call("/api/images/facets"),
+  checkHashes: (hashes) => call("/api/images/check", json("POST", { hashes })),
   bulkTrash: (target) => call("/api/bulk/trash", json("POST", target)),
   bulkSetups: (target, changes) => call("/api/bulk/setups", json("POST", { ...target, ...changes })),
   image: (id) => call(`/api/images/${id}`),
