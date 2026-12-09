@@ -20,9 +20,9 @@ export const buildFilter = (userId: string, q: Record<string, string>) => {
 
   const setupIds = csv(q.setup);
   if (setupIds[0] === "none") {
-    where.push("NOT EXISTS (SELECT 1 FROM image_tags WHERE image_id = i.id)");
+    where.push("NOT EXISTS (SELECT 1 FROM setup_tags WHERE image_id = i.id)");
   } else if (setupIds.length) {
-    const tagged = `FROM image_tags WHERE image_id = i.id AND ${inList("tag_id", setupIds)}`;
+    const tagged = `FROM setup_tags WHERE image_id = i.id AND ${inList("setup_id", setupIds)}`;
     const matchAll = q.match === "all";
     where.push(matchAll ? `(SELECT COUNT(*) ${tagged}) = ?` : `EXISTS (SELECT 1 ${tagged})`);
     args.push(...setupIds, ...(matchAll ? [setupIds.length] : []));
@@ -58,8 +58,8 @@ export const buildFilter = (userId: string, q: Record<string, string>) => {
     where.push(
       `(i.title LIKE ? ESCAPE '\\' OR i.notes LIKE ? ESCAPE '\\' OR i.symbol LIKE ? ESCAPE '\\'
         OR i.filename LIKE ? ESCAPE '\\'
-        OR EXISTS (SELECT 1 FROM image_tags it JOIN tags t ON t.id = it.tag_id
-                   WHERE it.image_id = i.id AND t.name LIKE ? ESCAPE '\\'))`,
+        OR EXISTS (SELECT 1 FROM setup_tags link JOIN setups setup ON setup.id = link.setup_id
+                   WHERE link.image_id = i.id AND setup.name LIKE ? ESCAPE '\\'))`,
     );
     args.push(like, like, like, like, like);
   }

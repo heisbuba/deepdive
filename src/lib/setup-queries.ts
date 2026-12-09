@@ -10,7 +10,7 @@ export const ownSetupIds = async (userId: string, ids: unknown): Promise<string[
     : [];
   if (!list.length) return [];
   const { results } = await env.DB.prepare(
-    `SELECT id FROM tags WHERE user_id = ? AND id IN (${placeholders(list.length)})`,
+    `SELECT id FROM setups WHERE user_id = ? AND id IN (${placeholders(list.length)})`,
   )
     .bind(userId, ...list)
     .all<{ id: string }>();
@@ -21,9 +21,9 @@ export const setupsByImage = async (ids: string[]) => {
   const map = new Map<string, Setup[]>();
   if (!ids.length) return map;
   const { results } = await env.DB.prepare(
-    `SELECT it.image_id, t.id, t.name, t.color FROM image_tags it
-     JOIN tags t ON t.id = it.tag_id
-     WHERE it.image_id IN (${placeholders(ids.length)}) ORDER BY t.name`,
+    `SELECT link.image_id, setup.id, setup.name, setup.color FROM setup_tags link
+     JOIN setups setup ON setup.id = link.setup_id
+     WHERE link.image_id IN (${placeholders(ids.length)}) ORDER BY setup.name`,
   )
     .bind(...ids)
     .all<Setup & { image_id: string }>();
@@ -36,15 +36,15 @@ export const setupsByImage = async (ids: string[]) => {
 export const getSetupsOverview = async (userId: string) => {
   const [setupRows, counts] = await env.DB.batch([
     env.DB.prepare(
-      `SELECT t.id, t.name, t.color,
-         (SELECT COUNT(*) FROM image_tags it JOIN images i ON i.id = it.image_id
-          WHERE it.tag_id = t.id AND i.deleted_at IS NULL) AS count
-       FROM tags t WHERE t.user_id = ? ORDER BY t.name`,
+      `SELECT setup.id, setup.name, setup.color,
+         (SELECT COUNT(*) FROM setup_tags link JOIN images i ON i.id = link.image_id
+          WHERE link.setup_id = setup.id AND i.deleted_at IS NULL) AS count
+       FROM setups setup WHERE setup.user_id = ? ORDER BY setup.name`,
     ).bind(userId),
     env.DB.prepare(
       `SELECT COUNT(*) FILTER (WHERE deleted_at IS NULL) AS total,
          COUNT(*) FILTER (WHERE deleted_at IS NULL
-           AND NOT EXISTS (SELECT 1 FROM image_tags WHERE image_id = images.id)) AS unassigned,
+           AND NOT EXISTS (SELECT 1 FROM setup_tags WHERE image_id = images.id)) AS unassigned,
          COUNT(*) FILTER (WHERE deleted_at IS NOT NULL) AS trashed
        FROM images WHERE user_id = ?`,
     ).bind(userId),
