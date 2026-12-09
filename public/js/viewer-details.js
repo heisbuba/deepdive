@@ -2,6 +2,7 @@ import { api } from "./api.js";
 import { $, formatBytes } from "./ui.js";
 import { setupPicker } from "./setup-picker.js";
 import { confirmDialog } from "./confirm-dialog.js";
+import { normalizeTimeframe } from "./timeframe.js";
 
 export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSaved }) {
   const status = $("#saveStatus");
@@ -93,6 +94,13 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     const body = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value]));
     body.symbol = body.symbol.trim().toUpperCase();
     fields.symbol.value = body.symbol;
+    const normalizedTimeframe = normalizeTimeframe(body.timeframe);
+    if (body.timeframe.trim() && !normalizedTimeframe) {
+      status.textContent = "Unrecognized timeframe (try 15m, 4h, 1D)";
+      return;
+    }
+    body.timeframe = normalizedTimeframe;
+    fields.timeframe.value = body.timeframe;
     body.setups = picker.selected();
     status.textContent = "Saving...";
     saveButton.disabled = true;

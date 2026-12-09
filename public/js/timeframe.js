@@ -1,0 +1,31 @@
+// Timeframes are stored as normalized TradingView-style labels: 15m, 4h, 1D, 1W, 1M
+// Lowercase m is a minute, uppercase M a month (30 days); the other units ignore case.
+const SECONDS_PER_UNIT = { s: 1, m: 60, h: 3600, d: 86400, w: 604800, M: 2592000 };
+const LABEL_UNITS = [
+  ["M", 2592000],
+  ["W", 604800],
+  ["D", 86400],
+  ["h", 3600],
+  ["m", 60],
+  ["s", 1],
+];
+
+// "4h" gives 14400; null when the label cannot be read
+export const parseTimeframe = (label) => {
+  const match = typeof label === "string" && /^(\d+(?:\.\d+)?)\s*([a-zA-Z])$/.exec(label.trim());
+  if (!match) return null;
+  const [, amount, unit] = match;
+  const unitSeconds = SECONDS_PER_UNIT[unit] ?? SECONDS_PER_UNIT[unit.toLowerCase()];
+  const seconds = Math.round(Number(amount) * (unitSeconds ?? 0));
+  return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null;
+};
+
+// 14400 gives "4h", using the largest unit that divides the seconds evenly; "" for no timeframe
+export const formatTimeframe = (seconds) => {
+  if (!Number.isInteger(seconds) || seconds <= 0) return "";
+  const [unit, unitSeconds] = LABEL_UNITS.find(([, size]) => seconds % size === 0);
+  return `${seconds / unitSeconds}${unit}`;
+};
+
+// "4H" and "240m" both give "4h"; "" when the label cannot be read
+export const normalizeTimeframe = (label) => formatTimeframe(parseTimeframe(label));

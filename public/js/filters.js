@@ -28,15 +28,6 @@ export const filtersToParams = ({ setupIds, match, symbols, timeframes, from, to
     }).filter(([, value]) => value),
   );
 
-// 15m < 1H < 1D. Lowercase m is minutes, uppercase M months; unreadable labels go last
-const UNIT_MINUTES = { s: 1 / 60, m: 1, M: 43200, h: 60, d: 1440, w: 10080 };
-const durationOf = (label) => {
-  const [, amount, unit] = /^(\d+(?:\.\d+)?)\s*([a-z])/i.exec(label) ?? [];
-  const minutes = UNIT_MINUTES[unit] ?? UNIT_MINUTES[unit?.toLowerCase()];
-  return minutes ? amount * minutes : Infinity;
-};
-const byDuration = (a, b) => durationOf(a.value) - durationOf(b.value) || a.value.localeCompare(b.value);
-
 // Dates are plain YYYY-MM-DD in the viewer's timezone ("sv-SE" formats that way)
 const isoDay = (date) => date.toLocaleDateString("sv-SE");
 const daysBack = (count) => {
@@ -112,7 +103,7 @@ export function initFilters({ getFilters, getSetups, onApply }) {
     renderPills($("#filterSymbols"), "symbol", entries(symbols), (value) =>
       filters.symbols.some((symbol) => symbol.toLowerCase() === value.toLowerCase()),
     );
-    renderPills($("#filterTimeframes"), "timeframe", entries([...timeframes].sort(byDuration)), (value) =>
+    renderPills($("#filterTimeframes"), "timeframe", entries(timeframes), (value) =>
       filters.timeframes.includes(value),
     );
     form.elements.match.value = filters.match;
