@@ -20,12 +20,6 @@
     }
   }
 
-  .export-parts {
-    margin: 0;
-    padding: 0;
-    list-style: none;
-  }
-
   .detail-row {
     display: flex;
     align-items: center;
@@ -142,7 +136,7 @@
     }
   }
 
-  /* Sidebar link of the section in the URL hash is highlighted; Profile when there is none */
+  /* Sidebar link of the section in the URL hash is highlighted*/
   body:has(#profile:target) a[href="#profile"],
   body:has(#security:target) a[href="#security"],
   body:has(#storage:target) a[href="#storage"],
