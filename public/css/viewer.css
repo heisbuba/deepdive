@@ -217,6 +217,10 @@
       min-height: var(--control-h);
     }
   }
+  .ticker-input {
+    text-transform: uppercase;
+  }
+
   .field-pair {
     display: flex;
     flex-wrap: wrap;
