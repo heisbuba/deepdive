@@ -1,3 +1,5 @@
+import { normalizeTimeframe } from "./timeframe";
+
 export const placeholders = (count: number) => Array(count).fill("?").join(",");
 
 const csv = (value?: string) =>
@@ -33,8 +35,8 @@ export const buildFilter = (userId: string, q: Record<string, string>) => {
     where.push(inList("i.symbol COLLATE NOCASE", symbols));
     args.push(...symbols);
   }
-  // Case matters here: "1m" is a minute, "1M" a month
-  const timeframes = csv(q.timeframe);
+  // "4H" in a link matches charts saved as "4h"; labels that cannot be read are matched as typed
+  const timeframes = csv(q.timeframe).map((label) => normalizeTimeframe(label) || label);
   if (timeframes.length) {
     where.push(inList("i.timeframe", timeframes));
     args.push(...timeframes);
