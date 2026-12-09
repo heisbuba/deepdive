@@ -7,7 +7,7 @@ import { LIMITS } from "../lib/limits";
 import { requireUser, type UserEnv } from "../lib/session";
 import { ownSetupIds, setupsByImage } from "../lib/setup-queries";
 import { adjustUsage, getUsage } from "../lib/usage";
-import { sniffImage } from "../lib/validate";
+import { isSha256, sniffImage } from "../lib/validate";
 
 const images = new Hono<UserEnv>();
 images.use("*", requireUser);
@@ -20,11 +20,28 @@ const int = (v: unknown) => {
 const text = (v: unknown, max: number) =>
   typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
 
+// Which of these file hashes are already in the library (trash excluded)
+images.post("/check", async (c) => {
+  const body = await c.req.json().catch(() => ({}));
+  const hashes: string[] = Array.isArray(body.hashes)
+    ? body.hashes.filter(isSha256).slice(0, LIMITS.maxHashChecks)
+    : [];
+  if (!hashes.length) return c.json({ duplicates: [] });
+  const { results } = await env.DB.prepare(
+    `SELECT DISTINCT content_hash FROM images
+     WHERE user_id = ? AND deleted_at IS NULL AND content_hash IN (${placeholders(hashes.length)})`,
+  )
+    .bind(c.get("userId"), ...hashes)
+    .all<{ content_hash: string }>();
+  return c.json({ duplicates: results.map((row) => row.content_hash) });
+});
+
 images.post("/", async (c) => {
   const userId = c.get("userId");
   const form = await c.req.formData();
   const file = form.get("file");
   const thumb = form.get("thumb");
+  const hash = form.get("hash"); // SHA-256 computed by the browser; only feeds this user's duplicate check
   if (!(file instanceof File)) return c.json({ error: "file required" }, 400);
   if (file.size > LIMITS.maxFileBytes) return c.json({ error: "file too large" }, 413);
 
@@ -63,8 +80,8 @@ images.post("/", async (c) => {
     await env.DB.batch([
       env.DB.prepare(
         `INSERT INTO images
-          (id, user_id, r2_key, thumb_key, filename, mime, size_bytes, width, height, title, symbol, timeframe)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          (id, user_id, r2_key, thumb_key, filename, mime, size_bytes, width, height, title, symbol, timeframe, content_hash)
+         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
       ).bind(
         id,
         userId,
@@ -78,6 +95,7 @@ images.post("/", async (c) => {
         text(form.get("title"), 200),
         text(form.get("symbol"), 30),
         text(form.get("timeframe"), 10),
+        isSha256(hash) ? hash : null,
       ),
       adjustUsage(userId, 1, file.size),
       ...setupIds.map((t) =>
