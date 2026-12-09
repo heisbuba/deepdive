@@ -55,12 +55,12 @@ bulk.post("/setups", async (c) => {
     await env.DB.batch([
       ...add.map((setupId) =>
         env.DB.prepare(
-          "INSERT OR IGNORE INTO image_tags (image_id, tag_id) SELECT value, ? FROM json_each(?)",
+          "INSERT OR IGNORE INTO setup_tags (image_id, setup_id) SELECT value, ? FROM json_each(?)",
         ).bind(setupId, chartIds),
       ),
       ...remove.map((setupId) =>
         env.DB.prepare(
-          "DELETE FROM image_tags WHERE tag_id = ? AND image_id IN (SELECT value FROM json_each(?))",
+          "DELETE FROM setup_tags WHERE setup_id = ? AND image_id IN (SELECT value FROM json_each(?))",
         ).bind(setupId, chartIds),
       ),
     ]);

@@ -68,11 +68,11 @@ account.get("/export", async (c) => {
       .bind(userId)
       .all<ChartRow & { id: string }>(),
     env.DB.prepare(
-      `SELECT it.image_id, t.name FROM image_tags it JOIN tags t ON t.id = it.tag_id WHERE t.user_id = ?`,
+      `SELECT link.image_id, setup.name FROM setup_tags link JOIN setups setup ON setup.id = link.setup_id WHERE setup.user_id = ?`,
     )
       .bind(userId)
       .all<{ image_id: string; name: string }>(),
-    env.DB.prepare("SELECT name FROM tags WHERE user_id = ? ORDER BY name")
+    env.DB.prepare("SELECT name FROM setups WHERE user_id = ? ORDER BY name")
       .bind(userId)
       .all<{ name: string }>(),
   ]);

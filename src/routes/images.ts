@@ -98,8 +98,8 @@ images.post("/", async (c) => {
         isSha256(hash) ? hash : null,
       ),
       adjustUsage(userId, 1, file.size),
-      ...setupIds.map((t) =>
-        env.DB.prepare("INSERT INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(id, t),
+      ...setupIds.map((setupId) =>
+        env.DB.prepare("INSERT INTO setup_tags (image_id, setup_id) VALUES (?, ?)").bind(id, setupId),
       ),
     ]);
   } catch (e) {
@@ -177,12 +177,12 @@ images.patch("/:id", async (c) => {
     const setupIds = await ownSetupIds(userId, body.setups);
     statements.push(
       env.DB.prepare(
-        `DELETE FROM image_tags WHERE image_id = ? AND tag_id NOT IN (${placeholders(setupIds.length)})`,
+        `DELETE FROM setup_tags WHERE image_id = ? AND setup_id NOT IN (${placeholders(setupIds.length)})`,
       ).bind(id, ...setupIds),
-      ...setupIds.map((t) =>
-        env.DB.prepare("INSERT OR IGNORE INTO image_tags (image_id, tag_id) VALUES (?, ?)").bind(
+      ...setupIds.map((setupId) =>
+        env.DB.prepare("INSERT OR IGNORE INTO setup_tags (image_id, setup_id) VALUES (?, ?)").bind(
           id,
-          t,
+          setupId,
         ),
       ),
     );
