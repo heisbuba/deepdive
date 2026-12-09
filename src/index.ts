@@ -6,6 +6,7 @@ import images from "./routes/images";
 import library from "./routes/library";
 import setups from "./routes/setups";
 import trash from "./routes/trash";
+import { backfillHashes } from "./lib/backfill-hash";
 import { purgeExpired } from "./lib/purge";
 import { securityHeaders } from "./lib/security-headers";
 import { hasSessionCookie, requireUser } from "./lib/session";
@@ -83,8 +84,13 @@ app.get("/app/*", async (c) => {
   return page;
 });
 
+const nightlyJobs = async () => {
+  await purgeExpired();
+  await backfillHashes();
+};
+
 export default {
   fetch: app.fetch,
   scheduled: (_event: unknown, _env: unknown, ctx: { waitUntil(p: Promise<unknown>): void }) =>
-    ctx.waitUntil(purgeExpired()),
+    ctx.waitUntil(nightlyJobs()),
 };
