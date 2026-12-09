@@ -38,7 +38,7 @@ export function initUpload({ getSetups, createSetup, onDone }) {
   const uploadButton = $("#uploadButton");
   const errorMessage = $("#uploadError");
   let queue = [];
-  let maxFileBytes = Infinity;
+  let limits = { maxFileBytes: Infinity, maxRequestBytes: Infinity, maxRequestFiles: Infinity };
   let busy = false;
   let checking = false; // hashing and duplicate check in progress
 
@@ -94,8 +94,8 @@ export function initUpload({ getSetups, createSetup, onDone }) {
     for (const file of files) {
       if (!IMAGE_TYPES.test(file.type)) {
         errorMessage.textContent = `${file.name}: only PNG, JPG or WebP files.`;
-      } else if (file.size > maxFileBytes) {
-        errorMessage.textContent = `${file.name} is larger than ${formatBytes(maxFileBytes)}.`;
+      } else if (file.size > limits.maxFileBytes) {
+        errorMessage.textContent = `${file.name} is larger than ${formatBytes(limits.maxFileBytes)}.`;
       } else added.push({ file, hash: null, skip: "", progress: 0, done: false, error: "" });
     }
     queue.push(...added);
@@ -106,26 +106,45 @@ export function initUpload({ getSetups, createSetup, onDone }) {
     render();
   };
 
-  const send = async (entry) => {
-    const { blob, width, height } = await makeThumbnail(entry.file);
-    const form = new FormData();
-    form.append("file", entry.file);
-    if (blob) form.append("thumb", blob, "thumb.webp");
-    if (width) {
-      form.append("width", width);
-      form.append("height", height);
+  // Splits the pending files into requests that stay within the server's file count and size caps
+  const toChunks = (entries) => {
+    const chunks = [];
+    let bytes = 0;
+    for (const entry of entries) {
+      const last = chunks.at(-1);
+      if (last && last.length < limits.maxRequestFiles && bytes + entry.file.size <= limits.maxRequestBytes) {
+        last.push(entry);
+        bytes += entry.file.size;
+      } else {
+        chunks.push([entry]);
+        bytes = entry.file.size;
+      }
     }
-    if (entry.hash) form.append("hash", entry.hash);
+    return chunks;
+  };
+
+  // One request per chunk; the server answers with a result per file, in order
+  const send = async (chunk) => {
+    const thumbnails = await Promise.all(chunk.map((entry) => makeThumbnail(entry.file)));
+    const form = new FormData();
+    for (const [index, entry] of chunk.entries()) {
+      form.append("files", entry.file);
+      form.append("thumbs", thumbnails[index].blob ?? new Blob(), "thumb.webp");
+    }
+    form.append(
+      "meta",
+      JSON.stringify(chunk.map((entry, index) => ({ ...thumbnails[index], blob: undefined, hash: entry.hash }))),
+    );
     form.append("setups", JSON.stringify(picker.selected()));
-    await new Promise((resolve, reject) => {
+    const { results } = await new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
       request.open("POST", "/api/images");
       request.upload.onprogress = (event) => {
-        entry.progress = event.loaded / event.total;
+        for (const entry of chunk) entry.progress = event.loaded / event.total;
         render();
       };
       request.onload = () => {
-        if (request.status === 201) return resolve();
+        if (request.status === 201) return resolve(JSON.parse(request.responseText));
         if (request.status === 401) location.href = "/login";
         let message = "upload failed";
         try {
@@ -136,8 +155,10 @@ export function initUpload({ getSetups, createSetup, onDone }) {
       request.onerror = () => reject(new Error("network error"));
       request.send(form);
     });
-    entry.progress = 1;
-    entry.done = true;
+    for (const [index, entry] of chunk.entries()) {
+      if (results[index].error) entry.error = results[index].error;
+      else Object.assign(entry, { progress: 1, done: true });
+    }
   };
 
   const open = async () => {
@@ -147,8 +168,8 @@ export function initUpload({ getSetups, createSetup, onDone }) {
     render();
     dialog.showModal();
     try {
-      maxFileBytes = (await api.usage()).maxFileBytes;
-      $("#uploadLimit").textContent = `PNG, JPG or WebP, up to ${formatBytes(maxFileBytes)} each`;
+      limits = await api.usage();
+      $("#uploadLimit").textContent = `PNG, JPG or WebP, up to ${formatBytes(limits.maxFileBytes)} each`;
     } catch {}
   };
 
@@ -156,14 +177,15 @@ export function initUpload({ getSetups, createSetup, onDone }) {
     busy = true;
     errorMessage.textContent = "";
     render();
-    for (const entry of queue.filter((queued) => !queued.done && !queued.skip)) {
-      entry.error = "";
+    for (const chunk of toChunks(queue.filter((queued) => !queued.done && !queued.skip))) {
+      for (const entry of chunk) entry.error = "";
       try {
-        await send(entry);
+        await send(chunk);
       } catch (error) {
-        entry.error = error.message;
-        errorMessage.textContent = error.message;
+        for (const entry of chunk) entry.error = error.message;
       }
+      const failed = chunk.find((entry) => entry.error);
+      if (failed) errorMessage.textContent = failed.error;
       render();
     }
     busy = false;
