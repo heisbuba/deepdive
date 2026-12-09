@@ -6,6 +6,7 @@ import { listImages } from "../lib/image-queries";
 import { LIMITS } from "../lib/limits";
 import { requireUser, type UserEnv } from "../lib/session";
 import { ownSetupIds, setupsByImage } from "../lib/setup-queries";
+import { normalizeTimeframe, parseTimeframe } from "../lib/timeframe";
 import { adjustUsage, getUsage } from "../lib/usage";
 import { isSha256, sniffImage } from "../lib/validate";
 
@@ -96,7 +97,7 @@ images.post("/", async (c) => {
         int(form.get("height")),
         text(form.get("title"), 200),
         ticker(form.get("symbol")),
-        text(form.get("timeframe"), 10),
+        normalizeTimeframe(form.get("timeframe")) || null,
         isSha256(hash) ? hash : null,
       ),
       adjustUsage(userId, 1, file.size),
@@ -125,7 +126,11 @@ images.get("/facets", async (c) => {
     facet("symbol", " COLLATE NOCASE"),
     facet("timeframe"),
   ]);
-  return c.json({ symbols: symbols.results, timeframes: timeframes.results });
+  const secondsOf = (label: string) => parseTimeframe(label) ?? Infinity;
+  const shortestFirst = (timeframes.results as { value: string; count: number }[]).toSorted(
+    (a, b) => secondsOf(a.value) - secondsOf(b.value) || a.value.localeCompare(b.value),
+  );
+  return c.json({ symbols: symbols.results, timeframes: shortestFirst });
 });
 
 images.get("/:id", async (c) => {
@@ -156,12 +161,18 @@ images.patch("/:id", async (c) => {
   for (const [field, parse] of [
     ["title", (v: unknown) => text(v, 200)],
     ["symbol", ticker],
-    ["timeframe", (v: unknown) => text(v, 10)],
   ] as const) {
     if (field in body) {
       sets.push(`${field} = ?`);
       args.push(parse(body[field]));
     }
+  }
+  if ("timeframe" in body) {
+    const label = text(body.timeframe, 10);
+    const normalized = label === null ? null : normalizeTimeframe(label) || null;
+    if (label !== null && normalized === null) return c.json({ error: "Unrecognized timeframe" }, 400);
+    sets.push("timeframe = ?");
+    args.push(normalized);
   }
   if ("notes" in body) {
     sets.push("notes = ?");
