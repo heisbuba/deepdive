@@ -2,15 +2,11 @@ import { env } from "cloudflare:workers";
 import { Zip, ZipPassThrough } from "fflate";
 import { Hono } from "hono";
 import { auth } from "../auth";
-import { LIMITS } from "../lib/limits";
 import { forwardCookies, requireUser, type UserEnv } from "../lib/session";
-import { setupsByImage } from "../lib/setup-queries";
 import { getUsageSummary } from "../lib/usage";
 
 const account = new Hono<UserEnv>();
 account.use("*", requireUser);
-
-const safeName = (name: string) => name.replace(/[^\w.-]+/g, "_").slice(0, 100) || "chart";
 
 account.get("/usage", async (c) => c.json(await getUsageSummary(c.get("userId"))));
 
@@ -37,6 +33,7 @@ account.post("/sign-out-all", async (c) => {
 type ChartRow = {
   r2_key: string;
   filename: string;
+  mime: string;
   title: string | null;
   symbol: string | null;
   timeframe: string | null;
@@ -46,37 +43,42 @@ type ChartRow = {
   created_at: number;
 };
 
-// Exports come in parts so a single request never exceeds the Worker's subrequest limit
-const countCharts = async (userId: string) =>
-  (await env.DB.prepare("SELECT COUNT(*) AS n FROM images WHERE user_id = ? AND deleted_at IS NULL")
-    .bind(userId)
-    .first<{ n: number }>())!.n;
-const partsFor = (charts: number) => Math.max(1, Math.ceil(charts / LIMITS.exportPartSize));
+const EXTENSIONS: Record<string, string> = { "image/png": "png", "image/jpeg": "jpg", "image/webp": "webp" };
+const slug = (text: string | null) => (text ?? "").replace(/[^\p{L}\p{N}]+/gu, "-").replace(/^-|-$/g, "");
 
-account.get("/export/info", async (c) => {
-  const charts = await countCharts(c.get("userId"));
-  return c.json({ charts, partSize: LIMITS.exportPartSize, parts: partsFor(charts) });
-});
+// uid_title_ticker_timeframe_uploadDate.ext, skipping the parts a chart does not have
+const exportFileName = (chart: ChartRow & { id: string }) => {
+  const parts = [
+    chart.id.replaceAll("-", "").slice(0, 12),
+    chart.title?.slice(0, 60) ?? null,
+    chart.symbol,
+    chart.timeframe,
+    new Date(chart.created_at * 1000).toISOString().slice(0, 10),
+  ];
+  return `${parts.map(slug).filter(Boolean).join("_")}.${EXTENSIONS[chart.mime] ?? "img"}`;
+};
 
 account.get("/export", async (c) => {
   const userId = c.get("userId");
-  const part = Math.floor(Number(c.req.query("part"))) || 1;
-  const offset = (part - 1) * LIMITS.exportPartSize;
-  const [charts, { results: rows }, { results: setups }] = await Promise.all([
-    countCharts(userId),
+  const [{ results: rows }, { results: links }, { results: setups }] = await Promise.all([
     env.DB.prepare(
-      `SELECT id, r2_key, filename, title, symbol, timeframe, notes, width, height, created_at
-       FROM images WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at, id LIMIT ? OFFSET ?`,
+      `SELECT id, r2_key, filename, mime, title, symbol, timeframe, notes, width, height, created_at
+       FROM images WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at, id`,
     )
-      .bind(userId, LIMITS.exportPartSize, offset)
+      .bind(userId)
       .all<ChartRow & { id: string }>(),
+    env.DB.prepare(
+      `SELECT it.image_id, t.name FROM image_tags it JOIN tags t ON t.id = it.tag_id WHERE t.user_id = ?`,
+    )
+      .bind(userId)
+      .all<{ image_id: string; name: string }>(),
     env.DB.prepare("SELECT name FROM tags WHERE user_id = ? ORDER BY name")
       .bind(userId)
       .all<{ name: string }>(),
   ]);
-  const parts = partsFor(charts);
-  if (part < 1 || part > parts) return c.json({ error: "no such part" }, 404);
-  const setupMap = await setupsByImage(rows.map((r) => r.id));
+
+  const setupMap = new Map<string, string[]>();
+  for (const l of links) setupMap.set(l.image_id, [...(setupMap.get(l.image_id) ?? []), l.name]);
 
   const { readable, writable } = new TransformStream<Uint8Array>();
   const writer = writable.getWriter();
@@ -88,10 +90,10 @@ account.get("/export", async (c) => {
 
   const job = (async () => {
     const exported = [];
-    for (const [i, r] of rows.entries()) {
+    for (const r of rows) {
       const obj = await env.IMAGES.get(r.r2_key);
       if (!obj) continue;
-      const file = `charts/${String(offset + i + 1).padStart(4, "0")}-${safeName(r.filename)}`;
+      const file = `charts/${exportFileName(r)}`;
       const entry = new ZipPassThrough(file);
       zip.add(entry);
       const reader = obj.body.getReader();
@@ -104,23 +106,24 @@ account.get("/export", async (c) => {
       entry.push(new Uint8Array(0), true);
       exported.push({
         file,
+        originalFilename: r.filename,
         title: r.title,
         symbol: r.symbol,
         timeframe: r.timeframe,
         notes: r.notes,
-        setups: (setupMap.get(r.id) ?? []).map((setup) => setup.name),
+        setups: setupMap.get(r.id) ?? [],
         width: r.width,
         height: r.height,
         uploadedAt: new Date(r.created_at * 1000).toISOString(),
       });
     }
-    // Written last, so it lists only the charts that made it into this part
-    const data = new ZipPassThrough(`data-part-${String(part).padStart(2, "0")}.json`);
+    // Written last, so it lists only the charts that made it into the ZIP
+    const data = new ZipPassThrough("data.json");
     zip.add(data);
     data.push(
       new TextEncoder().encode(
         JSON.stringify(
-          { exportedAt: new Date().toISOString(), part, parts, setups: setups.map((s) => s.name), charts: exported },
+          { exportedAt: new Date().toISOString(), setups: setups.map((s) => s.name), charts: exported },
           null,
           2,
         ),
@@ -131,11 +134,10 @@ account.get("/export", async (c) => {
   })().catch((e) => writer.abort(e));
   c.executionCtx.waitUntil(job);
 
-  const filename = parts > 1 ? `deepdive-export-part-${part}-of-${parts}.zip` : "deepdive-userdata-export.zip";
   return new Response(readable, {
     headers: {
       "Content-Type": "application/zip",
-      "Content-Disposition": `attachment; filename="${filename}"`,
+      "Content-Disposition": 'attachment; filename="deepdive-userdata-export.zip"',
       "Cache-Control": "no-store",
     },
   });
