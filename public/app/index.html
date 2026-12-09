@@ -42,7 +42,7 @@
         <button id="searchClose" class="icon-btn flat mobile-only" type="button" aria-label="Close search"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-left" /></svg></button>
         <div class="search" role="search">
           <svg class="icon" aria-hidden="true"><use href="/icons.svg#search" /></svg>
-          <input id="searchInput" type="search" placeholder="Search notes, symbols, setups" aria-label="Search charts" />
+          <input id="searchInput" type="search" placeholder="Search notes, tickers, setups" aria-label="Search charts" />
           <kbd class="desktop-only" aria-hidden="true">/</kbd>
         </div>
       </div>
@@ -182,7 +182,11 @@
           </div>
         </div>
         <div class="field-pair">
-          <div><label for="chartSymbol">Symbol</label><input id="chartSymbol" maxlength="30" /></div>
+          <div>
+            <label for="chartSymbol">Ticker</label>
+            <input id="chartSymbol" class="ticker-input" maxlength="30" list="tickerSuggestions" autocomplete="off" autocapitalize="characters" spellcheck="false" />
+            <datalist id="tickerSuggestions"></datalist>
+          </div>
           <div><label for="chartTimeframe">Timeframe</label><input id="chartTimeframe" maxlength="10" /></div>
         </div>
         <fieldset>
