@@ -29,7 +29,6 @@ const embeddedUser = () => {
 export const api = {
   me: () => (currentUser ??= Promise.resolve(embeddedUser() ?? call("/api/me"))),
   usage: () => call("/api/account/usage"),
-  exportInfo: () => call("/api/account/export/info"),
   setups: () => call("/api/setups"),
   addSetup: (name) => call("/api/setups", json("POST", { name })),
   library: (params) => call(`/api/library?${new URLSearchParams(params)}`),
