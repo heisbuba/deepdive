@@ -22,6 +22,14 @@ const positiveInt = (value: unknown) => {
 const cleanText = (value: unknown, max: number) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 
+const parseJson = (value: unknown): unknown => {
+  try {
+    return JSON.parse(String(value));
+  } catch {
+    return null;
+  }
+};
+
 const ticker = (value: unknown) => cleanText(value, 30)?.toUpperCase() ?? null;
 
 // Which of these file hashes are already in the library (trash excluded)
@@ -40,75 +48,114 @@ images.post("/check", async (c) => {
   return c.json({ duplicates: results.map((row) => row.content_hash) });
 });
 
+// One request stores a batch of charts: parallel R2 writes, then a single D1 batch. Each file gets its own result.
 images.post("/", async (c) => {
   const userId = c.get("userId");
   const form = await c.req.formData();
-  const file = form.get("file");
-  const thumb = form.get("thumb");
-  const hash = form.get("hash"); // SHA-256 computed by the browser; only feeds this user's duplicate check
-  if (!(file instanceof File)) return c.json({ error: "file required" }, 400);
-  if (file.size > LIMITS.maxFileBytes) return c.json({ error: "file too large" }, 413);
-
-  const bytes = new Uint8Array(await file.arrayBuffer());
-  const mime = sniffImage(bytes);
-  if (!mime) return c.json({ error: "unsupported file type" }, 415);
-
-  const thumbBytes =
-    thumb instanceof File && thumb.size <= LIMITS.maxThumbBytes
-      ? new Uint8Array(await thumb.arrayBuffer())
-      : null;
-  const thumbMime = thumbBytes && sniffImage(thumbBytes); // a thumbnail that is not an image is dropped
-
-  const usage = await getUsage(userId);
-  if (usage.count >= LIMITS.maxImages || usage.bytes + file.size > LIMITS.maxTotalBytes) {
-    return c.json({ error: "storage limit reached" }, 403);
+  const files = form.getAll("files").filter((part): part is File => part instanceof File);
+  if (!files.length) return c.json({ error: "files required" }, 400);
+  if (
+    files.length > LIMITS.maxRequestFiles ||
+    files.reduce((total, file) => total + file.size, 0) > LIMITS.maxRequestBytes
+  ) {
+    return c.json({ error: "too many files in one request" }, 413);
   }
 
-  let setupIds: string[] = [];
-  try {
-    setupIds = await ownSetupIds(userId, JSON.parse(String(form.get("setups") ?? "[]")));
-  } catch {}
+  const thumbs = form.getAll("thumbs");
+  const parsedMeta = parseJson(form.get("meta")); // per file, same order: width, height, hash, optional title, symbol, timeframe
+  const meta: Record<string, unknown>[] = Array.isArray(parsedMeta) ? parsedMeta : [];
+  const setupIds = await ownSetupIds(userId, parseJson(form.get("setups")));
 
-  const id = crypto.randomUUID();
-  const key = `${userId}/${id}`;
-  const thumbKey = thumbMime ? `${key}.thumb` : null;
+  const results: ({ id: string } | { error: string })[] = [];
+  const stored = [];
+  let { count, bytes: usedBytes } = await getUsage(userId);
 
-  await env.IMAGES.put(key, bytes, { httpMetadata: { contentType: mime } });
-  if (thumbKey) {
-    await env.IMAGES.put(thumbKey, thumbBytes!, { httpMetadata: { contentType: thumbMime! } });
+  for (const [index, file] of files.entries()) {
+    if (file.size > LIMITS.maxFileBytes) {
+      results[index] = { error: "file too large" };
+      continue;
+    }
+    const bytes = new Uint8Array(await file.arrayBuffer());
+    const mime = sniffImage(bytes);
+    if (!mime) {
+      results[index] = { error: "unsupported file type" };
+      continue;
+    }
+    if (count >= LIMITS.maxImages || usedBytes + file.size > LIMITS.maxTotalBytes) {
+      results[index] = { error: "storage limit reached" };
+      continue;
+    }
+    count++;
+    usedBytes += file.size;
+
+    const thumb = thumbs[index];
+    const thumbBytes =
+      thumb instanceof File && thumb.size && thumb.size <= LIMITS.maxThumbBytes
+        ? new Uint8Array(await thumb.arrayBuffer())
+        : null;
+    const thumbMime = thumbBytes && sniffImage(thumbBytes); // a thumbnail that is not an image is dropped
+    const id = crypto.randomUUID();
+    const key = `${userId}/${id}`;
+    results[index] = { id };
+    stored.push({
+      id,
+      key,
+      thumbKey: thumbMime ? `${key}.thumb` : null,
+      file,
+      bytes,
+      mime,
+      thumbBytes,
+      thumbMime,
+      meta: meta[index] ?? {},
+    });
   }
 
+  const keys = stored.flatMap(({ key, thumbKey }) => (thumbKey ? [key, thumbKey] : [key]));
   try {
-    await env.DB.batch([
-      env.DB.prepare(
-        `INSERT INTO images
-          (id, user_id, r2_key, thumb_key, filename, mime, size_bytes, width, height, title, symbol, timeframe, content_hash)
-         VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
-      ).bind(
-        id,
-        userId,
-        key,
-        thumbKey,
-        cleanText(file.name, 200) ?? "chart",
-        mime,
-        file.size,
-        positiveInt(form.get("width")),
-        positiveInt(form.get("height")),
-        cleanText(form.get("title"), 200),
-        ticker(form.get("symbol")),
-        normalizeTimeframe(form.get("timeframe")) || null,
-        isSha256(hash) ? hash : null,
-      ),
-      adjustUsage(userId, 1, file.size),
-      ...setupIds.map((setupId) =>
-        env.DB.prepare("INSERT INTO setup_tags (image_id, setup_id) VALUES (?, ?)").bind(id, setupId),
-      ),
-    ]);
+    await Promise.all(
+      stored.flatMap(({ key, thumbKey, bytes, mime, thumbBytes, thumbMime }) => [
+        env.IMAGES.put(key, bytes, { httpMetadata: { contentType: mime } }),
+        ...(thumbKey ? [env.IMAGES.put(thumbKey, thumbBytes!, { httpMetadata: { contentType: thumbMime! } })] : []),
+      ]),
+    );
+    if (stored.length) {
+      await env.DB.batch([
+        ...stored.flatMap(({ id, key, thumbKey, file, mime, meta }) => [
+          env.DB.prepare(
+            `INSERT INTO images
+              (id, user_id, r2_key, thumb_key, filename, mime, size_bytes, width, height, title, symbol, timeframe, content_hash)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+          ).bind(
+            id,
+            userId,
+            key,
+            thumbKey,
+            cleanText(file.name, 200) ?? "chart",
+            mime,
+            file.size,
+            positiveInt(meta.width),
+            positiveInt(meta.height),
+            cleanText(meta.title, 200),
+            ticker(meta.symbol),
+            normalizeTimeframe(meta.timeframe) || null,
+            isSha256(meta.hash) ? meta.hash : null,
+          ),
+          ...(setupIds.length
+            ? [
+                env.DB.prepare(
+                  "INSERT INTO setup_tags (image_id, setup_id) SELECT ?, value FROM json_each(?)",
+                ).bind(id, JSON.stringify(setupIds)),
+              ]
+            : []),
+        ]),
+        adjustUsage(userId, stored.length, stored.reduce((total, { file }) => total + file.size, 0)),
+      ]);
+    }
   } catch (error) {
-    await env.IMAGES.delete(thumbKey ? [key, thumbKey] : [key]);
+    await env.IMAGES.delete(keys);
     throw error;
   }
-  return c.json({ id }, 201);
+  return c.json({ results }, 201);
 });
 
 images.get("/", async (c) => c.json(await listImages(c.get("userId"), c.req.query())));
