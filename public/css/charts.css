@@ -23,6 +23,8 @@
     background: var(--surface);
     text-align: left;
     cursor: pointer;
+    content-visibility: auto; /* off-screen cards skip rendering, which keeps long scrolled lists cheap */
+    contain-intrinsic-size: auto 14rem;
 
     img {
       display: block;

@@ -20,6 +20,12 @@
     }
   }
 
+  .export-parts {
+    margin: 0;
+    padding: 0;
+    list-style: none;
+  }
+
   .detail-row {
     display: flex;
     align-items: center;
