@@ -78,25 +78,25 @@ account.get("/export", async (c) => {
   ]);
 
   const setupMap = new Map<string, string[]>();
-  for (const l of links) setupMap.set(l.image_id, [...(setupMap.get(l.image_id) ?? []), l.name]);
+  for (const link of links) setupMap.set(link.image_id, [...(setupMap.get(link.image_id) ?? []), link.name]);
 
   const { readable, writable } = new TransformStream<Uint8Array>();
   const writer = writable.getWriter();
-  const zip = new Zip((err, chunk, final) => {
-    if (err) return void writer.abort(err);
+  const zip = new Zip((error, chunk, final) => {
+    if (error) return void writer.abort(error);
     writer.write(chunk);
     if (final) writer.close();
   });
 
   const job = (async () => {
     const exported = [];
-    for (const r of rows) {
-      const obj = await env.IMAGES.get(r.r2_key);
-      if (!obj) continue;
-      const file = `charts/${exportFileName(r)}`;
+    for (const chart of rows) {
+      const object = await env.IMAGES.get(chart.r2_key);
+      if (!object) continue;
+      const file = `charts/${exportFileName(chart)}`;
       const entry = new ZipPassThrough(file);
       zip.add(entry);
-      const reader = obj.body.getReader();
+      const reader = object.body.getReader();
       for (;;) {
         const { done, value } = await reader.read();
         if (done) break;
@@ -106,15 +106,15 @@ account.get("/export", async (c) => {
       entry.push(new Uint8Array(0), true);
       exported.push({
         file,
-        originalFilename: r.filename,
-        title: r.title,
-        symbol: r.symbol,
-        timeframe: r.timeframe,
-        notes: r.notes,
-        setups: setupMap.get(r.id) ?? [],
-        width: r.width,
-        height: r.height,
-        uploadedAt: new Date(r.created_at * 1000).toISOString(),
+        originalFilename: chart.filename,
+        title: chart.title,
+        symbol: chart.symbol,
+        timeframe: chart.timeframe,
+        notes: chart.notes,
+        setups: setupMap.get(chart.id) ?? [],
+        width: chart.width,
+        height: chart.height,
+        uploadedAt: new Date(chart.created_at * 1000).toISOString(),
       });
     }
     // Written last, so it lists only the charts that made it into the ZIP
@@ -123,7 +123,7 @@ account.get("/export", async (c) => {
     data.push(
       new TextEncoder().encode(
         JSON.stringify(
-          { exportedAt: new Date().toISOString(), setups: setups.map((s) => s.name), charts: exported },
+          { exportedAt: new Date().toISOString(), setups: setups.map((setup) => setup.name), charts: exported },
           null,
           2,
         ),
@@ -131,7 +131,7 @@ account.get("/export", async (c) => {
       true,
     );
     zip.end();
-  })().catch((e) => writer.abort(e));
+  })().catch((error) => writer.abort(error));
   c.executionCtx.waitUntil(job);
 
   return new Response(readable, {
@@ -150,7 +150,7 @@ account.delete("/", async (c) => {
   let cursor: string | undefined;
   do {
     const page = await env.IMAGES.list({ prefix: `${userId}/`, cursor, limit: 1000 });
-    if (page.objects.length) await env.IMAGES.delete(page.objects.map((o) => o.key));
+    if (page.objects.length) await env.IMAGES.delete(page.objects.map((object) => object.key));
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
   await env.DB.prepare('DELETE FROM "user" WHERE id = ?').bind(userId).run();

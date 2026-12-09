@@ -13,15 +13,16 @@ import { isSha256, sniffImage } from "../lib/validate";
 const images = new Hono<UserEnv>();
 images.use("*", requireUser);
 
-const int = (v: unknown) => {
-  const n = Number(v);
-  return Number.isInteger(n) && n > 0 && n < 100000 ? n : null;
+const positiveInt = (value: unknown) => {
+  const number = Number(value);
+  return Number.isInteger(number) && number > 0 && number < 100000 ? number : null;
 };
 
-const text = (v: unknown, max: number) =>
-  typeof v === "string" && v.trim() ? v.trim().slice(0, max) : null;
+// Trimmed text cut to `max` characters; null when the value is not text or is blank
+const cleanText = (value: unknown, max: number) =>
+  typeof value === "string" && value.trim() ? value.trim().slice(0, max) : null;
 
-const ticker = (v: unknown) => text(v, 30)?.toUpperCase() ?? null;
+const ticker = (value: unknown) => cleanText(value, 30)?.toUpperCase() ?? null;
 
 // Which of these file hashes are already in the library (trash excluded)
 images.post("/check", async (c) => {
@@ -52,13 +53,11 @@ images.post("/", async (c) => {
   const mime = sniffImage(bytes);
   if (!mime) return c.json({ error: "unsupported file type" }, 415);
 
-  let thumbBytes: Uint8Array | null = null;
-  let thumbMime: string | null = null;
-  if (thumb instanceof File && thumb.size <= LIMITS.maxThumbBytes) {
-    thumbBytes = new Uint8Array(await thumb.arrayBuffer());
-    thumbMime = sniffImage(thumbBytes);
-    if (!thumbMime) thumbBytes = null;
-  }
+  const thumbBytes =
+    thumb instanceof File && thumb.size <= LIMITS.maxThumbBytes
+      ? new Uint8Array(await thumb.arrayBuffer())
+      : null;
+  const thumbMime = thumbBytes && sniffImage(thumbBytes); // a thumbnail that is not an image is dropped
 
   const usage = await getUsage(userId);
   if (usage.count >= LIMITS.maxImages || usage.bytes + file.size > LIMITS.maxTotalBytes) {
@@ -72,7 +71,7 @@ images.post("/", async (c) => {
 
   const id = crypto.randomUUID();
   const key = `${userId}/${id}`;
-  const thumbKey = thumbBytes ? `${key}.thumb` : null;
+  const thumbKey = thumbMime ? `${key}.thumb` : null;
 
   await env.IMAGES.put(key, bytes, { httpMetadata: { contentType: mime } });
   if (thumbKey) {
@@ -90,12 +89,12 @@ images.post("/", async (c) => {
         userId,
         key,
         thumbKey,
-        text(file.name, 200) ?? "chart",
+        cleanText(file.name, 200) ?? "chart",
         mime,
         file.size,
-        int(form.get("width")),
-        int(form.get("height")),
-        text(form.get("title"), 200),
+        positiveInt(form.get("width")),
+        positiveInt(form.get("height")),
+        cleanText(form.get("title"), 200),
         ticker(form.get("symbol")),
         normalizeTimeframe(form.get("timeframe")) || null,
         isSha256(hash) ? hash : null,
@@ -105,9 +104,9 @@ images.post("/", async (c) => {
         env.DB.prepare("INSERT INTO setup_tags (image_id, setup_id) VALUES (?, ?)").bind(id, setupId),
       ),
     ]);
-  } catch (e) {
+  } catch (error) {
     await env.IMAGES.delete(thumbKey ? [key, thumbKey] : [key]);
-    throw e;
+    throw error;
   }
   return c.json({ id }, 201);
 });
@@ -159,7 +158,7 @@ images.patch("/:id", async (c) => {
   const sets = ["updated_at = unixepoch()"];
   const args: unknown[] = [];
   for (const [field, parse] of [
-    ["title", (v: unknown) => text(v, 200)],
+    ["title", (v: unknown) => cleanText(v, 200)],
     ["symbol", ticker],
   ] as const) {
     if (field in body) {
@@ -168,7 +167,7 @@ images.patch("/:id", async (c) => {
     }
   }
   if ("timeframe" in body) {
-    const label = text(body.timeframe, 10);
+    const label = cleanText(body.timeframe, 10);
     const normalized = label === null ? null : normalizeTimeframe(label) || null;
     if (label !== null && normalized === null) return c.json({ error: "Unrecognized timeframe" }, 400);
     sets.push("timeframe = ?");
@@ -215,7 +214,7 @@ images.delete("/:id", async (c) => {
 
 const UUID = /^[0-9a-f-]{36}$/;
 
-const serve = (thumb: boolean) => async (c: Context<UserEnv>) => {
+const serveImage = (thumb: boolean) => async (c: Context<UserEnv>) => {
   const id = c.req.param("id");
   if (!id || !UUID.test(id)) return c.notFound();
   const headers = {
@@ -226,18 +225,18 @@ const serve = (thumb: boolean) => async (c: Context<UserEnv>) => {
     return new Response(null, { status: 304, headers });
   }
   const key = `${c.get("userId")}/${id}`;
-  const obj = (thumb && (await env.IMAGES.get(`${key}.thumb`))) || (await env.IMAGES.get(key));
-  if (!obj) return c.notFound();
-  return new Response(obj.body, {
+  const object = (thumb && (await env.IMAGES.get(`${key}.thumb`))) || (await env.IMAGES.get(key));
+  if (!object) return c.notFound();
+  return new Response(object.body, {
     headers: {
       ...headers,
-      "Content-Type": obj.httpMetadata?.contentType ?? "application/octet-stream",
+      "Content-Type": object.httpMetadata?.contentType ?? "application/octet-stream",
       "X-Content-Type-Options": "nosniff",
     },
   });
 };
 
-images.get("/:id/file", serve(false));
-images.get("/:id/thumb", serve(true));
+images.get("/:id/file", serveImage(false));
+images.get("/:id/thumb", serveImage(true));
 
 export default images;
