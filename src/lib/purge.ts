@@ -4,7 +4,7 @@ import { adjustUsage } from "./usage";
 
 const BATCH = 90;
 
-type Row = { id: string; user_id: string; r2_key: string; thumb_key: string | null; size_bytes: number };
+type ImageRow = { id: string; user_id: string; r2_key: string; thumb_key: string | null; size_bytes: number };
 
 export async function purge(where: string, args: unknown[]): Promise<number> {
   let total = 0;
@@ -13,10 +13,10 @@ export async function purge(where: string, args: unknown[]): Promise<number> {
       `SELECT id, user_id, r2_key, thumb_key, size_bytes FROM images WHERE ${where} LIMIT ${BATCH}`,
     )
       .bind(...args)
-      .all<Row>();
+      .all<ImageRow>();
     if (!results.length) return total;
     await env.IMAGES.delete(
-      results.flatMap((r) => (r.thumb_key ? [r.r2_key, r.thumb_key] : [r.r2_key])),
+      results.flatMap((row) => (row.thumb_key ? [row.r2_key, row.thumb_key] : [row.r2_key])),
     );
     const freed = new Map<string, { count: number; bytes: number }>();
     for (const { user_id, size_bytes } of results) {
@@ -25,7 +25,7 @@ export async function purge(where: string, args: unknown[]): Promise<number> {
     }
     await env.DB.batch([
       env.DB.prepare(`DELETE FROM images WHERE id IN (${results.map(() => "?").join(",")})`).bind(
-        ...results.map((r) => r.id),
+        ...results.map((row) => row.id),
       ),
       ...[...freed].map(([userId, { count, bytes }]) => adjustUsage(userId, -count, -bytes)),
     ]);

@@ -1,16 +1,16 @@
 import { env } from "cloudflare:workers";
 
-const esc = (v: string) => v.replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
+const escapeHtml = (text: string) => text.replace(/[&<>"']/g, (char) => `&#${char.charCodeAt(0)};`);
 
 const layout = (heading: string, intro: string, button: string, url: string) => `<!doctype html>
 <html><body style="margin:0;background:#f5f7fa;font-family:Arial,sans-serif;color:#1a1f24">
 <table width="100%" cellpadding="0" cellspacing="0"><tr><td align="center" style="padding:32px 16px">
 <table width="480" cellpadding="0" cellspacing="0" style="max-width:480px;background:#ffffff;border-radius:12px;padding:32px"><tr><td>
 <div style="font-size:20px;font-weight:900">Deep<span style="color:#10b981">dive</span></div>
-<h1 style="font-size:20px;margin:24px 0 8px">${esc(heading)}</h1>
-<p style="font-size:15px;line-height:1.5;margin:0 0 24px">${esc(intro)}</p>
-<a href="${esc(url)}" style="display:inline-block;background:#10b981;color:#000;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">${esc(button)}</a>
-<p style="font-size:13px;color:#566070;margin:24px 0 0">If the button does not work, copy this link into your browser:<br>${esc(url)}</p>
+<h1 style="font-size:20px;margin:24px 0 8px">${escapeHtml(heading)}</h1>
+<p style="font-size:15px;line-height:1.5;margin:0 0 24px">${escapeHtml(intro)}</p>
+<a href="${escapeHtml(url)}" style="display:inline-block;background:#10b981;color:#000;text-decoration:none;font-weight:bold;padding:12px 20px;border-radius:8px">${escapeHtml(button)}</a>
+<p style="font-size:13px;color:#566070;margin:24px 0 0">If the button does not work, copy this link into your browser:<br>${escapeHtml(url)}</p>
 <p style="font-size:13px;color:#566070">If you did not request this, you can ignore this email.</p>
 </td></tr></table></td></tr></table></body></html>`;
 
@@ -22,7 +22,7 @@ export async function sendEmail(
   button: string,
   url: string,
 ) {
-  const res = await fetch("https://api.resend.com/emails", {
+  const response = await fetch("https://api.resend.com/emails", {
     method: "POST",
     headers: { Authorization: `Bearer ${env.RESEND_API_KEY}`, "Content-Type": "application/json" },
     body: JSON.stringify({
@@ -33,7 +33,7 @@ export async function sendEmail(
       text: `${heading}\n\n${intro}\n\n${url}\n\nIf you did not request this, you can ignore this email.`,
     }),
   });
-  if (!res.ok) console.error("email failed", res.status, await res.text());
+  if (!response.ok) console.error("email failed", response.status, await response.text());
 }
 
 export const verificationEmail = (to: string, url: string) =>

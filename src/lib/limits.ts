@@ -7,6 +7,6 @@ export const LIMITS = {
   pageSize: 48,
   maxPageSize: 100,
   trashDays: 30,
-  hashBackfillBatch: 40, 
-  maxHashChecks: 90, 
+  hashBackfillBatch: 40,
+  maxHashChecks: 90,
 };
