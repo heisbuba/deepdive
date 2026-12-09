@@ -11,6 +11,8 @@ export const getUsageSummary = async (userId: string) => ({
   maxImages: LIMITS.maxImages,
   maxBytes: LIMITS.maxTotalBytes,
   maxFileBytes: LIMITS.maxFileBytes,
+  maxRequestFiles: LIMITS.maxRequestFiles,
+  maxRequestBytes: LIMITS.maxRequestBytes,
 });
 
 // Signed delta, meant to run in the same batch as the image write it mirrors
