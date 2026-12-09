@@ -21,6 +21,26 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
   let editing = false;
   let loadCounter = 0;
 
+  const tickerSuggestions = $("#tickerSuggestions");
+  let knownTickers = null;
+
+  const renderTickerSuggestions = () =>
+    tickerSuggestions.replaceChildren(
+      ...knownTickers.map((ticker) => Object.assign(document.createElement("option"), { value: ticker })),
+    );
+
+  // Offers the tickers already used in the library; fetched once, then kept in memory
+  const loadTickerSuggestions = async () => {
+    if (knownTickers) return;
+    try {
+      const { symbols } = await api.facets();
+      knownTickers = [...new Set(symbols.map(({ value }) => value.toUpperCase()))];
+    } catch {
+      return;
+    }
+    renderTickerSuggestions();
+  };
+
   const picker = setupPicker($("#viewerSetups"), {
     getSetups,
     onChange: () => {},
@@ -71,6 +91,8 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     const item = getItem();
     if (!item) return;
     const body = Object.fromEntries(Object.entries(fields).map(([key, field]) => [key, field.value]));
+    body.symbol = body.symbol.trim().toUpperCase();
+    fields.symbol.value = body.symbol;
     body.setups = picker.selected();
     status.textContent = "Saving...";
     saveButton.disabled = true;
@@ -84,6 +106,10 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     for (const key of ["title", "symbol", "timeframe"]) item[key] = body[key].trim() || null;
     item.setups = getSetups().filter((setup) => body.setups.includes(setup.id));
     onSetupsSaved();
+    if (knownTickers && body.symbol && !knownTickers.includes(body.symbol)) {
+      knownTickers.push(body.symbol);
+      renderTickerSuggestions();
+    }
     if (item === getItem()) {
       saved = { ...body, setupIds: body.setups };
       setEditing(false);
@@ -93,6 +119,7 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
 
   editButton.onclick = () => {
     status.textContent = "";
+    loadTickerSuggestions();
     setEditing(true);
   };
   cancelButton.onclick = cancel;
