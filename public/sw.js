@@ -1,4 +1,5 @@
-// Deepdive service worker
+// Deepdive service worker: keeps the app and the charts you view available offline.
+// Account and library data come from the API and are never stored here.
 
 const SHELL_VERSION = "v2";
 const SHELL_CACHE = `dd-shell-${SHELL_VERSION}`;
