@@ -67,7 +67,7 @@
           <h1>Setups</h1>
           <div class="dim">Setups you use to group your charts. Deleting one does not delete its charts.</div>
         </div>
-        <div id="setupRows" class="setup-list"></div>
+        <div id="setupRows" class="setup-grid"></div>
         <div id="emptyState" class="empty-state" hidden>No setups yet. Add your first one below.</div>
         <form id="addForm" class="add-form">
           <div>
@@ -81,21 +81,32 @@
     </div>
 
     <template id="setupRowTemplate">
-      <div class="setup-row">
-        <i></i><span class="setup-name" data-field="name"></span><span class="dim" data-field="count"></span>
-        <span class="setup-actions">
+      <div class="setup-card">
+        <div class="setup-card-header">
+          <span class="setup-swatch" aria-hidden="true"></span>
+          <div class="setup-card-body">
+            <span class="setup-name" data-field="name"></span>
+            <div class="setup-count" data-field="count"></div>
+          </div>
+        </div>
+        <div class="setup-actions">
           <button class="btn ghost small" type="button" data-action="rename">Rename</button>
           <button class="btn danger small" type="button" data-action="delete">Delete</button>
-        </span>
+        </div>
       </div>
     </template>
     <template id="setupEditTemplate">
-      <form class="setup-row">
-        <i></i><input class="setup-name-input" name="name" maxlength="30" required aria-label="Setup name" data-field="name" />
-        <span class="setup-actions">
+      <form class="setup-card is-editing">
+        <div class="setup-card-header">
+          <span class="setup-swatch" aria-hidden="true"></span>
+          <div class="setup-card-body">
+            <input class="setup-name-input" name="name" maxlength="30" required aria-label="Setup name" data-field="name" />
+          </div>
+        </div>
+        <div class="setup-actions">
           <button class="btn small">Save</button>
           <button class="btn ghost small" type="button" data-action="cancel">Cancel</button>
-        </span>
+        </div>
       </form>
     </template>
     <button class="sidebar-reveal desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Show side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right" /></svg></button>
