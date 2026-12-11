@@ -18,6 +18,8 @@ const INSTALL_FILES = [
 ];
 
 const STORAGE_BUDGET_BYTES = 150 * 1024 * 1024;
+const APP_SAVED_MARKER = "/__app-saved";
+const APP_SAVE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const PAGE_TIMEOUT_MS = 6000;
 
 const CHART_IMAGE_PATH = /^\/api\/images\/[^/]+\/(thumb|file)$/;
@@ -49,7 +51,6 @@ self.addEventListener("activate", (event) => {
         if (name.startsWith("dd-shell-") && name !== SHELL_CACHE) await caches.delete(name);
       }
       await self.clients.claim();
-      await saveAppForOffline().catch(() => {});
     })(),
   );
 });
@@ -164,12 +165,16 @@ async function removeOldestImagesOverBudget() {
   }
 }
 
-// Save the app pages and every stylesheet and script they use, so they open offline
+// Save the app pages and every stylesheet and script they use, so they open offline.
+// Skipped when the saved files are less than a day old; a new worker version starts with none.
 async function saveAppForOffline() {
   const pagesCache = await caches.open(PAGES_CACHE);
   const shellCache = await caches.open(SHELL_CACHE);
+  const savedMarker = await shellCache.match(APP_SAVED_MARKER);
+  if (savedMarker && Date.now() - Number(await savedMarker.text()) < APP_SAVE_INTERVAL_MS) return;
   const queue = [];
   const queued = new Set();
+  let savedPageCount = 0;
 
   const enqueue = (reference, base) => {
     const url = new URL(reference, base);
@@ -183,6 +188,7 @@ async function saveAppForOffline() {
     const response = await fetch(path, { cache: "no-store" }).catch(() => null);
     if (!response?.ok || response.redirected || !isHtml(response)) continue;
     await pagesCache.put(self.location.origin + path, response.clone());
+    savedPageCount += 1;
     for (const [, reference] of (await response.text()).matchAll(ASSET_REFERENCE)) {
       enqueue(reference, self.location.origin);
     }
@@ -197,4 +203,5 @@ async function saveAppForOffline() {
       for (const [, reference] of (await response.text()).matchAll(IMPORT_REFERENCE)) enqueue(reference, href);
     }
   }
+  if (savedPageCount) await shellCache.put(APP_SAVED_MARKER, new Response(String(Date.now())));
 }
