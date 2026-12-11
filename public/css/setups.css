@@ -1,115 +1,84 @@
+/* Setups management page. */
 
 @layer components {
-  .setup-grid {
-    display: grid;
-    grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
-    gap: 0.875rem;
-
-    @media (width <= 480px) {
-      grid-template-columns: 1fr;
-      gap: 0.75rem;
-    }
-  }
-
-  .setup-grid[hidden] {
-    display: none !important;
-  }
-
-  .setup-card {
-    display: flex;
-    flex-direction: column;
-    gap: 0.75rem;
-    padding: 1rem 1.125rem 0.875rem;
+  .setup-list {
+    padding: 0.5rem 1.5rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface);
-    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
+
+    @media (width <= 820px) {
+      padding: 0.25rem 1rem;
+    }
   }
 
-  /* Edit state */
-  .setup-card.is-editing {
-    border-color: var(--border);
-    box-shadow:
-      0 0 0 1px var(--accent),
-      0 1px 2px rgb(0 0 0 / 0.12);
-  }
-
-  .setup-card-header {
+  .setup-row {
     display: flex;
-    align-items: flex-start;
-    gap: 0.75rem;
-    min-width: 0;
-  }
+    align-items: center;
+    flex-wrap: wrap;
+    gap: 0.5rem 0.875rem;
+    padding: 0.875rem 0;
+    border-bottom: 1px solid var(--border);
 
-  .setup-swatch {
-    flex: none;
-    width: 1.125rem;
-    height: 1.125rem;
-    margin-top: 0.2rem;
-    border-radius: 50%;
-    background: var(--card-color, var(--dim));
+    &:last-child {
+      border-bottom: 0;
+    }
+    i {
+      flex: none;
+      width: 0.875rem;
+      height: 0.875rem;
+      border-radius: 50%;
+    }
   }
-
-  .setup-card-body {
-    flex: 1 1 auto;
-    min-width: 0;
-  }
-
   .setup-name {
-    display: block;
+    flex: 1 1 8rem;
+    min-width: 0;
     overflow: hidden;
     font-weight: 600;
-    font-size: var(--fs-md);
-    line-height: 1.35;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-
-  .setup-count {
-    margin-top: 0.15rem;
-    color: var(--dim);
-    font-size: var(--fs-sm);
+  .setup-name-input {
+    flex: 1 1 8rem;
+    min-width: 0;
+    min-height: var(--control-h-sm);
+    padding: 0 0.75rem;
+    border: 1px solid var(--accent);
+    border-radius: var(--radius-sm);
+    background: var(--input);
   }
-
   .setup-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-top: 0.125rem;
+    margin-left: auto;
+
+    .btn {
+      padding: 0.375rem 0.75rem;
+    }
+    @media (width <= 480px) {
+      flex-wrap: nowrap;
+
+      .btn {
+        flex: 0 0 auto;
+      }
+    }
   }
 
-  /* Input uses normal border; accent only on focus (native + :focus-visible) */
-  .setup-name-input {
-    width: 100%;
-    min-height: var(--control-h-sm);
-    padding: 0 0.75rem;
-    border: 1px solid var(--border);
-    border-radius: var(--radius-sm);
-    background: var(--input);
-    font-weight: 600;
-  }
-
-  /* Add form */
   .add-form {
     display: flex;
     flex-wrap: wrap;
     align-items: end;
     gap: 0.75rem;
-    margin-top: 0.25rem;
 
     > div {
-      flex: 1 1 14rem;
+      flex: 1 1 12rem;
     }
-
     @media (width <= 480px) {
       > .btn {
         flex: 1 1 auto;
         width: 100%;
       }
     }
-  }
-
-  .page-narrow > .empty-state {
-    margin-block: 0.5rem 1rem;
   }
 }
