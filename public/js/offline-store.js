@@ -3,7 +3,7 @@ import { normalizeTimeframe, parseTimeframe } from "./timeframe.js";
 
 const DATABASE_NAME = "deepdive-offline";
 const STORE_NAME = "keyvalue";
-const REFRESH_AFTER_MS = 12 * 60 * 60 * 1000;
+const REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
 const DEFAULT_PAGE_SIZE = 48;
 const MAX_PAGE_SIZE = 100;
 const SAVED_CACHES = ["dd-pages", "dd-thumbs", "dd-files"];
@@ -178,3 +178,147 @@ export const localFacets = async () => {
     ),
   };
 };
+
+// ---- Applying changes made online ----
+// Each change made while online is applied to the saved copy as well, so the copy stays current without a refresh.
+
+const nowSeconds = () => Math.floor(Date.now() / 1000);
+const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
+const cleanText = (value, maxLength) =>
+  typeof value === "string" && value.trim() ? value.trim().slice(0, maxLength) : null;
+
+// Counts shown in the sidebar, worked out again from the saved charts
+const recountOverview = (saved) => {
+  const chartsPerSetup = new Map();
+  for (const chart of saved.images) {
+    for (const setup of chart.setups) chartsPerSetup.set(setup.id, (chartsPerSetup.get(setup.id) ?? 0) + 1);
+  }
+  saved.overview = {
+    setups: saved.overview.setups.map((setup) => ({ ...setup, count: chartsPerSetup.get(setup.id) ?? 0 })),
+    total: saved.images.length,
+    unassigned: saved.images.filter((chart) => !chart.setups.length).length,
+    trashed: saved.trash.images.length,
+  };
+};
+
+const setupSummaries = (saved, setupIds) =>
+  saved.overview.setups
+    .filter((setup) => setupIds.includes(setup.id))
+    .map(({ id, name, color }) => ({ id, name, color }));
+
+// Charts named by a list of ids, or by the filter that selects them
+const targetCharts = (saved, { ids, filter } = {}) => {
+  if (Array.isArray(ids)) {
+    const wantedIds = new Set(ids);
+    return saved.images.filter((chart) => wantedIds.has(chart.id));
+  }
+  const params = Object.fromEntries(Object.entries(Object(filter)).map(([key, value]) => [key, String(value)]));
+  return filterCharts(saved.images, params);
+};
+
+let pendingChange = Promise.resolve();
+
+// Changes run one after another. If one fails, the copy is marked out of date and refreshed later.
+const changeSnapshot = (applyChange) => {
+  pendingChange = pendingChange
+    .then(async () => {
+      const saved = await loadSnapshot();
+      if (!saved) return;
+      applyChange(saved);
+      recountOverview(saved);
+      await writeValue("snapshot", saved);
+    })
+    .catch(() => {
+      savedLibrary = undefined;
+      return markSnapshotStale().catch(() => {});
+    });
+};
+
+export const applyChartEdit = (id, body) =>
+  changeSnapshot((saved) => {
+    const chart = saved.images.find((candidate) => candidate.id === id);
+    if (!chart) return;
+    if ("title" in body) chart.title = cleanText(body.title, 200);
+    if ("symbol" in body) chart.symbol = cleanText(body.symbol, 30)?.toUpperCase() ?? null;
+    if ("timeframe" in body) {
+      const label = cleanText(body.timeframe, 10);
+      chart.timeframe = label === null ? null : normalizeTimeframe(label) || null;
+    }
+    if ("notes" in body) chart.notes = typeof body.notes === "string" ? body.notes.slice(0, 5000) : "";
+    if ("setups" in body) chart.setups = setupSummaries(saved, Array.isArray(body.setups) ? body.setups : []);
+    chart.updated_at = nowSeconds();
+  });
+
+export const applyBulkTrash = (target) =>
+  changeSnapshot((saved) => {
+    const movedCharts = targetCharts(saved, target);
+    const movedIds = new Set(movedCharts.map((chart) => chart.id));
+    const deletedAt = nowSeconds();
+    saved.images = saved.images.filter((chart) => !movedIds.has(chart.id));
+    saved.trash.images = [...movedCharts.map((chart) => ({ ...chart, deleted_at: deletedAt })), ...saved.trash.images];
+  });
+
+export const applyTrashed = (id) => applyBulkTrash({ ids: [id] });
+
+export const applyRestore = (id) =>
+  changeSnapshot((saved) => {
+    const trashedChart = saved.trash.images.find((candidate) => candidate.id === id);
+    if (!trashedChart) return;
+    saved.trash.images = saved.trash.images.filter((candidate) => candidate.id !== id);
+    const chart = { ...trashedChart };
+    delete chart.deleted_at;
+    chart.setups = setupSummaries(saved, chart.setups.map((setup) => setup.id));
+    saved.images.push(chart);
+    saved.images.sort((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1));
+  });
+
+// Deleting for good frees the chart's space in the usage numbers
+const removeFromTrash = (saved, shouldRemove) => {
+  const removedCharts = saved.trash.images.filter(shouldRemove);
+  saved.trash.images = saved.trash.images.filter((chart) => !shouldRemove(chart));
+  const freedBytes = removedCharts.reduce((total, chart) => total + (chart.size_bytes ?? 0), 0);
+  saved.usage.count = Math.max(saved.usage.count - removedCharts.length, 0);
+  saved.usage.bytes = Math.max(saved.usage.bytes - freedBytes, 0);
+};
+
+export const applyPurge = (id) => changeSnapshot((saved) => removeFromTrash(saved, (chart) => chart.id === id));
+export const applyEmptyTrash = () => changeSnapshot((saved) => removeFromTrash(saved, () => true));
+
+export const applyBulkSetups = (target, { add = [], remove = [] }) =>
+  changeSnapshot((saved) => {
+    const setupsToAdd = setupSummaries(saved, add);
+    for (const chart of targetCharts(saved, target)) {
+      for (const setup of setupsToAdd) {
+        if (!chart.setups.some((existing) => existing.id === setup.id)) chart.setups.push({ ...setup });
+      }
+      chart.setups = chart.setups.filter((setup) => !remove.includes(setup.id));
+      chart.setups.sort(byName);
+    }
+  });
+
+export const applySetupAdded = (setup) =>
+  changeSnapshot((saved) => {
+    if (saved.overview.setups.some((existing) => existing.id === setup.id)) return;
+    saved.overview.setups.push({ id: setup.id, name: setup.name, color: setup.color, count: 0 });
+    saved.overview.setups.sort(byName);
+  });
+
+export const applySetupRenamed = (id, name) =>
+  changeSnapshot((saved) => {
+    const setup = saved.overview.setups.find((candidate) => candidate.id === id);
+    if (!setup) return;
+    setup.name = name.trim().slice(0, 30);
+    saved.overview.setups.sort(byName);
+    for (const chart of [...saved.images, ...saved.trash.images]) {
+      for (const chartSetup of chart.setups) if (chartSetup.id === id) chartSetup.name = setup.name;
+      chart.setups.sort(byName);
+    }
+  });
+
+export const applySetupDeleted = (id) =>
+  changeSnapshot((saved) => {
+    saved.overview.setups = saved.overview.setups.filter((setup) => setup.id !== id);
+    for (const chart of [...saved.images, ...saved.trash.images]) {
+      chart.setups = chart.setups.filter((setup) => setup.id !== id);
+    }
+  });

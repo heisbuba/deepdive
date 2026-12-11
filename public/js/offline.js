@@ -9,7 +9,7 @@ import {
 } from "./offline-store.js";
 
 const CONNECTION_CHECK_MS = 15000;
-const SYNC_AFTER_CHANGE_MS = 60000;
+const SYNC_AFTER_UPLOAD_MS = 5 * 60 * 1000;
 const IDLE_TIMEOUT_MS = 5000;
 const IDLE_FALLBACK_MS = 2000;
 const NOTICE_MS = 3200;
@@ -116,11 +116,11 @@ const runWhenIdle = (task) => {
 
 const refreshInBackground = async () => ((await needsRefresh()) ? runSync() : saveAppForOffline());
 
-// Called after every successful change: the copy is marked out of date and refreshed after a quiet minute
+// Called after an upload, which the copy cannot apply itself: it is marked out of date and refreshed after a quiet spell
 export const noteLibraryChanged = () => {
   markSnapshotStale().catch(() => {});
   clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => !offline && runSync(), SYNC_AFTER_CHANGE_MS);
+  syncTimer = setTimeout(() => !offline && runSync(), SYNC_AFTER_UPLOAD_MS);
 };
 
 export async function initOffline(user) {

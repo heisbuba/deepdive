@@ -1,5 +1,15 @@
-import { OfflineError, initOffline, isOffline, noteLibraryChanged, noteNetworkFailure, noteNetworkSuccess } from "./offline.js";
+import { OfflineError, initOffline, isOffline, noteNetworkFailure, noteNetworkSuccess } from "./offline.js";
 import {
+  applyBulkSetups,
+  applyBulkTrash,
+  applyChartEdit,
+  applyEmptyTrash,
+  applyPurge,
+  applyRestore,
+  applySetupAdded,
+  applySetupDeleted,
+  applySetupRenamed,
+  applyTrashed,
   localFacets,
   localImage,
   localImages,
@@ -49,10 +59,10 @@ const onlineOnly = (url, opts) => {
   return call(url, opts);
 };
 
-// A library change: the offline copy is refreshed shortly after it succeeds
-const change = async (url, opts) => {
+// A library change: once it succeeds, the same change is applied to the offline copy
+const change = async (url, opts, applyToCopy) => {
   const result = await onlineOnly(url, opts);
-  noteLibraryChanged();
+  applyToCopy(result);
   return result;
 };
 
@@ -75,22 +85,24 @@ export const api = {
   me: () => (currentUser ??= Promise.resolve(embeddedUser() ?? call("/api/me"))),
   usage: () => read("/api/account/usage", localUsage),
   setups: () => read("/api/setups", localSetups),
-  addSetup: (name) => change("/api/setups", json("POST", { name })),
+  addSetup: (name) => change("/api/setups", json("POST", { name }), applySetupAdded),
   library: (params) => read(`/api/library?${new URLSearchParams(params)}`, () => localLibrary(params)),
   images: (params) => read(`/api/images?${new URLSearchParams(params)}`, () => localImages(params)),
   facets: () => read("/api/images/facets", localFacets),
   checkHashes: (hashes) => onlineOnly("/api/images/check", json("POST", { hashes })),
-  bulkTrash: (target) => change("/api/bulk/trash", json("POST", target)),
-  bulkSetups: (target, changes) => change("/api/bulk/setups", json("POST", { ...target, ...changes })),
+  bulkTrash: (target) => change("/api/bulk/trash", json("POST", target), () => applyBulkTrash(target)),
+  bulkSetups: (target, changes) =>
+    change("/api/bulk/setups", json("POST", { ...target, ...changes }), () => applyBulkSetups(target, changes)),
   image: (id) => read(`/api/images/${id}`, () => localImage(id)),
-  update: (id, body) => change(`/api/images/${id}`, json("PATCH", body)),
-  trash: (id) => change(`/api/images/${id}`, { method: "DELETE" }),
+  update: (id, body) => change(`/api/images/${id}`, json("PATCH", body), () => applyChartEdit(id, body)),
+  trash: (id) => change(`/api/images/${id}`, { method: "DELETE" }, () => applyTrashed(id)),
   trashList: () => read("/api/trash", localTrash),
-  restore: (id) => change(`/api/trash/${id}/restore`, { method: "POST" }),
-  purge: (id) => change(`/api/trash/${id}`, { method: "DELETE" }),
-  emptyTrash: () => change("/api/trash", { method: "DELETE" }),
-  renameSetup: (id, name) => change(`/api/setups/${id}`, json("PATCH", { name })),
-  deleteSetup: (id) => change(`/api/setups/${id}`, { method: "DELETE" }),
+  restore: (id) => change(`/api/trash/${id}/restore`, { method: "POST" }, () => applyRestore(id)),
+  purge: (id) => change(`/api/trash/${id}`, { method: "DELETE" }, () => applyPurge(id)),
+  emptyTrash: () => change("/api/trash", { method: "DELETE" }, applyEmptyTrash),
+  renameSetup: (id, name) =>
+    change(`/api/setups/${id}`, json("PATCH", { name }), () => applySetupRenamed(id, name)),
+  deleteSetup: (id) => change(`/api/setups/${id}`, { method: "DELETE" }, () => applySetupDeleted(id)),
   updateProfile: (name) => onlineOnly("/api/account/profile", json("PATCH", { name })),
   accounts: () => onlineOnly("/api/auth/list-accounts"),
   changeEmail: (newEmail) =>
