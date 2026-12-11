@@ -4,15 +4,14 @@ import {
   loadSnapshot,
   markSnapshotStale,
   needsRefresh,
-  readValue,
   rememberOwner,
   snapshotSavedAt,
-  writeValue,
 } from "./offline-store.js";
 
 const CONNECTION_CHECK_MS = 15000;
 const SYNC_AFTER_CHANGE_MS = 60000;
-const APP_SAVE_INTERVAL_MS = 24 * 60 * 60 * 1000;
+const IDLE_TIMEOUT_MS = 5000;
+const IDLE_FALLBACK_MS = 2000;
 const NOTICE_MS = 3200;
 
 export class OfflineError extends Error {
@@ -99,15 +98,23 @@ const runSync = () =>
     }
   })());
 
-// Ask the service worker to save the app pages and their files, at most once a day
+// Ask the service worker to save the app pages and their files; it skips the work when it is recent
 async function saveAppForOffline() {
-  const lastSavedAt = (await readValue("appSavedAt").catch(() => 0)) || 0;
-  if (Date.now() - lastSavedAt < APP_SAVE_INTERVAL_MS) return;
   const worker = (await navigator.serviceWorker?.ready)?.active;
-  if (!worker) return;
-  worker.postMessage({ type: "save-app-for-offline" });
-  await writeValue("appSavedAt", Date.now()).catch(() => {});
+  worker?.postMessage({ type: "save-app-for-offline" });
 }
+
+// Run a task once the page has finished loading and the browser is idle
+const runWhenIdle = (task) => {
+  const start = () =>
+    "requestIdleCallback" in window
+      ? requestIdleCallback(task, { timeout: IDLE_TIMEOUT_MS })
+      : setTimeout(task, IDLE_FALLBACK_MS);
+  if (document.readyState === "complete") start();
+  else addEventListener("load", start, { once: true });
+};
+
+const refreshInBackground = async () => ((await needsRefresh()) ? runSync() : saveAppForOffline());
 
 // Called after every successful change: the copy is marked out of date and refreshed after a quiet minute
 export const noteLibraryChanged = () => {
@@ -132,7 +139,7 @@ export async function initOffline(user) {
   if (offline) {
     goOffline();
     checkConnection();
-  } else if (await needsRefresh()) {
-    runSync();
+  } else {
+    runWhenIdle(refreshInBackground);
   }
 }
