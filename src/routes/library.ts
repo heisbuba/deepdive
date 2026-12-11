@@ -39,17 +39,18 @@ library.get("/snapshot", async (c) => {
       env.DB.prepare(
         `SELECT link.image_id, link.setup_id FROM setup_tags link
          JOIN images i ON i.id = link.image_id
-         WHERE i.user_id = ? AND i.deleted_at IS NULL`,
+         WHERE i.user_id = ?`,
       ).bind(userId),
       env.DB.prepare(
-        `SELECT id, filename, title, symbol, timeframe, deleted_at FROM images
-         WHERE user_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC`,
+        `SELECT id, filename, title, symbol, timeframe, notes, size_bytes, width, height, created_at, updated_at, deleted_at
+         FROM images WHERE user_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC`,
       ).bind(userId),
     ]),
   ]);
 
   const setups = setupRows.results as SetupSummary[];
   const charts = chartRows.results as ChartRow[];
+  const activeChartIds = new Set(charts.map((chart) => chart.id));
   const setupOrder = new Map(setups.map((setup, position) => [setup.id, position]));
   const setupsByChart = new Map<string, SetupSummary[]>();
   const chartsPerSetup = new Map<string, number>();
@@ -58,7 +59,7 @@ library.get("/snapshot", async (c) => {
     const setup = setups[setupOrder.get(setup_id) ?? -1];
     if (!setup) continue;
     setupsByChart.set(image_id, [...(setupsByChart.get(image_id) ?? []), setup]);
-    chartsPerSetup.set(setup_id, (chartsPerSetup.get(setup_id) ?? 0) + 1);
+    if (activeChartIds.has(image_id)) chartsPerSetup.set(setup_id, (chartsPerSetup.get(setup_id) ?? 0) + 1);
   }
   for (const chartSetups of setupsByChart.values()) {
     chartSetups.sort((a, b) => setupOrder.get(a.id)! - setupOrder.get(b.id)!);
@@ -74,7 +75,10 @@ library.get("/snapshot", async (c) => {
     },
     usage,
     images: charts.map((chart) => ({ ...chart, setups: setupsByChart.get(chart.id) ?? [] })),
-    trash: { images: trashRows.results, retentionDays: LIMITS.trashDays },
+    trash: {
+      images: (trashRows.results as ChartRow[]).map((chart) => ({ ...chart, setups: setupsByChart.get(chart.id) ?? [] })),
+      retentionDays: LIMITS.trashDays,
+    },
   });
 });
 
