@@ -10,7 +10,6 @@ const rows = $("#setupRows");
 const errorMessage = $("#errorMessage");
 let setups = [];
 let editingId = null;
-let shouldFocusEdit = false;
 
 const setupRow = (setup) => {
   const row = fromTemplate(setup.id === editingId ? "#setupEditTemplate" : "#setupRowTemplate", {
@@ -18,10 +17,7 @@ const setupRow = (setup) => {
     count: `${setup.count} chart${setup.count === 1 ? "" : "s"}`,
   });
   row.dataset.id = setup.id;
-  const color = setup.color || "var(--dim)";
-  row.style.setProperty("--card-color", color);
-  const swatch = row.querySelector(".setup-swatch");
-  if (swatch) swatch.style.background = color;
+  row.querySelector("i").style.background = setup.color || "var(--dim)";
   return row;
 };
 
@@ -29,13 +25,9 @@ const render = () => {
   rows.replaceChildren(...setups.map(setupRow));
   rows.hidden = !setups.length;
   $("#emptyState").hidden = setups.length > 0;
-
-  if (shouldFocusEdit) {
-    const input = rows.querySelector("input");
-    input?.focus();
-    input?.select();
-    shouldFocusEdit = false;
-  }
+  const input = rows.querySelector("input");
+  input?.focus();
+  input?.select();
 };
 
 const load = async () => {
@@ -47,7 +39,6 @@ const run = (task) =>
   showErrors(errorMessage, async () => {
     await task();
     editingId = null;
-    shouldFocusEdit = false;
     await load();
   });
 
@@ -58,12 +49,11 @@ const stopEditing = () => {
 
 rows.onclick = async (event) => {
   const button = event.target.closest("button[data-action]");
-  const id = button?.closest(".setup-card")?.dataset.id;
+  const id = button?.closest(".setup-row").dataset.id;
   if (!id) return;
   const { action } = button.dataset;
   if (action === "rename") {
     editingId = id;
-    shouldFocusEdit = true;
     render();
   } else if (action === "cancel") stopEditing();
   else if (action === "delete") {
