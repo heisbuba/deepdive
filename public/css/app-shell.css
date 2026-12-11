@@ -23,13 +23,11 @@
       grid-template-columns: minmax(0, 1fr) auto;
     }
 
-    /* Mobile search takes over the whole bar */
+    /* Mobile search fills the bar up to the account button */
     @media (width <= 820px) {
       &.searching {
-        grid-template-columns: 1fr;
-
         .bar-left,
-        .bar-right {
+        #searchOpen {
           display: none;
         }
         .bar-center {
