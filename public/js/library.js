@@ -1,6 +1,7 @@
 import { api, thumbUrl } from "./api.js";
 import { $, formatBytes, fromTemplate, setMeter } from "./ui.js";
 import { initShell } from "./shell.js";
+import { flashNotice, isOffline } from "./offline.js";
 import { NO_FILTERS, filtersFromParams, filtersToParams, initFilters } from "./filters.js";
 import { initSelection } from "./selection.js";
 import { initUpload } from "./upload.js";
@@ -224,6 +225,7 @@ const createSetup = async (name) => {
 };
 
 const upload = initUpload({ getSetups: () => state.setups, createSetup, onDone: loadLibrary });
+const openUpload = () => (isOffline() ? flashNotice("Uploads need a connection") : upload.open());
 
 const viewer = initViewer({
   getItems: () => state.items,
@@ -258,7 +260,7 @@ const selection = initSelection({
 
 initShell();
 
-for (const button of document.querySelectorAll("[data-upload]")) button.onclick = upload.open;
+for (const button of document.querySelectorAll("[data-upload]")) button.onclick = openUpload;
 
 $("#chartGrid").onclick = (event) => {
   const chip = event.target.closest(".setup-chip[data-setup]");
@@ -278,7 +280,7 @@ $("#setupList").onclick = (event) => {
   applyFilters({ ...state.filters, setupIds: setup === "all" ? [] : [setup] });
 };
 $("#emptyState").onclick = () => {
-  if (!hasFilters()) upload.open();
+  if (!hasFilters()) openUpload();
 };
 
 let searchTimer;
@@ -310,6 +312,8 @@ window.onpopstate = () => {
   loadItems();
 };
 
+addEventListener("dd:reconnected", loadLibrary);
+
 readUrl();
 loadLibrary().then(() => {
   if (dropUnknownSetups()) {
@@ -320,5 +324,5 @@ loadLibrary().then(() => {
 
 if (location.hash === "#upload") {
   history.replaceState(null, "", location.pathname + location.search);
-  upload.open();
+  openUpload();
 }

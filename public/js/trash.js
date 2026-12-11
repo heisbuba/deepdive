@@ -69,4 +69,5 @@ $("#emptyTrashButton").onclick = async () => {
   if (confirmed) run(() => api.emptyTrash());
 };
 
+addEventListener("dd:reconnected", load);
 load();

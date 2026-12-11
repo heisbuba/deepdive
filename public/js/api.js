@@ -1,6 +1,27 @@
+import { OfflineError, initOffline, isOffline, noteLibraryChanged, noteNetworkFailure, noteNetworkSuccess } from "./offline.js";
+import {
+  localFacets,
+  localImage,
+  localImages,
+  localLibrary,
+  localSetups,
+  localTrash,
+  localUsage,
+  wipeLocalData,
+} from "./offline-store.js";
+
 const call = async (url, opts) => {
-  const response = await fetch(url, opts);
+  let response;
+  try {
+    response = await fetch(url, opts);
+  } catch (error) {
+    if (!(error instanceof TypeError)) throw error;
+    noteNetworkFailure();
+    throw new OfflineError();
+  }
+  noteNetworkSuccess();
   if (response.status === 401) {
+    await wipeLocalData();
     location.href = "/login";
     throw new Error("unauthorized");
   }
@@ -9,6 +30,30 @@ const call = async (url, opts) => {
     throw new Error(body.error || body.message || "request failed");
   }
   return response.status === 204 ? null : response.json();
+};
+
+// Reads fall back to the offline copy of the library
+const read = async (url, readLocal) => {
+  if (isOffline()) return readLocal();
+  try {
+    return await call(url);
+  } catch (error) {
+    if (error instanceof OfflineError) return readLocal();
+    throw error;
+  }
+};
+
+// Anything that needs the server fails right away while offline
+const onlineOnly = (url, opts) => {
+  if (isOffline()) return Promise.reject(new OfflineError());
+  return call(url, opts);
+};
+
+// A library change: the offline copy is refreshed shortly after it succeeds
+const change = async (url, opts) => {
+  const result = await onlineOnly(url, opts);
+  noteLibraryChanged();
+  return result;
 };
 
 const json = (method, body) => ({
@@ -28,37 +73,49 @@ const embeddedUser = () => {
 
 export const api = {
   me: () => (currentUser ??= Promise.resolve(embeddedUser() ?? call("/api/me"))),
-  usage: () => call("/api/account/usage"),
-  setups: () => call("/api/setups"),
-  addSetup: (name) => call("/api/setups", json("POST", { name })),
-  library: (params) => call(`/api/library?${new URLSearchParams(params)}`),
-  images: (params) => call(`/api/images?${new URLSearchParams(params)}`),
-  facets: () => call("/api/images/facets"),
-  checkHashes: (hashes) => call("/api/images/check", json("POST", { hashes })),
-  bulkTrash: (target) => call("/api/bulk/trash", json("POST", target)),
-  bulkSetups: (target, changes) => call("/api/bulk/setups", json("POST", { ...target, ...changes })),
-  image: (id) => call(`/api/images/${id}`),
-  update: (id, body) => call(`/api/images/${id}`, json("PATCH", body)),
-  trash: (id) => call(`/api/images/${id}`, { method: "DELETE" }),
-  trashList: () => call("/api/trash"),
-  restore: (id) => call(`/api/trash/${id}/restore`, { method: "POST" }),
-  purge: (id) => call(`/api/trash/${id}`, { method: "DELETE" }),
-  emptyTrash: () => call("/api/trash", { method: "DELETE" }),
-  renameSetup: (id, name) => call(`/api/setups/${id}`, json("PATCH", { name })),
-  deleteSetup: (id) => call(`/api/setups/${id}`, { method: "DELETE" }),
-  updateProfile: (name) => call("/api/account/profile", json("PATCH", { name })),
-  accounts: () => call("/api/auth/list-accounts"),
+  usage: () => read("/api/account/usage", localUsage),
+  setups: () => read("/api/setups", localSetups),
+  addSetup: (name) => change("/api/setups", json("POST", { name })),
+  library: (params) => read(`/api/library?${new URLSearchParams(params)}`, () => localLibrary(params)),
+  images: (params) => read(`/api/images?${new URLSearchParams(params)}`, () => localImages(params)),
+  facets: () => read("/api/images/facets", localFacets),
+  checkHashes: (hashes) => onlineOnly("/api/images/check", json("POST", { hashes })),
+  bulkTrash: (target) => change("/api/bulk/trash", json("POST", target)),
+  bulkSetups: (target, changes) => change("/api/bulk/setups", json("POST", { ...target, ...changes })),
+  image: (id) => read(`/api/images/${id}`, () => localImage(id)),
+  update: (id, body) => change(`/api/images/${id}`, json("PATCH", body)),
+  trash: (id) => change(`/api/images/${id}`, { method: "DELETE" }),
+  trashList: () => read("/api/trash", localTrash),
+  restore: (id) => change(`/api/trash/${id}/restore`, { method: "POST" }),
+  purge: (id) => change(`/api/trash/${id}`, { method: "DELETE" }),
+  emptyTrash: () => change("/api/trash", { method: "DELETE" }),
+  renameSetup: (id, name) => change(`/api/setups/${id}`, json("PATCH", { name })),
+  deleteSetup: (id) => change(`/api/setups/${id}`, { method: "DELETE" }),
+  updateProfile: (name) => onlineOnly("/api/account/profile", json("PATCH", { name })),
+  accounts: () => onlineOnly("/api/auth/list-accounts"),
   changeEmail: (newEmail) =>
-    call("/api/auth/change-email", json("POST", { newEmail, callbackURL: "/app/account" })),
+    onlineOnly("/api/auth/change-email", json("POST", { newEmail, callbackURL: "/app/account" })),
   changePassword: (currentPassword, newPassword, revokeOtherSessions) =>
-    call(
+    onlineOnly(
       "/api/auth/change-password",
       json("POST", { currentPassword, newPassword, revokeOtherSessions }),
     ),
-  signOutAll: () => call("/api/account/sign-out-all", { method: "POST" }),
-  deleteAccount: () => call("/api/account", json("DELETE", { confirm: "DELETE" })),
-  signOut: () => call("/api/auth/sign-out", json("POST", {})),
+  signOutAll: async () => {
+    await onlineOnly("/api/account/sign-out-all", { method: "POST" });
+    await wipeLocalData();
+  },
+  deleteAccount: async () => {
+    await onlineOnly("/api/account", json("DELETE", { confirm: "DELETE" }));
+    await wipeLocalData();
+  },
+  signOut: async () => {
+    await onlineOnly("/api/auth/sign-out", json("POST", {}));
+    await wipeLocalData();
+  },
 };
 
 export const thumbUrl = (id) => `/api/images/${id}/thumb`;
 export const fileUrl = (id) => `/api/images/${id}/file`;
+
+// Offline mode starts with the app; the first call also checks which account owns the saved copy
+api.me().catch(() => undefined).then(initOffline);

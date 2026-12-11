@@ -87,4 +87,5 @@ $("#addForm").onsubmit = (event) => {
   });
 };
 
+addEventListener("dd:reconnected", load);
 load();

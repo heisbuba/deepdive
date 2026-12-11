@@ -1,6 +1,7 @@
 import { api } from "./api.js";
 import { $, initialOf } from "./ui.js";
 import { confirmDialog } from "./confirm-dialog.js";
+import { flashNotice, isOffline } from "./offline.js";
 
 const root = document.documentElement;
 
@@ -111,6 +112,7 @@ export function initShell() {
   });
 
   $("#signOutButton").onclick = async () => {
+    if (isOffline()) return flashNotice("Sign out needs a connection");
     await api.signOut().catch(() => {});
     location.href = "/login";
   };
