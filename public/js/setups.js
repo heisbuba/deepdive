@@ -12,17 +12,16 @@ let setups = [];
 let editingId = null;
 let shouldFocusEdit = false;
 
-const sameId = (setup, id) => String(setup.id) === String(id);
-
 const setupRow = (setup) => {
-  const isEditing = sameId(setup, editingId);
-  const row = fromTemplate(isEditing ? "#setupEditTemplate" : "#setupRowTemplate", {
+  const row = fromTemplate(setup.id === editingId ? "#setupEditTemplate" : "#setupRowTemplate", {
     name: setup.name,
     count: `${setup.count} chart${setup.count === 1 ? "" : "s"}`,
   });
-  row.dataset.id = String(setup.id);
-  // Single source of truth for the color; .setup-swatch inherits it via var().
-  row.style.setProperty("--card-color", setup.color || "var(--dim)");
+  row.dataset.id = setup.id;
+  const color = setup.color || "var(--dim)";
+  row.style.setProperty("--card-color", color);
+  const swatch = row.querySelector(".setup-swatch");
+  if (swatch) swatch.style.background = color;
   return row;
 };
 
@@ -54,7 +53,6 @@ const run = (task) =>
 
 const stopEditing = () => {
   editingId = null;
-  shouldFocusEdit = false;
   render();
 };
 
@@ -67,13 +65,11 @@ rows.onclick = async (event) => {
     editingId = id;
     shouldFocusEdit = true;
     render();
-  } else if (action === "cancel") {
-    stopEditing();
-  } else if (action === "delete") {
-    const setup = setups.find((s) => sameId(s, id));
-    if (!setup) return;
+  } else if (action === "cancel") stopEditing();
+  else if (action === "delete") {
+    const { name } = setups.find((setup) => setup.id === id);
     const confirmed = await confirmDanger({
-      title: `Delete "${setup.name}"?`,
+      title: `Delete "${name}"?`,
       message: "Its charts stay in your library.",
       confirmLabel: "Delete setup",
     });
@@ -84,7 +80,7 @@ rows.onclick = async (event) => {
 rows.onsubmit = (event) => {
   event.preventDefault();
   const name = new FormData(event.target).get("name").trim();
-  if (name && editingId) run(() => api.renameSetup(editingId, name));
+  if (name) run(() => api.renameSetup(editingId, name));
 };
 
 rows.onkeydown = (event) => {
