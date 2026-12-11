@@ -1,84 +1,120 @@
-/* Setups management page. */
+/* Setups management page — Soft Elevated Cards (Option B, final clean) */
 
 @layer components {
-  .setup-list {
-    padding: 0.5rem 1.5rem;
+  .setup-grid {
+    display: grid;
+    grid-template-columns: repeat(auto-fill, minmax(16.5rem, 1fr));
+    gap: 0.875rem;
+
+    @media (width <= 480px) {
+      grid-template-columns: 1fr;
+      gap: 0.75rem;
+    }
+  }
+
+  /* Ensure [hidden] actually hides the grid */
+  .setup-grid[hidden] {
+    display: none !important;
+  }
+
+  .setup-card {
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+    padding: 1rem 1.125rem 0.875rem;
     border: 1px solid var(--border);
     border-radius: var(--radius-lg);
     background: var(--surface);
-
-    @media (width <= 820px) {
-      padding: 0.25rem 1rem;
-    }
+    box-shadow: 0 1px 2px rgb(0 0 0 / 0.12);
   }
 
-  .setup-row {
+  /* Edit state: single accent border, base elevation preserved */
+  .setup-card.is-editing {
+    border-color: var(--accent);
+  }
+
+  .setup-card-header {
     display: flex;
-    align-items: center;
-    flex-wrap: wrap;
-    gap: 0.5rem 0.875rem;
-    padding: 0.875rem 0;
-    border-bottom: 1px solid var(--border);
-
-    &:last-child {
-      border-bottom: 0;
-    }
-    i {
-      flex: none;
-      width: 0.875rem;
-      height: 0.875rem;
-      border-radius: 50%;
-    }
-  }
-  .setup-name {
-    flex: 1 1 8rem;
+    align-items: flex-start;
+    gap: 0.75rem;
     min-width: 0;
+  }
+
+  .setup-swatch {
+    flex: none;
+    width: 1.125rem;
+    height: 1.125rem;
+    margin-top: 0.2rem;
+    border-radius: 50%;
+    background: var(--card-color, var(--dim));
+  }
+
+  .setup-card-body {
+    flex: 1 1 auto;
+    min-width: 0;
+  }
+
+  .setup-name {
+    display: block;
     overflow: hidden;
     font-weight: 600;
+    font-size: var(--fs-md);
+    line-height: 1.35;
     text-overflow: ellipsis;
     white-space: nowrap;
   }
-  .setup-name-input {
-    flex: 1 1 8rem;
-    min-width: 0;
-    min-height: var(--control-h-sm);
-    padding: 0 0.75rem;
-    border: 1px solid var(--accent);
-    border-radius: var(--radius-sm);
-    background: var(--input);
+
+  .setup-count {
+    margin-top: 0.15rem;
+    color: var(--dim);
+    font-size: var(--fs-sm);
   }
+
   .setup-actions {
     display: flex;
     flex-wrap: wrap;
     gap: 0.5rem;
-    margin-left: auto;
-
-    .btn {
-      padding: 0.375rem 0.75rem;
-    }
-    @media (width <= 480px) {
-      flex-wrap: nowrap;
-
-      .btn {
-        flex: 0 0 auto;
-      }
-    }
+    margin-top: 0.125rem;
   }
 
+  /* Neutral border at rest; accent only while focused (covers mouse-clicked
+     programmatic focus, which :focus-visible would miss) */
+  .setup-name-input {
+    width: 100%;
+    min-height: var(--control-h-sm);
+    padding: 0 0.75rem;
+    border: 1px solid var(--border);
+    border-radius: var(--radius-sm);
+    background: var(--input);
+    font-weight: 600;
+  }
+
+  .setup-name-input:focus {
+    border-color: var(--accent);
+    outline: none;
+  }
+
+  /* Add form */
   .add-form {
     display: flex;
     flex-wrap: wrap;
     align-items: end;
     gap: 0.75rem;
+    margin-top: 0.25rem;
 
     > div {
-      flex: 1 1 12rem;
+      flex: 1 1 14rem;
     }
+
     @media (width <= 480px) {
       > .btn {
         flex: 1 1 auto;
         width: 100%;
       }
     }
+  }
+
+  .page-narrow > .empty-state {
+    margin-block: 0.5rem 1rem;
   }
 }
