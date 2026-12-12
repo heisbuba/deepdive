@@ -51,7 +51,6 @@ export const flashNotice = (text, kind = "notice") => {
 const goOffline = () => {
   if (offline && connectionTimer) return;
   offline = true;
-  document.documentElement.classList.add("offline");
   showOfflineStatus();
   clearInterval(connectionTimer);
   connectionTimer = setInterval(checkConnection, CONNECTION_CHECK_MS);
@@ -62,7 +61,6 @@ const goOnline = async () => {
   offline = false;
   clearInterval(connectionTimer);
   connectionTimer = undefined;
-  document.documentElement.classList.remove("offline");
   flashNotice("Back online", "online");
   dispatchEvent(new Event("dd:reconnected"));
   runSync(true);
@@ -135,7 +133,7 @@ export async function initOffline(user) {
   addEventListener("online", checkConnection);
   checkWhenReopened();
 
-  if (user?.email) await rememberOwner(user.email).catch(() => {});
+  if (user?.id) await rememberOwner(user.id).catch(() => {});
   await loadSnapshot();
 
   if (offline) {

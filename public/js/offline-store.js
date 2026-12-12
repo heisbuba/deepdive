@@ -34,8 +34,8 @@ const runInStore = async (mode, action) => {
   });
 };
 
-export const readValue = (key) => runInStore("readonly", (store) => store.get(key));
-export const writeValue = (key, value) => runInStore("readwrite", (store) => store.put(value, key));
+const readValue = (key) => runInStore("readonly", (store) => store.get(key));
+const writeValue = (key, value) => runInStore("readwrite", (store) => store.put(value, key));
 
 // undefined: not read yet. null: nothing saved.
 let savedLibrary;
@@ -147,10 +147,10 @@ export async function wipeLocalData() {
 }
 
 // A different account on the same device never sees the previous account's copy
-export async function rememberOwner(email) {
+export async function rememberOwner(userId) {
   const savedOwner = await readValue("owner").catch(() => null);
-  if (savedOwner && savedOwner !== email) await wipeLocalData();
-  await writeValue("owner", email);
+  if (savedOwner && savedOwner !== userId) await wipeLocalData();
+  await writeValue("owner", userId);
 }
 
 // ---- Reading the saved library ----
@@ -322,6 +322,7 @@ const saveSnapshotInBackground = () => {
   pendingSave = pendingSave
     .then(async () => {
       saveIsScheduled = false;
+      if (!savedLibrary) return; // another tab replaced the copy meanwhile
       await writeValue("snapshot", savedLibrary);
       copyChannel?.postMessage("saved");
     })

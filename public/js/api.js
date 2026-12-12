@@ -54,6 +54,7 @@ const serverReadsForced = () => {
 
 // Reads come from the copy on this device when it can be trusted, and from the server otherwise
 const read = async (url, readLocal) => {
+  await offlineReady;
   if (isOffline() || (!serverReadsForced() && (await hasTrustedCopy()))) return readLocal();
   try {
     return await call(url);
@@ -139,5 +140,5 @@ export const api = {
 export const thumbUrl = (id) => `/api/images/${id}/thumb`;
 export const fileUrl = (id) => `/api/images/${id}/file`;
 
-// Offline mode starts with the app; the first call also checks which account owns the saved copy
-api.me().catch(() => undefined).then(initOffline);
+// Offline mode starts with the app; reads wait until the saved copy is confirmed to belong to this user
+const offlineReady = api.me().catch(() => undefined).then(initOffline).catch(() => {});
