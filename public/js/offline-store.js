@@ -2,7 +2,11 @@
 import { normalizeTimeframe, parseTimeframe } from "./timeframe.js";
 
 const DATABASE_NAME = "deepdive-offline";
-const STORE_NAME = "keyvalue";
+const DATABASE_VERSION = 2;
+const SETTINGS_STORE = "keyvalue";
+const CHARTS_STORE = "charts";
+const BOTH_STORES = [SETTINGS_STORE, CHARTS_STORE];
+const LIBRARY_KEY = "library";
 const SESSION_CHECK_KEY = "deepdive-library-checked";
 const COPY_CHANNEL_NAME = "deepdive-library-copy";
 const FULL_DOWNLOAD_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
@@ -12,20 +16,28 @@ const SAVED_CACHES = ["dd-pages", "dd-thumbs", "dd-files"];
 
 const openDatabase = () =>
   new Promise((resolve, reject) => {
-    const request = indexedDB.open(DATABASE_NAME, 1);
-    request.onupgradeneeded = () => request.result.createObjectStore(STORE_NAME);
+    const request = indexedDB.open(DATABASE_NAME, DATABASE_VERSION);
+    request.onupgradeneeded = ({ oldVersion }) => {
+      if (oldVersion < 1) request.result.createObjectStore(SETTINGS_STORE);
+      if (oldVersion < 2) {
+        request.result.createObjectStore(CHARTS_STORE, { keyPath: "id" });
+        // Version 1 kept the whole library as one value; it is dropped and downloaded again
+        request.transaction.objectStore(SETTINGS_STORE).delete("snapshot");
+      }
+    };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 
-const runInStore = async (mode, action) => {
+// The action gets one store per name and returns a request, or a list of requests, whose results come back
+const runInStores = async (storeNames, mode, action) => {
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
-    const transaction = database.transaction(STORE_NAME, mode);
-    const request = action(transaction.objectStore(STORE_NAME));
+    const transaction = database.transaction(storeNames, mode);
+    const requests = action(...[storeNames].flat().map((name) => transaction.objectStore(name)));
     transaction.oncomplete = () => {
       database.close();
-      resolve(request.result);
+      resolve(Array.isArray(requests) ? requests.map((request) => request.result) : requests?.result);
     };
     transaction.onerror = transaction.onabort = () => {
       database.close();
@@ -34,20 +46,91 @@ const runInStore = async (mode, action) => {
   });
 };
 
+const runInStore = (mode, action) => runInStores(SETTINGS_STORE, mode, action);
 const readValue = (key) => runInStore("readonly", (store) => store.get(key));
 const writeValue = (key, value) => runInStore("readwrite", (store) => store.put(value, key));
+
+// The saved library is one record per chart, plus one record for the rest (setups, counts, usage, marker).
+// The copy in memory has the shape of the server's snapshot: { marker, usage, overview, images, trash }.
+const newestFirst = (a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1);
+const newestTrashedFirst = (a, b) => b.deleted_at - a.deleted_at || newestFirst(a, b);
+const sortCharts = (library) => {
+  library.images.sort(newestFirst);
+  library.trash.images.sort(newestTrashedFirst);
+};
+
+const libraryRecord = ({ images, trash, ...rest }) => ({ ...rest, retentionDays: trash.retentionDays });
+
+const assembleLibrary = ({ retentionDays, ...rest }, charts) => {
+  const library = {
+    ...rest,
+    images: charts.filter((chart) => chart.deleted_at == null),
+    trash: { images: charts.filter((chart) => chart.deleted_at != null), retentionDays },
+  };
+  sortCharts(library);
+  return library;
+};
+
+const readSavedLibrary = async () => {
+  const [record, charts] = await runInStores(BOTH_STORES, "readonly", (settings, chartStore) => [
+    settings.get(LIBRARY_KEY),
+    chartStore.getAll(),
+  ]);
+  return record ? assembleLibrary(record, charts) : null;
+};
+
+// Replaces everything in one transaction, so an interrupted save leaves the old copy as it was
+const saveWholeLibrary = (library) =>
+  runInStores(BOTH_STORES, "readwrite", (settings, chartStore) => {
+    chartStore.clear();
+    for (const chart of [...library.images, ...library.trash.images]) chartStore.put(chart);
+    settings.put(libraryRecord(library), LIBRARY_KEY);
+    settings.put(false, "stale");
+  });
+
+// Charts changed, moved or removed since the last save; only these are written
+const touchedChartIds = new Set();
+const touch = (chartOrId) => touchedChartIds.add(typeof chartOrId === "string" ? chartOrId : chartOrId.id);
+
+const saveTouchedCharts = (library) => {
+  const chartsById = new Map([...library.images, ...library.trash.images].map((chart) => [chart.id, chart]));
+  const ids = [...touchedChartIds];
+  touchedChartIds.clear();
+  return runInStores(BOTH_STORES, "readwrite", (settings, chartStore) => {
+    for (const id of ids) {
+      const chart = chartsById.get(id);
+      if (chart) chartStore.put(chart);
+      else chartStore.delete(id);
+    }
+    settings.put(libraryRecord(library), LIBRARY_KEY);
+  });
+};
 
 // undefined: not read yet. null: nothing saved.
 let savedLibrary;
 let lastSyncedAt = null;
 let copyIsStale = false;
 
-export const loadSnapshot = async () => {
-  if (savedLibrary === undefined) {
-    savedLibrary = (await readValue("snapshot").catch(() => null)) ?? null;
-    lastSyncedAt = (await readValue("syncedAt").catch(() => null)) ?? savedLibrary?.savedAt ?? null;
-    copyIsStale = Boolean(await readValue("stale").catch(() => false));
+let copyVersion = 0; // goes up each time another tab replaces the saved copy
+let loadingCopy;
+
+// Reads again if another tab saved meanwhile, so an older copy is never kept
+const loadCopyFromDisk = async () => {
+  for (;;) {
+    const version = copyVersion;
+    const library = await readSavedLibrary().catch(() => null);
+    const syncedAt = await readValue("syncedAt").catch(() => null);
+    const stale = Boolean(await readValue("stale").catch(() => false));
+    if (version !== copyVersion) continue;
+    savedLibrary = library;
+    lastSyncedAt = syncedAt ?? library?.savedAt ?? null;
+    copyIsStale = stale;
+    return;
   }
+};
+
+export const loadSnapshot = async () => {
+  while (savedLibrary === undefined) await (loadingCopy ??= loadCopyFromDisk().finally(() => (loadingCopy = undefined)));
   return savedLibrary;
 };
 
@@ -63,6 +146,8 @@ const announceCopyChanged = () => dispatchEvent(new Event("dd:library-updated"))
 if (copyChannel) {
   copyChannel.onmessage = () => {
     savedLibrary = undefined;
+    copyVersion += 1;
+    touchedChartIds.clear();
     announceCopyChanged();
   };
 }
@@ -88,8 +173,9 @@ async function downloadSnapshot() {
   const response = await fetch("/api/library/snapshot", { cache: "no-store" });
   if (!response.ok) return false;
   savedLibrary = { ...(await response.json()), savedAt: Date.now() };
-  await writeValue("snapshot", savedLibrary);
-  await writeValue("stale", false);
+  sortCharts(savedLibrary);
+  touchedChartIds.clear();
+  await saveWholeLibrary(savedLibrary);
   copyIsStale = false;
   await rememberSyncTime();
   copyChannel?.postMessage("saved");
@@ -142,7 +228,11 @@ export async function wipeLocalData() {
   savedLibrary = null;
   lastSyncedAt = null;
   copyIsStale = false;
-  await runInStore("readwrite", (store) => store.clear()).catch(() => {});
+  touchedChartIds.clear();
+  await runInStores(BOTH_STORES, "readwrite", (settings, chartStore) => {
+    settings.clear();
+    chartStore.clear();
+  }).catch(() => {});
   await Promise.all(SAVED_CACHES.map((name) => caches.delete(name))).catch(() => {});
 }
 
@@ -306,24 +396,25 @@ const changeSnapshot = (applyChange) => {
       if (!saved) return;
       applyChange(saved);
       recountOverview(saved);
-      saveSnapshotInBackground();
+      saveChangesInBackground();
     })
     .catch(() => {
       savedLibrary = undefined;
+      touchedChartIds.clear();
       return markSnapshotStale().catch(() => {});
     });
   return pendingChange;
 };
 
 // Saving to IndexedDB happens after the change is visible; several changes in a row are saved once
-const saveSnapshotInBackground = () => {
+const saveChangesInBackground = () => {
   if (saveIsScheduled) return;
   saveIsScheduled = true;
   pendingSave = pendingSave
     .then(async () => {
       saveIsScheduled = false;
       if (!savedLibrary) return; // another tab replaced the copy meanwhile
-      await writeValue("snapshot", savedLibrary);
+      await saveTouchedCharts(savedLibrary);
       copyChannel?.postMessage("saved");
     })
     .catch(() => markSnapshotStale().catch(() => {}));
@@ -342,6 +433,7 @@ export const applyChartEdit = (id, body) =>
     if ("notes" in body) chart.notes = typeof body.notes === "string" ? body.notes.slice(0, 5000) : "";
     if ("setups" in body) chart.setups = setupSummaries(saved, Array.isArray(body.setups) ? body.setups : []);
     chart.updated_at = nowSeconds();
+    touch(chart);
   });
 
 export const applyBulkTrash = (target) =>
@@ -351,6 +443,8 @@ export const applyBulkTrash = (target) =>
     const deletedAt = nowSeconds();
     saved.images = saved.images.filter((chart) => !movedIds.has(chart.id));
     saved.trash.images = [...movedCharts.map((chart) => ({ ...chart, deleted_at: deletedAt })), ...saved.trash.images];
+    saved.trash.images.sort(newestTrashedFirst);
+    movedCharts.forEach(touch);
   });
 
 export const applyTrashed = (id) => applyBulkTrash({ ids: [id] });
@@ -364,13 +458,15 @@ export const applyRestore = (id) =>
     delete chart.deleted_at;
     chart.setups = setupSummaries(saved, chart.setups.map((setup) => setup.id));
     saved.images.push(chart);
-    saved.images.sort((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1));
+    saved.images.sort(newestFirst);
+    touch(chart);
   });
 
 // Deleting for good frees the chart's space in the usage numbers
 const removeFromTrash = (saved, shouldRemove) => {
   const removedCharts = saved.trash.images.filter(shouldRemove);
   saved.trash.images = saved.trash.images.filter((chart) => !shouldRemove(chart));
+  removedCharts.forEach(touch);
   const freedBytes = removedCharts.reduce((total, chart) => total + (chart.size_bytes ?? 0), 0);
   saved.usage.count = Math.max(saved.usage.count - removedCharts.length, 0);
   saved.usage.bytes = Math.max(saved.usage.bytes - freedBytes, 0);
@@ -388,6 +484,7 @@ export const applyBulkSetups = (target, { add = [], remove = [] }) =>
       }
       chart.setups = chart.setups.filter((setup) => !remove.includes(setup.id));
       chart.setups.sort(byName);
+      touch(chart);
     }
   });
 
@@ -405,8 +502,10 @@ export const applySetupRenamed = (id, name) =>
     setup.name = name.trim().slice(0, 30);
     saved.overview.setups.sort(byName);
     for (const chart of [...saved.images, ...saved.trash.images]) {
+      if (!chart.setups.some((chartSetup) => chartSetup.id === id)) continue;
       for (const chartSetup of chart.setups) if (chartSetup.id === id) chartSetup.name = setup.name;
       chart.setups.sort(byName);
+      touch(chart);
     }
   });
 
@@ -414,7 +513,9 @@ export const applySetupDeleted = (id) =>
   changeSnapshot((saved) => {
     saved.overview.setups = saved.overview.setups.filter((setup) => setup.id !== id);
     for (const chart of [...saved.images, ...saved.trash.images]) {
+      if (!chart.setups.some((setup) => setup.id === id)) continue;
       chart.setups = chart.setups.filter((setup) => setup.id !== id);
+      touch(chart);
     }
   });
 
@@ -426,6 +527,7 @@ const mergeChanges = (saved, changes) => {
   );
 
   const changedIds = new Set([...changes.charts.map((chart) => chart.id), ...changes.removedChartIds]);
+  changedIds.forEach(touch);
   saved.images = saved.images.filter((chart) => !changedIds.has(chart.id));
   saved.trash.images = saved.trash.images.filter((chart) => !changedIds.has(chart.id));
 
@@ -441,10 +543,11 @@ const mergeChanges = (saved, changes) => {
 
   // Setup names and colors can have changed for charts that were not touched
   for (const chart of [...saved.images, ...saved.trash.images]) {
-    chart.setups = chart.setups.map((setup) => setupById.get(setup.id)).filter(Boolean).sort(byName);
+    const setups = chart.setups.map((setup) => setupById.get(setup.id)).filter(Boolean).sort(byName);
+    if (JSON.stringify(setups) !== JSON.stringify(chart.setups)) touch(chart);
+    chart.setups = setups;
   }
-  saved.images.sort((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1));
-  saved.trash.images.sort((a, b) => b.deleted_at - a.deleted_at);
+  sortCharts(saved);
   if (changes.usage) saved.usage = changes.usage;
   saved.marker = changes.marker;
 };
