@@ -1,7 +1,6 @@
-// Deepdive service worker: keeps the app and the charts you view available offline.
-// Account and library data come from the API and are never stored here.
+// Deepdive service worker
 
-const SHELL_VERSION = "v2";
+const SHELL_VERSION = "v2.0";
 const SHELL_CACHE = `dd-shell-${SHELL_VERSION}`;
 const PAGES_CACHE = "dd-pages";
 const THUMBNAILS_CACHE = "dd-thumbs";
@@ -19,7 +18,8 @@ const INSTALL_FILES = [
 ];
 
 const STORAGE_BUDGET_BYTES = 150 * 1024 * 1024;
-const APP_SAVED_MARKER = "/__app-saved";
+// Kept in the pages cache, so wiping the saved pages also resets it
+const APP_SAVED_MARKER = `/__app-saved/${SHELL_VERSION}`;
 const APP_SAVE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const PAGE_TIMEOUT_MS = 6000;
 
@@ -135,8 +135,9 @@ async function openChartImage(event, cacheName) {
   if (savedImage) return savedImage;
   const response = await fetch(event.request);
   if (response.status === 200) {
-    await imageCache.put(event.request.url, response.clone());
-    event.waitUntil(removeOldestImagesOverBudget());
+    event.waitUntil(
+      imageCache.put(event.request.url, response.clone()).catch(() => {}).finally(removeOldestImagesOverBudget),
+    );
   }
   return response;
 }
@@ -171,7 +172,7 @@ async function removeOldestImagesOverBudget() {
 async function saveAppForOffline() {
   const pagesCache = await caches.open(PAGES_CACHE);
   const shellCache = await caches.open(SHELL_CACHE);
-  const savedMarker = await shellCache.match(APP_SAVED_MARKER);
+  const savedMarker = await pagesCache.match(APP_SAVED_MARKER);
   if (savedMarker && Date.now() - Number(await savedMarker.text()) < APP_SAVE_INTERVAL_MS) return;
   const queue = [];
   const queued = new Set();
@@ -204,5 +205,5 @@ async function saveAppForOffline() {
       for (const [, reference] of (await response.text()).matchAll(IMPORT_REFERENCE)) enqueue(reference, href);
     }
   }
-  if (savedPageCount) await shellCache.put(APP_SAVED_MARKER, new Response(String(Date.now())));
+  if (savedPageCount) await pagesCache.put(APP_SAVED_MARKER, new Response(String(Date.now())));
 }
