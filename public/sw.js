@@ -1,6 +1,5 @@
 // Deepdive service worker
-
-const SHELL_VERSION = "v2.0";
+const SHELL_VERSION = "v2";
 const SHELL_CACHE = `dd-shell-${SHELL_VERSION}`;
 const PAGES_CACHE = "dd-pages";
 const THUMBNAILS_CACHE = "dd-thumbs";
@@ -128,12 +127,13 @@ async function openFont(request) {
   return response;
 }
 
-// Charts never change once uploaded, so a saved copy is used first and kept after the first view
+// Charts never change once uploaded, so a saved copy is used first and kept after the first view.
+// The download skips the browser's own HTTP cache, so each chart is stored once, here.
 async function openChartImage(event, cacheName) {
   const imageCache = await caches.open(cacheName);
   const savedImage = await imageCache.match(event.request.url);
   if (savedImage) return savedImage;
-  const response = await fetch(event.request);
+  const response = await fetch(event.request, { cache: "no-store" });
   if (response.status === 200) {
     event.waitUntil(
       imageCache.put(event.request.url, response.clone()).catch(() => {}).finally(removeOldestImagesOverBudget),
