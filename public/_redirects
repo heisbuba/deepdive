@@ -1,0 +1,7 @@
+# Short addresses for the pages in /pages
+/contact /pages/contact 200
+/privacy /pages/privacy 200
+/terms /pages/terms 200
+/contact/ /contact 301
+/privacy/ /privacy 301
+/terms/ /terms 301

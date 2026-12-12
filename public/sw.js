@@ -1,5 +1,5 @@
 // Deepdive service worker
-const SHELL_VERSION = "v2";
+const SHELL_VERSION = "v3";
 const SHELL_CACHE = `dd-shell-${SHELL_VERSION}`;
 const PAGES_CACHE = "dd-pages";
 const THUMBNAILS_CACHE = "dd-thumbs";
@@ -13,7 +13,7 @@ const INSTALL_FILES = [
   "/css/tokens.css",
   "/js/theme.js",
   "/fonts/inter-var.woff2",
-  "/favicon.svg",
+  "/icons/favicon.svg",
 ];
 
 const STORAGE_BUDGET_BYTES = 150 * 1024 * 1024;
@@ -25,7 +25,7 @@ const PAGE_TIMEOUT_MS = 6000;
 const CHART_IMAGE_PATH = /^\/api\/images\/[^/]+\/(thumb|file)$/;
 const SAVED_PAGE_PATH = /^\/app(\/(setups|trash))?\/?$/;
 const SHELL_FILE_PATH =
-  /^\/(css|js)\/|^\/(icons\.svg|favicon\.svg|favicon\.ico|apple-touch-icon\.png|site\.webmanifest)$/;
+  /^\/(css|js|icons)\/|^\/(favicon\.ico|site\.webmanifest)$/;
 
 // File references inside saved pages and scripts
 const ASSET_REFERENCE = /(?:href|src)="(\/[^"#?]+\.(?:css|js|svg|png|ico|woff2|webmanifest))(?:[#?][^"]*)?"/g;

@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Deepdive: Trading Deep Dive Platform</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#151a1e" />
     <script src="/js/pwa.js" defer></script>
@@ -30,8 +30,8 @@
       <div class="site-actions">
         <a class="signin-link" href="/login">Sign in</a>
         <button class="menu-btn" type="button" popovertarget="mobileMenu" aria-label="Menu">
-          <svg class="icon icon-menu" aria-hidden="true"><use href="/icons.svg#menu" /></svg>
-          <svg class="icon icon-close" aria-hidden="true"><use href="/icons.svg#close" /></svg>
+          <svg class="icon icon-menu" aria-hidden="true"><use href="/icons/icons.svg#menu" /></svg>
+          <svg class="icon icon-close" aria-hidden="true"><use href="/icons/icons.svg#close" /></svg>
         </button>
       </div>
       <nav id="mobileMenu" class="mobile-menu" popover aria-label="Menu">
@@ -48,61 +48,20 @@
         <h1>Study your own setups</h1>
         <p>Upload chart screenshots, group them by setup, add notes, and review them later.</p>
         <div class="action-row">
-          <a class="btn" href="/login?mode=signup">Start free <svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-right" /></svg></a
+          <a class="btn" href="/login?mode=signup">Start free <svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#arrow-right" /></svg></a
           ><a class="btn ghost" href="#how">How it works</a>
         </div>
       </section>
-      <section id="charts" class="chart-showcase" aria-label="Chart examples">
-        <div class="chart-slider" data-chart-slider>
-          <ul class="slider-track" tabindex="0" aria-label="Example charts">
-            <li class="slider-slide">
-              <figure>
-                <img
-                  src="/img/showcase/chart-1.webp"
-                  width="1600"
-                  height="900"
-                  alt="Annotated chart of a breakout above resistance followed by a retest"
-                />
-                <figcaption><strong>Breakout and retest</strong><span>Resistance flips to support</span></figcaption>
-              </figure>
-            </li>
-            <li class="slider-slide">
-              <figure>
-                <img
-                  src="/img/showcase/chart-2.webp"
-                  width="1600"
-                  height="900"
-                  loading="lazy"
-                  alt="Annotated chart of a liquidity sweep below support and a reclaim"
-                />
-                <figcaption><strong>Liquidity sweep and reclaim</strong><span>Stops taken, level won back</span></figcaption>
-              </figure>
-            </li>
-            <li class="slider-slide">
-              <figure>
-                <img
-                  src="/img/showcase/chart-3.webp"
-                  width="1600"
-                  height="900"
-                  loading="lazy"
-                  alt="Annotated chart of an uptrend pulling back to a trendline"
-                />
-                <figcaption><strong>Trend pullback</strong><span>Entry at the rising trendline</span></figcaption>
-              </figure>
-            </li>
-          </ul>
-          <button class="icon-btn slider-button slider-previous" type="button" aria-label="Previous chart">
-            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-left" /></svg>
-          </button>
-          <button class="icon-btn slider-button slider-next" type="button" aria-label="Next chart">
-            <svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right" /></svg>
-          </button>
-          <div class="slider-dots">
-            <button type="button" aria-label="Show chart 1"></button>
-            <button type="button" aria-label="Show chart 2"></button>
-            <button type="button" aria-label="Show chart 3"></button>
-          </div>
-        </div>
+      <section id="charts" class="chart-showcase" aria-label="Chart example">
+        <figure>
+          <img
+            src="/img/showcase/chart-1.webp"
+            width="1366"
+            height="768"
+            alt="TwoStrangers 1h chart with entry at a demand zone, stop below it and target at 1.59M"
+          />
+          <figcaption><strong>Demand zone retest</strong><span>Back to where the move started</span></figcaption>
+        </figure>
       </section>
       <section id="how" class="how-it-works">
         <h2>How it works</h2>
@@ -134,23 +93,23 @@
         <h2>Questions traders ask</h2>
         <div class="faq-list">
           <details name="faq">
-            <summary>Is it free?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <summary>Is it free?<svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#chevron-down" /></svg></summary>
             <p>Yes. An account costs nothing and includes up to 2,000 charts, 1 GB of screenshots and 50 setups.</p>
           </details>
           <details name="faq">
-            <summary>Is it safe to sign in?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <summary>Is it safe to sign in?<svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#chevron-down" /></svg></summary>
             <p>You sign in with Google or an email and password. Deepdive never asks for a wallet, exchange keys or any access to your trading accounts. It only stores the screenshots and notes you add.</p>
           </details>
           <details name="faq">
-            <summary>Which platforms can my screenshots come from?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <summary>Which platforms can my screenshots come from?<svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#chevron-down" /></svg></summary>
             <p>Any of them. TradingView, your exchange, a trading terminal or your phone. Upload an image up to 10 MB or paste one straight from your clipboard.</p>
           </details>
           <details name="faq">
-            <summary>Who can see my charts?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <summary>Who can see my charts?<svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#chevron-down" /></svg></summary>
             <p>Only you. Your charts, setups and notes stay private to your account.</p>
           </details>
           <details name="faq">
-            <summary>Which markets does it work for?<svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-down" /></svg></summary>
+            <summary>Which markets does it work for?<svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#chevron-down" /></svg></summary>
             <p>All of them. Crypto, forex, stocks or futures. Deepdive stores screenshots, so it doesn't matter where the chart came from.</p>
           </details>
         </div>
@@ -160,7 +119,7 @@
           <h2>One place for your chart study</h2>
           <p>Because pattern recognition and the market feel aren't built in one day.</p>
           <div class="action-row">
-            <a class="btn" href="/login?mode=signup">Start free <svg class="icon" aria-hidden="true"><use href="/icons.svg#arrow-right" /></svg></a>
+            <a class="btn" href="/login?mode=signup">Start free <svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#arrow-right" /></svg></a>
           </div>
         </div>
       </section>
