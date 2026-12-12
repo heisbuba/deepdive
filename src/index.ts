@@ -28,11 +28,10 @@ app.route("/api/account", account);
 
 app.get("/api/me", requireUser, (c) => c.json(c.get("user")));
 
-// Connection check for offline mode; touches no database
+// Connection check for offline mode
 app.get("/api/health", (c) => c.body(null, 204));
 
-// Signed-in users skip the landing and sign-in pages entirely. The redirect is
-// sent before any HTML, so there is no flash of the marketing page.
+// Redirect signed-in users to app dashboard
 const guestPage = async (c: Context<Env>) => {
   const { headers } = c.req.raw;
   if (hasSessionCookie(headers) && (await auth.api.getSession({ headers }))) {
@@ -49,6 +48,7 @@ app.on("GET", ["/", "/login"], guestPage);
 
 // The page carries the signed-in user, so the browser needs no separate /api/me call.
 // "<" is escaped so a display name can never close the script tag.
+
 const embedUser = (asset: Response, user: object) =>
   new HTMLRewriter()
     .on("head", {
@@ -80,7 +80,7 @@ app.get("/app/*", async (c) => {
   const page = new Response(rewritten.body, rewritten);
   for (const header of ["Content-Length", "ETag", "Last-Modified"]) page.headers.delete(header);
   page.headers.set("Cache-Control", "private, no-store");
-  // Send the refreshed session cache cookie so the page's API calls skip the database lookup
+  // Skip api's db lookup by sending refreshed session cache cookie
   for (const cookie of headers.getSetCookie()) page.headers.append("Set-Cookie", cookie);
   return page;
 });
