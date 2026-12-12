@@ -6,9 +6,13 @@ import { requireUser, type UserEnv } from "../lib/session";
 import { getSetupsOverview } from "../lib/setup-queries";
 import { getUsageSummary } from "../lib/usage";
 
+// More changed items than this and a device downloads the whole library instead
+const MAX_CHANGES_PER_SYNC = 500;
+
 type SetupSummary = { id: string; name: string; color: string | null };
 type ChartRow = { id: string };
 type SetupLink = { image_id: string; setup_id: string };
+type ChangeRow = { kind: string; item_id: string };
 
 // Everything the library page needs on load, in one request
 const library = new Hono<UserEnv>();
@@ -28,9 +32,11 @@ library.get("/", async (c) => {
 // Counts are worked out here from the rows already read, so no extra queries run.
 library.get("/snapshot", async (c) => {
   const userId = c.get("userId");
-  const [usage, [setupRows, chartRows, linkRows, trashRows]] = await Promise.all([
+  const [usage, [markerRows, setupRows, chartRows, linkRows, trashRows]] = await Promise.all([
     getUsageSummary(userId),
     env.DB.batch([
+      // Read first, in the same batch, so nothing is missed between this and the data below
+      env.DB.prepare("SELECT COALESCE(MAX(seq), 0) AS marker FROM changes WHERE user_id = ?").bind(userId),
       env.DB.prepare("SELECT id, name, color FROM setups WHERE user_id = ? ORDER BY name").bind(userId),
       env.DB.prepare(
         `SELECT id, filename, title, symbol, timeframe, notes, size_bytes, width, height, created_at, updated_at
@@ -67,6 +73,7 @@ library.get("/snapshot", async (c) => {
 
   c.header("Cache-Control", "private, no-store");
   return c.json({
+    marker: (markerRows.results[0] as { marker: number }).marker,
     overview: {
       setups: setups.map((setup) => ({ ...setup, count: chartsPerSetup.get(setup.id) ?? 0 })),
       total: charts.length,
@@ -79,6 +86,68 @@ library.get("/snapshot", async (c) => {
       images: (trashRows.results as ChartRow[]).map((chart) => ({ ...chart, setups: setupsByChart.get(chart.id) ?? [] })),
       retentionDays: LIMITS.trashDays,
     },
+  });
+});
+
+// What changed since a device last looked: the current state of just those charts and setups
+library.get("/changes", async (c) => {
+  const userId = c.get("userId");
+  const since = Number(c.req.query("since"));
+  if (!Number.isInteger(since) || since < 0) return c.json({ reset: true });
+
+  const [markerRows, changeRows] = await env.DB.batch([
+    env.DB.prepare("SELECT COALESCE(MAX(seq), 0) AS marker FROM changes WHERE user_id = ?").bind(userId),
+    env.DB.prepare(
+      "SELECT kind, item_id FROM changes WHERE user_id = ? AND seq > ? GROUP BY kind, item_id LIMIT ?",
+    ).bind(userId, since, MAX_CHANGES_PER_SYNC + 1),
+  ]);
+  const marker = (markerRows.results[0] as { marker: number }).marker;
+  const changes = changeRows.results as ChangeRow[];
+
+  c.header("Cache-Control", "private, no-store");
+  if (since > marker || changes.length > MAX_CHANGES_PER_SYNC) return c.json({ reset: true });
+  if (!changes.length) return c.json({ reset: false, marker, charts: [], removedChartIds: [] });
+
+  const changedChartIds = changes.filter((change) => change.kind === "chart").map((change) => change.item_id);
+  const setupsChanged = changes.some((change) => change.kind === "setup");
+  const chartIdsJson = JSON.stringify(changedChartIds);
+
+  const [usage, [chartRows, linkRows, setupRows]] = await Promise.all([
+    getUsageSummary(userId),
+    env.DB.batch([
+      env.DB.prepare(
+        `SELECT id, filename, title, symbol, timeframe, notes, size_bytes, width, height, created_at, updated_at, deleted_at
+         FROM images WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))`,
+      ).bind(userId, chartIdsJson),
+      env.DB.prepare(
+        "SELECT image_id, setup_id FROM setup_tags WHERE image_id IN (SELECT value FROM json_each(?))",
+      ).bind(chartIdsJson),
+      env.DB.prepare(
+        setupsChanged
+          ? "SELECT id, name, color FROM setups WHERE user_id = ? ORDER BY name"
+          : "SELECT id, name, color FROM setups WHERE 0 AND user_id = ?",
+      ).bind(userId),
+    ]),
+  ]);
+
+  const setupIdsByChart = new Map<string, string[]>();
+  for (const { image_id, setup_id } of linkRows.results as SetupLink[]) {
+    setupIdsByChart.set(image_id, [...(setupIdsByChart.get(image_id) ?? []), setup_id]);
+  }
+  const charts = (chartRows.results as ChartRow[]).map((chart) => ({
+    ...chart,
+    setupIds: setupIdsByChart.get(chart.id) ?? [],
+  }));
+  const foundIds = new Set(charts.map((chart) => chart.id));
+
+  return c.json({
+    reset: false,
+    marker,
+    usage,
+    charts,
+    removedChartIds: changedChartIds.filter((id) => !foundIds.has(id)),
+    // Only sent when a setup changed; otherwise the device keeps the setups it has
+    setups: setupsChanged ? setupRows.results : undefined,
   });
 });
 
