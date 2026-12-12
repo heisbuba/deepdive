@@ -35,3 +35,14 @@ export async function purge(where: string, args: unknown[]): Promise<number> {
 
 export const purgeExpired = () =>
   purge("deleted_at IS NOT NULL AND deleted_at < unixepoch() - ?", [LIMITS.trashDays * 86400]);
+
+const CHANGE_LOG_DAYS = 60;
+
+// Each user's newest entry stays, so a device's marker never ends up ahead of the server's
+export const pruneChangeLog = () =>
+  env.DB.prepare(
+    `DELETE FROM changes WHERE changed_at < unixepoch() - ?
+     AND seq NOT IN (SELECT MAX(seq) FROM changes GROUP BY user_id)`,
+  )
+    .bind(CHANGE_LOG_DAYS * 86400)
+    .run();
