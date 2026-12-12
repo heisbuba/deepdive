@@ -70,4 +70,5 @@ $("#emptyTrashButton").onclick = async () => {
 };
 
 addEventListener("dd:reconnected", load);
+addEventListener("dd:library-updated", load);
 load();

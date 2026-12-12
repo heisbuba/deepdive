@@ -3,7 +3,9 @@ import { normalizeTimeframe, parseTimeframe } from "./timeframe.js";
 
 const DATABASE_NAME = "deepdive-offline";
 const STORE_NAME = "keyvalue";
-const REFRESH_AFTER_MS = 24 * 60 * 60 * 1000;
+const SESSION_CHECK_KEY = "deepdive-library-checked";
+const COPY_CHANNEL_NAME = "deepdive-library-copy";
+const FULL_DOWNLOAD_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 const DEFAULT_PAGE_SIZE = 48;
 const MAX_PAGE_SIZE = 100;
 const SAVED_CACHES = ["dd-pages", "dd-thumbs", "dd-files"];
@@ -37,35 +39,109 @@ export const writeValue = (key, value) => runInStore("readwrite", (store) => sto
 
 // undefined: not read yet. null: nothing saved.
 let savedLibrary;
+let lastSyncedAt = null;
+let copyIsStale = false;
 
 export const loadSnapshot = async () => {
-  if (savedLibrary === undefined) savedLibrary = (await readValue("snapshot").catch(() => null)) ?? null;
+  if (savedLibrary === undefined) {
+    savedLibrary = (await readValue("snapshot").catch(() => null)) ?? null;
+    lastSyncedAt = (await readValue("syncedAt").catch(() => null)) ?? savedLibrary?.savedAt ?? null;
+    copyIsStale = Boolean(await readValue("stale").catch(() => false));
+  }
   return savedLibrary;
 };
 
-export const snapshotSavedAt = () => savedLibrary?.savedAt ?? null;
+// A copy that can answer library reads: saved with a marker and not flagged as out of date
+export const hasTrustedCopy = async () => {
+  const saved = await loadSnapshot();
+  return Boolean(saved) && saved.marker !== undefined && !copyIsStale;
+};
+
+// Other tabs reload their copy when one tab saves, and pages redraw when the copy changes
+const copyChannel = "BroadcastChannel" in globalThis ? new BroadcastChannel(COPY_CHANNEL_NAME) : null;
+const announceCopyChanged = () => dispatchEvent(new Event("dd:library-updated"));
+if (copyChannel) {
+  copyChannel.onmessage = () => {
+    savedLibrary = undefined;
+    announceCopyChanged();
+  };
+}
+
+const wasCheckedThisSession = () => {
+  try {
+    return sessionStorage.getItem(SESSION_CHECK_KEY) === "1";
+  } catch {
+    return false;
+  }
+};
+const markCheckedThisSession = () => {
+  try {
+    sessionStorage.setItem(SESSION_CHECK_KEY, "1");
+  } catch {}
+};
+
+// When this device last confirmed its copy with the server
+export const snapshotSavedAt = () => lastSyncedAt;
 
 // Download the whole library and save it. False when the server refuses.
-export async function downloadSnapshot() {
+async function downloadSnapshot() {
   const response = await fetch("/api/library/snapshot", { cache: "no-store" });
   if (!response.ok) return false;
   savedLibrary = { ...(await response.json()), savedAt: Date.now() };
   await writeValue("snapshot", savedLibrary);
   await writeValue("stale", false);
+  copyIsStale = false;
+  await rememberSyncTime();
+  copyChannel?.postMessage("saved");
   return true;
 }
 
-export const markSnapshotStale = () => writeValue("stale", true);
-
-export const needsRefresh = async () => {
-  const saved = await loadSnapshot();
-  if (!saved || Date.now() - saved.savedAt > REFRESH_AFTER_MS) return true;
-  return Boolean(await readValue("stale").catch(() => false));
+const markSnapshotStale = () => {
+  copyIsStale = true;
+  return writeValue("stale", true);
 };
+
+const rememberSyncTime = async () => {
+  lastSyncedAt = Date.now();
+  markCheckedThisSession();
+  await writeValue("syncedAt", lastSyncedAt);
+};
+
+// Download everything; pages that were already showing the old copy are told to redraw
+const downloadAndAnnounce = async (pagesShowTheCopy) => {
+  const downloaded = await downloadSnapshot();
+  if (downloaded && pagesShowTheCopy) announceCopyChanged();
+  return downloaded;
+};
+
+// Bring the saved copy up to date. Normally this only asks the server what changed, once per app open;
+// the whole library is downloaded the first time, after a failed update, or after a month away.
+export async function syncLibrary({ force = false } = {}) {
+  const saved = await loadSnapshot();
+  const hadTrustedCopy = await hasTrustedCopy();
+  if (!hadTrustedCopy || Date.now() - (lastSyncedAt ?? 0) > FULL_DOWNLOAD_AFTER_MS) {
+    return downloadAndAnnounce(hadTrustedCopy);
+  }
+  if (!force && wasCheckedThisSession()) return true;
+
+  const response = await fetch(`/api/library/changes?since=${saved.marker}`, { cache: "no-store" });
+  if (!response.ok) return false;
+  const changes = await response.json();
+  if (changes.reset) return downloadAndAnnounce(true);
+
+  if (changes.marker !== saved.marker) {
+    await changeSnapshot((snapshot) => mergeChanges(snapshot, changes));
+    announceCopyChanged();
+  }
+  await rememberSyncTime();
+  return true;
+}
 
 // Remove the saved library, saved pages and saved chart images from this device
 export async function wipeLocalData() {
   savedLibrary = null;
+  lastSyncedAt = null;
+  copyIsStale = false;
   await runInStore("readwrite", (store) => store.clear()).catch(() => {});
   await Promise.all(SAVED_CACHES.map((name) => caches.delete(name))).catch(() => {});
 }
@@ -80,6 +156,7 @@ export async function rememberOwner(email) {
 // ---- Reading the saved library ----
 
 const requireSnapshot = async () => {
+  await pendingChange;
   const saved = await loadSnapshot();
   if (!saved) throw new Error("Nothing is saved for offline use yet. Open your library once while online.");
   return saved;
@@ -217,8 +294,11 @@ const targetCharts = (saved, { ids, filter } = {}) => {
 };
 
 let pendingChange = Promise.resolve();
+let pendingSave = Promise.resolve();
+let saveIsScheduled = false;
 
-// Changes run one after another. If one fails, the copy is marked out of date and refreshed later.
+// Changes to the copy in memory run one after another, and reads wait for them.
+// If one fails, the copy is marked out of date and downloaded again later.
 const changeSnapshot = (applyChange) => {
   pendingChange = pendingChange
     .then(async () => {
@@ -226,12 +306,26 @@ const changeSnapshot = (applyChange) => {
       if (!saved) return;
       applyChange(saved);
       recountOverview(saved);
-      await writeValue("snapshot", saved);
+      saveSnapshotInBackground();
     })
     .catch(() => {
       savedLibrary = undefined;
       return markSnapshotStale().catch(() => {});
     });
+  return pendingChange;
+};
+
+// Saving to IndexedDB happens after the change is visible; several changes in a row are saved once
+const saveSnapshotInBackground = () => {
+  if (saveIsScheduled) return;
+  saveIsScheduled = true;
+  pendingSave = pendingSave
+    .then(async () => {
+      saveIsScheduled = false;
+      await writeValue("snapshot", savedLibrary);
+      copyChannel?.postMessage("saved");
+    })
+    .catch(() => markSnapshotStale().catch(() => {}));
 };
 
 export const applyChartEdit = (id, body) =>
@@ -322,3 +416,34 @@ export const applySetupDeleted = (id) =>
       chart.setups = chart.setups.filter((setup) => setup.id !== id);
     }
   });
+
+// Merge what the server says changed into the saved copy. The server's version of a chart wins.
+const mergeChanges = (saved, changes) => {
+  if (changes.setups) saved.overview.setups = changes.setups.map((setup) => ({ ...setup, count: 0 }));
+  const setupById = new Map(
+    saved.overview.setups.map(({ id, name, color }) => [id, { id, name, color }]),
+  );
+
+  const changedIds = new Set([...changes.charts.map((chart) => chart.id), ...changes.removedChartIds]);
+  saved.images = saved.images.filter((chart) => !changedIds.has(chart.id));
+  saved.trash.images = saved.trash.images.filter((chart) => !changedIds.has(chart.id));
+
+  for (const { setupIds, ...chart } of changes.charts) {
+    chart.setups = setupIds.map((id) => setupById.get(id)).filter(Boolean);
+    if (chart.deleted_at === null) {
+      delete chart.deleted_at;
+      saved.images.push(chart);
+    } else {
+      saved.trash.images.push(chart);
+    }
+  }
+
+  // Setup names and colors can have changed for charts that were not touched
+  for (const chart of [...saved.images, ...saved.trash.images]) {
+    chart.setups = chart.setups.map((setup) => setupById.get(setup.id)).filter(Boolean).sort(byName);
+  }
+  saved.images.sort((a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1));
+  saved.trash.images.sort((a, b) => b.deleted_at - a.deleted_at);
+  if (changes.usage) saved.usage = changes.usage;
+  saved.marker = changes.marker;
+};

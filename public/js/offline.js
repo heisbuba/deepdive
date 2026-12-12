@@ -1,15 +1,8 @@
 // Offline mode: connection state, the status pill, and keeping the offline copy of the library fresh.
-import {
-  downloadSnapshot,
-  loadSnapshot,
-  markSnapshotStale,
-  needsRefresh,
-  rememberOwner,
-  snapshotSavedAt,
-} from "./offline-store.js";
+import { loadSnapshot, rememberOwner, snapshotSavedAt, syncLibrary } from "./offline-store.js";
 
 const CONNECTION_CHECK_MS = 15000;
-const SYNC_AFTER_UPLOAD_MS = 5 * 60 * 1000;
+const REOPEN_AFTER_MS = 30 * 60 * 1000;
 const IDLE_TIMEOUT_MS = 5000;
 const IDLE_FALLBACK_MS = 2000;
 const NOTICE_MS = 3200;
@@ -24,7 +17,6 @@ let offline = !navigator.onLine;
 let statusPill;
 let noticeTimer;
 let connectionTimer;
-let syncTimer;
 let runningSync;
 
 export const isOffline = () => offline;
@@ -73,7 +65,7 @@ const goOnline = async () => {
   document.documentElement.classList.remove("offline");
   flashNotice("Back online", "online");
   dispatchEvent(new Event("dd:reconnected"));
-  if (await needsRefresh()) runSync();
+  runSync(true);
 };
 
 async function checkConnection() {
@@ -86,11 +78,11 @@ async function checkConnection() {
 export const noteNetworkFailure = goOffline;
 export const noteNetworkSuccess = () => offline && goOnline();
 
-// Download the library once at a time; a failed connection switches the app to offline mode
-const runSync = () =>
+// Bring the saved library up to date, one run at a time; a failed connection switches the app to offline mode
+const runSync = (force = false) =>
   (runningSync ??= (async () => {
     try {
-      if (await downloadSnapshot()) saveAppForOffline();
+      if (await syncLibrary({ force })) saveAppForOffline();
     } catch (error) {
       if (error instanceof TypeError) goOffline();
     } finally {
@@ -114,13 +106,22 @@ const runWhenIdle = (task) => {
   else addEventListener("load", start, { once: true });
 };
 
-const refreshInBackground = async () => ((await needsRefresh()) ? runSync() : saveAppForOffline());
 
-// Called after an upload, which the copy cannot apply itself: it is marked out of date and refreshed after a quiet spell
-export const noteLibraryChanged = () => {
-  markSnapshotStale().catch(() => {});
-  clearTimeout(syncTimer);
-  syncTimer = setTimeout(() => !offline && runSync(), SYNC_AFTER_UPLOAD_MS);
+// After an upload: pick up the new charts from the server's list of changes before the page redraws
+export const syncAfterUpload = async () => {
+  if (offline) return;
+  await runningSync;
+  await runSync(true);
+};
+
+// An app left open in the background counts as opened again after half an hour
+const checkWhenReopened = () => {
+  let hiddenAt = null;
+  document.addEventListener("visibilitychange", () => {
+    if (document.hidden) hiddenAt = Date.now();
+    else if (hiddenAt && Date.now() - hiddenAt > REOPEN_AFTER_MS && !offline) runSync(true);
+    if (!document.hidden) hiddenAt = null;
+  });
 };
 
 export async function initOffline(user) {
@@ -132,6 +133,7 @@ export async function initOffline(user) {
 
   addEventListener("offline", goOffline);
   addEventListener("online", checkConnection);
+  checkWhenReopened();
 
   if (user?.email) await rememberOwner(user.email).catch(() => {});
   await loadSnapshot();
@@ -140,6 +142,6 @@ export async function initOffline(user) {
     goOffline();
     checkConnection();
   } else {
-    runWhenIdle(refreshInBackground);
+    runWhenIdle(() => runSync());
   }
 }

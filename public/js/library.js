@@ -1,7 +1,7 @@
 import { api, thumbUrl } from "./api.js";
 import { $, formatBytes, fromTemplate, setMeter } from "./ui.js";
 import { initShell } from "./shell.js";
-import { flashNotice, isOffline, noteLibraryChanged } from "./offline.js";
+import { flashNotice, isOffline, syncAfterUpload } from "./offline.js";
 import { NO_FILTERS, filtersFromParams, filtersToParams, initFilters } from "./filters.js";
 import { initSelection } from "./selection.js";
 import { initUpload } from "./upload.js";
@@ -227,9 +227,9 @@ const createSetup = async (name) => {
 const upload = initUpload({
   getSetups: () => state.setups,
   createSetup,
-  onDone() {
+  async onDone() {
+    await syncAfterUpload();
     loadLibrary();
-    noteLibraryChanged();
   },
 });
 const openUpload = () => (isOffline() ? flashNotice("Uploads need a connection") : upload.open());
@@ -320,6 +320,7 @@ window.onpopstate = () => {
 };
 
 addEventListener("dd:reconnected", loadLibrary);
+addEventListener("dd:library-updated", loadLibrary);
 
 readUrl();
 loadLibrary().then(() => {

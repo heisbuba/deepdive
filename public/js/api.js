@@ -1,5 +1,6 @@
 import { OfflineError, initOffline, isOffline, noteNetworkFailure, noteNetworkSuccess } from "./offline.js";
 import {
+  hasTrustedCopy,
   applyBulkSetups,
   applyBulkTrash,
   applyChartEdit,
@@ -42,9 +43,18 @@ const call = async (url, opts) => {
   return response.status === 204 ? null : response.json();
 };
 
-// Reads fall back to the offline copy of the library
+// Set localStorage.ddServerReads = "1" to make every library read go to the server again
+const serverReadsForced = () => {
+  try {
+    return localStorage.getItem("ddServerReads") === "1";
+  } catch {
+    return false;
+  }
+};
+
+// Reads come from the copy on this device when it can be trusted, and from the server otherwise
 const read = async (url, readLocal) => {
-  if (isOffline()) return readLocal();
+  if (isOffline() || (!serverReadsForced() && (await hasTrustedCopy()))) return readLocal();
   try {
     return await call(url);
   } catch (error) {
