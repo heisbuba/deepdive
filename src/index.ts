@@ -7,6 +7,7 @@ import library from "./routes/library";
 import setups from "./routes/setups";
 import trash from "./routes/trash";
 import { backfillHashes } from "./lib/backfill-hash";
+import { pruneChangeLog } from "./lib/changes";
 import { purgeExpired } from "./lib/purge";
 import { securityHeaders } from "./lib/security-headers";
 import { hasSessionCookie, requireUser } from "./lib/session";
@@ -28,10 +29,10 @@ app.route("/api/account", account);
 
 app.get("/api/me", requireUser, (c) => c.json(c.get("user")));
 
-// Connection check for offline mode
+// Connection check for offline mode; touches no database
 app.get("/api/health", (c) => c.body(null, 204));
 
-// Signed-in users skip the landing and sign-in pages entirely.
+// Signed-in users skip the landing and sign-in pages entirely. 
 const guestPage = async (c: Context<Env>) => {
   const { headers } = c.req.raw;
   if (hasSessionCookie(headers) && (await auth.api.getSession({ headers }))) {
@@ -47,6 +48,7 @@ const guestPage = async (c: Context<Env>) => {
 app.on("GET", ["/", "/login"], guestPage);
 
 // The page carries the signed-in user, so the browser needs no separate /api/me call.
+// "<" is escaped so a display name can never close the script tag.
 const embedUser = (asset: Response, user: object) =>
   new HTMLRewriter()
     .on("head", {
@@ -85,6 +87,7 @@ app.get("/app/*", async (c) => {
 
 const nightlyJobs = async () => {
   await purgeExpired();
+  await pruneChangeLog();
   await backfillHashes();
 };
 
