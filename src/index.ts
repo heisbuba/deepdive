@@ -7,8 +7,7 @@ import library from "./routes/library";
 import setups from "./routes/setups";
 import trash from "./routes/trash";
 import { backfillHashes } from "./lib/backfill-hash";
-import { pruneChangeLog } from "./lib/changes";
-import { purgeExpired } from "./lib/purge";
+import { pruneChangeLog, purgeExpired } from "./lib/purge";
 import { securityHeaders } from "./lib/security-headers";
 import { hasSessionCookie, requireUser } from "./lib/session";
 
@@ -32,7 +31,8 @@ app.get("/api/me", requireUser, (c) => c.json(c.get("user")));
 // Connection check for offline mode; touches no database
 app.get("/api/health", (c) => c.body(null, 204));
 
-// Signed-in users skip the landing and sign-in pages entirely. 
+// Signed-in users skip the landing and sign-in pages entirely. The redirect is
+// sent before any HTML, so there is no flash of the marketing page.
 const guestPage = async (c: Context<Env>) => {
   const { headers } = c.req.raw;
   if (hasSessionCookie(headers) && (await auth.api.getSession({ headers }))) {
@@ -71,11 +71,11 @@ app.get("/app/*", async (c) => {
   const request = new Request(c.req.raw);
   request.headers.delete("If-None-Match");
   request.headers.delete("If-Modified-Since");
-  const { name, email, emailVerified } = session.user;
+  const { id, name, email, emailVerified } = session.user;
   const asset = await c.env.ASSETS.fetch(request);
   // Redirects (e.g. a trailing-slash rule) and 404s carry no page to personalise: pass them through untouched
   if (!asset.ok) return asset;
-  const rewritten = embedUser(asset, { name, email, emailVerified });
+  const rewritten = embedUser(asset, { id, name, email, emailVerified });
 
   const page = new Response(rewritten.body, rewritten);
   for (const header of ["Content-Length", "ETag", "Last-Modified"]) page.headers.delete(header);
@@ -85,10 +85,11 @@ app.get("/app/*", async (c) => {
   return page;
 });
 
+// One failing job never stops the others
 const nightlyJobs = async () => {
-  await purgeExpired();
-  await pruneChangeLog();
-  await backfillHashes();
+  for (const job of [purgeExpired, pruneChangeLog, backfillHashes]) {
+    await job().catch((error) => console.error(job.name, error));
+  }
 };
 
 export default {
