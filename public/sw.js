@@ -1,5 +1,5 @@
 // Deepdive service worker
-const SHELL_VERSION = "v3";
+const SHELL_VERSION = "v4";
 const SHELL_CACHE = `dd-shell-${SHELL_VERSION}`;
 const PAGES_CACHE = "dd-pages";
 const THUMBNAILS_CACHE = "dd-thumbs";
@@ -12,8 +12,8 @@ const INSTALL_FILES = [
   "/css/offline.css",
   "/css/tokens.css",
   "/js/theme.js",
-  "/fonts/inter-var.woff2",
-  "/icons/favicon.svg",
+  "/assets/fonts/inter-var.woff2",
+  "/assets/icons/favicon.svg",
 ];
 
 const STORAGE_BUDGET_BYTES = 150 * 1024 * 1024;
@@ -25,7 +25,7 @@ const PAGE_TIMEOUT_MS = 6000;
 const CHART_IMAGE_PATH = /^\/api\/images\/[^/]+\/(thumb|file)$/;
 const SAVED_PAGE_PATH = /^\/app(\/(setups|trash))?\/?$/;
 const SHELL_FILE_PATH =
-  /^\/(css|js|icons)\/|^\/(favicon\.ico|site\.webmanifest)$/;
+  /^\/(css|js|assets\/icons)\/|^\/(favicon\.ico|site\.webmanifest)$/;
 
 // File references inside saved pages and scripts
 const ASSET_REFERENCE = /(?:href|src)="(\/[^"#?]+\.(?:css|js|svg|png|ico|woff2|webmanifest))(?:[#?][^"]*)?"/g;
@@ -73,7 +73,7 @@ self.addEventListener("fetch", (event) => {
     return;
   } else if (request.mode === "navigate" && SAVED_PAGE_PATH.test(pathname)) {
     event.respondWith(openAppPage(request, url));
-  } else if (pathname.startsWith("/fonts/")) {
+  } else if (pathname.startsWith("/assets/fonts/")) {
     event.respondWith(openFont(request));
   } else if (SHELL_FILE_PATH.test(pathname)) {
     event.respondWith(openShellFile(request));
