@@ -4,9 +4,9 @@
     <meta charset="utf-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1" />
     <title>Trash · Deepdive</title>
-    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="icon" href="/icons/favicon.svg" type="image/svg+xml" />
     <link rel="icon" href="/favicon.ico" sizes="48x48" />
-    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="apple-touch-icon" href="/icons/apple-touch-icon.png" />
     <link rel="manifest" href="/site.webmanifest" />
     <meta name="theme-color" content="#151a1e" />
     <script src="/js/pwa.js" defer></script>
@@ -20,15 +20,15 @@
   <body class="has-tabbar">
     <header class="app-bar">
       <div class="bar-left">
-        <button id="sidebarToggle" class="icon-btn flat desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#panel" /></svg></button>
+        <button id="sidebarToggle" class="icon-btn flat desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Side panel"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#panel" /></svg></button>
         <a class="logo" href="/app">Deep<span>dive</span></a>
       </div>
       <div class="bar-center">
       </div>
       <div class="bar-right">
-        <a class="btn desktop-only" href="/app/#upload"><svg class="icon" aria-hidden="true"><use href="/icons.svg#upload" /></svg><span>Upload</span></a>
+        <a class="btn desktop-only" href="/app/#upload"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#upload" /></svg><span>Upload</span></a>
         <button class="icon-btn desktop-only" type="button" data-theme-toggle>
-          <svg class="icon dark-only" aria-hidden="true"><use href="/icons.svg#moon" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons.svg#sun" /></svg>
+          <svg class="icon dark-only" aria-hidden="true"><use href="/icons/icons.svg#moon" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons/icons.svg#sun" /></svg>
           <span class="visually-hidden dark-only">Switch to light theme</span>
           <span class="visually-hidden light-only">Switch to dark theme</span>
         </button>
@@ -39,17 +39,17 @@
             <div><div id="menuName" class="menu-name"></div><div id="menuEmail" class="dim"></div></div>
           </div>
           <div class="menu-divider"></div>
-        <a class="menu-item" href="/app"><svg class="icon" aria-hidden="true"><use href="/icons.svg#library" /></svg><span>Library</span></a>
-        <a class="menu-item" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/icons.svg#setups" /></svg><span>Setups</span></a>
-        <a class="menu-item" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash" /></svg><span>Trash</span></a>
-        <a class="menu-item" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user" /></svg><span>Account settings</span></a>
+        <a class="menu-item" href="/app"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#library" /></svg><span>Library</span></a>
+        <a class="menu-item" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#setups" /></svg><span>Setups</span></a>
+        <a class="menu-item" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#trash" /></svg><span>Trash</span></a>
+        <a class="menu-item" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#user" /></svg><span>Account settings</span></a>
           <button class="menu-item mobile-only" type="button" data-theme-toggle>
-            <svg class="icon dark-only" aria-hidden="true"><use href="/icons.svg#sun" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons.svg#moon" /></svg>
+            <svg class="icon dark-only" aria-hidden="true"><use href="/icons/icons.svg#sun" /></svg><svg class="icon light-only" aria-hidden="true"><use href="/icons/icons.svg#moon" /></svg>
             <span class="dark-only">Light theme</span><span class="light-only">Dark theme</span>
           </button>
-          <button id="installButton" class="menu-item" type="button" hidden><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus" /></svg><span>Install app</span></button>
+          <button id="installButton" class="menu-item" type="button" hidden><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#plus" /></svg><span>Install app</span></button>
           <div class="menu-divider"></div>
-          <button id="signOutButton" class="menu-item danger" type="button"><svg class="icon" aria-hidden="true"><use href="/icons.svg#sign-out" /></svg><span>Sign out</span></button>
+          <button id="signOutButton" class="menu-item danger" type="button"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#sign-out" /></svg><span>Sign out</span></button>
         </div>
       </div>
     </header>
@@ -92,13 +92,13 @@
         </div>
       </div>
     </template>
-    <button class="sidebar-reveal desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Show side panel"><svg class="icon" aria-hidden="true"><use href="/icons.svg#chevron-right" /></svg></button>
+    <button class="sidebar-reveal desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-label="Show side panel"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#chevron-right" /></svg></button>
     <nav class="tabbar" aria-label="Main">
-      <a class="tabbar-link" href="/app"><svg class="icon" aria-hidden="true"><use href="/icons.svg#library" /></svg><span>Library</span></a>
-      <a class="tabbar-link" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/icons.svg#setups" /></svg><span>Setups</span></a>
-      <div class="tabbar-center"><a class="upload-fab" href="/app/#upload" aria-label="Upload charts"><svg class="icon" aria-hidden="true"><use href="/icons.svg#plus" /></svg></a></div>
-      <a class="tabbar-link" href="/app/trash" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons.svg#trash" /></svg><span>Trash</span></a>
-      <a class="tabbar-link" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/icons.svg#user" /></svg><span>Account</span></a>
+      <a class="tabbar-link" href="/app"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#library" /></svg><span>Library</span></a>
+      <a class="tabbar-link" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#setups" /></svg><span>Setups</span></a>
+      <div class="tabbar-center"><a class="upload-fab" href="/app/#upload" aria-label="Upload charts"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#plus" /></svg></a></div>
+      <a class="tabbar-link" href="/app/trash" aria-current="page"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#trash" /></svg><span>Trash</span></a>
+      <a class="tabbar-link" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/icons/icons.svg#user" /></svg><span>Account</span></a>
     </nav>
     <script type="module" src="/js/trash.js"></script>
   </body>
