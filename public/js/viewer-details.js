@@ -96,8 +96,9 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     body.setups = picker.selected();
     status.textContent = "Saving...";
     saveButton.disabled = true;
+    let result;
     try {
-      await api.update(item.id, body);
+      result = await api.update(item.id, body);
     } catch {
       status.textContent = "Could not save";
       saveButton.disabled = false;
@@ -113,7 +114,7 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     if (item === getItem()) {
       saved = { ...body, setupIds: body.setups };
       setEditing(false);
-      status.textContent = "Saved";
+      status.textContent = result?.queued ? "Saved in queue" : "Saved";
     }
   };
 

@@ -1,23 +1,32 @@
-import { OfflineError, initOffline, isOffline, noteNetworkFailure, noteNetworkSuccess } from "./offline.js";
+import {
+  OfflineError,
+  WaitingChangesError,
+  flashNotice,
+  initOffline,
+  isOffline,
+  noteNetworkFailure,
+  noteNetworkSuccess,
+} from "./offline.js";
 import {
   hasTrustedCopy,
-  applyBulkSetups,
-  applyBulkTrash,
-  applyChartEdit,
+  applyChange,
   applyEmptyTrash,
   applyPurge,
-  applyRestore,
   applySetupAdded,
   applySetupDeleted,
   applySetupRenamed,
-  applyTrashed,
   localFacets,
   localImage,
   localImages,
   localLibrary,
   localSetups,
+  localTargetIds,
   localTrash,
   localUsage,
+  queueChange,
+  removeWaitingChange,
+  waitingChangeCount,
+  waitingChanges,
   wipeLocalData,
 } from "./offline-store.js";
 
@@ -32,18 +41,18 @@ const call = async (url, opts) => {
   }
   noteNetworkSuccess();
   if (response.status === 401) {
-    await wipeLocalData();
+    await wipeLocalData({ keepWaitingChanges: true });
     location.href = "/login";
     throw new Error("unauthorized");
   }
   if (!response.ok) {
     const body = await response.json().catch(() => ({}));
-    throw new Error(body.error || body.message || "request failed");
+    throw Object.assign(new Error(body.error || body.message || "request failed"), { status: response.status });
   }
   return response.status === 204 ? null : response.json();
 };
 
-// Set localStorage.ddServerReads = "1" to make every library read go to the server again
+// Kill switch: localStorage.ddServerReads = "1" sends every library read to the server
 const serverReadsForced = () => {
   try {
     return localStorage.getItem("ddServerReads") === "1";
@@ -52,7 +61,7 @@ const serverReadsForced = () => {
   }
 };
 
-// Reads come from the copy on this device when it can be trusted, and from the server otherwise
+// Saved copy when it can be trusted, the server otherwise
 const read = async (url, readLocal) => {
   await offlineReady;
   if (isOffline() || (!serverReadsForced() && (await hasTrustedCopy()))) return readLocal();
@@ -64,13 +73,12 @@ const read = async (url, readLocal) => {
   }
 };
 
-// Anything that needs the server fails right away while offline
 const onlineOnly = (url, opts) => {
   if (isOffline()) return Promise.reject(new OfflineError());
   return call(url, opts);
 };
 
-// A library change: once it succeeds, the same change is applied to the offline copy
+// Server change first, then the same change on the saved copy
 const change = async (url, opts, applyToCopy) => {
   const result = await onlineOnly(url, opts);
   applyToCopy(result);
@@ -82,6 +90,70 @@ const json = (method, body) => ({
   headers: { "Content-Type": "application/json" },
   body: JSON.stringify(body),
 });
+
+// Changes that can wait offline, and the request each sends
+const requestFor = (entry) =>
+  ({
+    update: [`/api/images/${entry.id}`, json("PATCH", entry.body)],
+    trash: [`/api/images/${entry.id}`, { method: "DELETE" }],
+    restore: [`/api/trash/${entry.id}/restore`, { method: "POST" }],
+    bulkTrash: ["/api/bulk/trash", json("POST", entry.target)],
+    bulkTags: ["/api/bulk/setups", json("POST", { ...entry.target, add: entry.add, remove: entry.remove })],
+  })[entry.kind];
+
+// Sends now, or queues when the server can't be reached
+const submit = async (entry) => {
+  if (!isOffline()) {
+    try {
+      const result = await call(...requestFor(entry));
+      applyChange(entry);
+      return result;
+    } catch (error) {
+      if (!(error instanceof OfflineError)) throw error;
+    }
+  }
+  const { id: userId } = await api.me();
+  const queued = { ...entry, userId, ...(entry.target && { target: { ids: await localTargetIds(entry.target) } }) };
+  await queueChange(queued);
+  await applyChange(queued);
+  flashNotice("Saved in queue");
+  return { queued: true };
+};
+
+const withLock = (task) => (navigator.locks ? navigator.locks.request("dd-waiting-changes", task) : task());
+
+// Refusals a retry won't fix; any other failure keeps the change waiting
+const isRefused = ({ status }) => status >= 400 && status < 500 && ![401, 408, 429].includes(status);
+
+// In order; stops at the first that can't be sent. Returns the refused (dropped) count
+async function sendWaitingChanges() {
+  const { id: userId } = await api.me();
+  let refused = 0;
+  await withLock(async () => {
+    for (const { key, entry } of await waitingChanges()) {
+      if (entry.userId === userId) {
+        try {
+          await call(...requestFor(entry));
+        } catch (error) {
+          if (!isRefused(error)) return;
+          refused += 1;
+        }
+      }
+      await removeWaitingChange(key);
+    }
+  });
+  return refused;
+}
+
+// Sends waiting changes first; refused while some remain
+const signOutOf = async (url, opts) => {
+  if (isOffline()) throw new OfflineError();
+  await sendWaitingChanges();
+  const count = await waitingChangeCount();
+  if (count) throw new WaitingChangesError(count);
+  await call(url, opts);
+  await wipeLocalData();
+};
 
 let currentUser;
 
@@ -101,14 +173,13 @@ export const api = {
   images: (params) => read(`/api/images?${new URLSearchParams(params)}`, () => localImages(params)),
   facets: () => read("/api/images/facets", localFacets),
   checkHashes: (hashes) => onlineOnly("/api/images/check", json("POST", { hashes })),
-  bulkTrash: (target) => change("/api/bulk/trash", json("POST", target), () => applyBulkTrash(target)),
-  bulkSetups: (target, changes) =>
-    change("/api/bulk/setups", json("POST", { ...target, ...changes }), () => applyBulkSetups(target, changes)),
+  bulkTrash: (target) => submit({ kind: "bulkTrash", target }),
+  bulkSetups: (target, { add, remove }) => submit({ kind: "bulkTags", target, add, remove }),
   image: (id) => read(`/api/images/${id}`, () => localImage(id)),
-  update: (id, body) => change(`/api/images/${id}`, json("PATCH", body), () => applyChartEdit(id, body)),
-  trash: (id) => change(`/api/images/${id}`, { method: "DELETE" }, () => applyTrashed(id)),
+  update: (id, body) => submit({ kind: "update", id, body }),
+  trash: (id) => submit({ kind: "trash", id }),
   trashList: () => read("/api/trash", localTrash),
-  restore: (id) => change(`/api/trash/${id}/restore`, { method: "POST" }, () => applyRestore(id)),
+  restore: (id) => submit({ kind: "restore", id }),
   purge: (id) => change(`/api/trash/${id}`, { method: "DELETE" }, () => applyPurge(id)),
   emptyTrash: () => change("/api/trash", { method: "DELETE" }, applyEmptyTrash),
   renameSetup: (id, name) =>
@@ -123,22 +194,16 @@ export const api = {
       "/api/auth/change-password",
       json("POST", { currentPassword, newPassword, revokeOtherSessions }),
     ),
-  signOutAll: async () => {
-    await onlineOnly("/api/account/sign-out-all", { method: "POST" });
-    await wipeLocalData();
-  },
+  signOutAll: () => signOutOf("/api/account/sign-out-all", { method: "POST" }),
   deleteAccount: async () => {
     await onlineOnly("/api/account", json("DELETE", { confirm: "DELETE" }));
     await wipeLocalData();
   },
-  signOut: async () => {
-    await onlineOnly("/api/auth/sign-out", json("POST", {}));
-    await wipeLocalData();
-  },
+  signOut: () => signOutOf("/api/auth/sign-out", json("POST", {})),
 };
 
 export const thumbUrl = (id) => `/api/images/${id}/thumb`;
 export const fileUrl = (id) => `/api/images/${id}/file`;
 
-// Offline mode starts with the app; reads wait until the saved copy is confirmed to belong to this user
-const offlineReady = api.me().catch(() => undefined).then(initOffline).catch(() => {});
+// Starts offline mode; reads wait until the saved copy is confirmed to be this user's
+const offlineReady = api.me().catch(() => undefined).then((user) => initOffline(user, sendWaitingChanges)).catch(() => {});

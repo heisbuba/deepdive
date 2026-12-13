@@ -1,6 +1,6 @@
 import { api } from "./api.js";
 import { $, confirmDialog, initialOf } from "./ui.js";
-import { flashNotice, isOffline } from "./offline.js";
+import { WaitingChangesError, flashNotice, isOffline } from "./offline.js";
 
 const root = document.documentElement;
 
@@ -112,7 +112,11 @@ export function initShell() {
 
   $("#signOutButton").onclick = async () => {
     if (isOffline()) return flashNotice("Sign out needs a connection");
-    await api.signOut().catch(() => {});
+    try {
+      await api.signOut();
+    } catch (error) {
+      if (error instanceof WaitingChangesError) return flashNotice(error.message);
+    }
     location.href = "/login";
   };
 

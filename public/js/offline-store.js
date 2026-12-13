@@ -1,10 +1,11 @@
-// The offline copy of the library: saved in IndexedDB and read back in the same shapes the API returns.
+// The offline copy of the library: IndexedDB, read back in the API's shapes.
 import { normalizeTimeframe, parseTimeframe } from "./timeframe.js";
 
 const DATABASE_NAME = "deepdive-offline";
-const DATABASE_VERSION = 2;
+const DATABASE_VERSION = 3;
 const SETTINGS_STORE = "keyvalue";
 const CHARTS_STORE = "charts";
+const OUTBOX_STORE = "outbox";
 const BOTH_STORES = [SETTINGS_STORE, CHARTS_STORE];
 const LIBRARY_KEY = "library";
 const SESSION_CHECK_KEY = "deepdive-library-checked";
@@ -21,15 +22,16 @@ const openDatabase = () =>
       if (oldVersion < 1) request.result.createObjectStore(SETTINGS_STORE);
       if (oldVersion < 2) {
         request.result.createObjectStore(CHARTS_STORE, { keyPath: "id" });
-        // Version 1 kept the whole library as one value; it is dropped and downloaded again
+        // v1 kept the whole library in one value; dropped and downloaded again
         request.transaction.objectStore(SETTINGS_STORE).delete("snapshot");
       }
+      if (oldVersion < 3) request.result.createObjectStore(OUTBOX_STORE, { autoIncrement: true });
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
   });
 
-// The action gets one store per name and returns a request, or a list of requests, whose results come back
+// action gets one store per name and returns a request, or a list of them
 const runInStores = async (storeNames, mode, action) => {
   const database = await openDatabase();
   return new Promise((resolve, reject) => {
@@ -50,8 +52,7 @@ const runInStore = (mode, action) => runInStores(SETTINGS_STORE, mode, action);
 const readValue = (key) => runInStore("readonly", (store) => store.get(key));
 const writeValue = (key, value) => runInStore("readwrite", (store) => store.put(value, key));
 
-// The saved library is one record per chart, plus one record for the rest (setups, counts, usage, marker).
-// The copy in memory has the shape of the server's snapshot: { marker, usage, overview, images, trash }.
+// Saved as one record per chart plus one for the rest; memory has the server snapshot's shape
 const newestFirst = (a, b) => b.created_at - a.created_at || (a.id < b.id ? -1 : 1);
 const newestTrashedFirst = (a, b) => b.deleted_at - a.deleted_at || newestFirst(a, b);
 const sortCharts = (library) => {
@@ -79,7 +80,7 @@ const readSavedLibrary = async () => {
   return record ? assembleLibrary(record, charts) : null;
 };
 
-// Replaces everything in one transaction, so an interrupted save leaves the old copy as it was
+// One transaction: an interrupted save leaves the old copy intact
 const saveWholeLibrary = (library) =>
   runInStores(BOTH_STORES, "readwrite", (settings, chartStore) => {
     chartStore.clear();
@@ -88,7 +89,30 @@ const saveWholeLibrary = (library) =>
     settings.put(false, "stale");
   });
 
-// Charts changed, moved or removed since the last save; only these are written
+// Waiting changes (outbox), kept in order until sent
+let pendingQueueing = Promise.resolve();
+
+const readOutbox = async () => {
+  const [keys, entries] = await runInStores(OUTBOX_STORE, "readonly", (outbox) => [outbox.getAllKeys(), outbox.getAll()]);
+  return keys.map((key, position) => ({ key, entry: entries[position] }));
+};
+
+export const waitingChanges = () => readOutbox();
+export const waitingChangeCount = () => runInStores(OUTBOX_STORE, "readonly", (outbox) => outbox.count());
+export const removeWaitingChange = (key) => runInStores(OUTBOX_STORE, "readwrite", (outbox) => outbox.delete(key));
+
+const touchesChart = (entry, id) => entry.id === id || entry.target?.ids?.includes(id);
+
+// Merges into the chart's last waiting edit unless something else touched it since
+export const queueChange = (entry) =>
+  (pendingQueueing = pendingQueueing.catch(() => {}).then(async () => {
+    const waiting = await readOutbox();
+    const previous = entry.kind === "update" ? waiting.findLast(({ entry: other }) => touchesChart(other, entry.id)) : undefined;
+    const merged = previous?.entry.kind === "update" && { ...previous.entry, body: { ...previous.entry.body, ...entry.body } };
+    await runInStores(OUTBOX_STORE, "readwrite", (outbox) => (merged ? outbox.put(merged, previous.key) : outbox.add(entry)));
+  }));
+
+// Charts changed or removed since the last save; only these are written
 const touchedChartIds = new Set();
 const touch = (chartOrId) => touchedChartIds.add(typeof chartOrId === "string" ? chartOrId : chartOrId.id);
 
@@ -114,7 +138,7 @@ let copyIsStale = false;
 let copyVersion = 0; // goes up each time another tab replaces the saved copy
 let loadingCopy;
 
-// Reads again if another tab saved meanwhile, so an older copy is never kept
+// Reads again if another tab saved meanwhile
 const loadCopyFromDisk = async () => {
   for (;;) {
     const version = copyVersion;
@@ -134,13 +158,13 @@ export const loadSnapshot = async () => {
   return savedLibrary;
 };
 
-// A copy that can answer library reads: saved with a marker and not flagged as out of date
+// Has a marker and is not flagged out of date
 export const hasTrustedCopy = async () => {
   const saved = await loadSnapshot();
   return Boolean(saved) && saved.marker !== undefined && !copyIsStale;
 };
 
-// Other tabs reload their copy when one tab saves, and pages redraw when the copy changes
+// Tells other tabs to reload when one saves
 const copyChannel = "BroadcastChannel" in globalThis ? new BroadcastChannel(COPY_CHANNEL_NAME) : null;
 const announceCopyChanged = () => dispatchEvent(new Event("dd:library-updated"));
 if (copyChannel) {
@@ -168,12 +192,17 @@ const markCheckedThisSession = () => {
 // When this device last confirmed its copy with the server
 export const snapshotSavedAt = () => lastSyncedAt;
 
-// Download the whole library and save it. False when the server refuses.
+// False when the server refuses
 async function downloadSnapshot() {
   const response = await fetch("/api/library/snapshot", { cache: "no-store" });
   if (!response.ok) return false;
   savedLibrary = { ...(await response.json()), savedAt: Date.now() };
   sortCharts(savedLibrary);
+  const waiting = await readOutbox();
+  if (waiting.length) {
+    reapplyWaitingChanges(savedLibrary, waiting);
+    recountOverview(savedLibrary);
+  }
   touchedChartIds.clear();
   await saveWholeLibrary(savedLibrary);
   copyIsStale = false;
@@ -193,15 +222,14 @@ const rememberSyncTime = async () => {
   await writeValue("syncedAt", lastSyncedAt);
 };
 
-// Download everything; pages that were already showing the old copy are told to redraw
+// Downloads, and tells pages showing the old copy to redraw
 const downloadAndAnnounce = async (pagesShowTheCopy) => {
   const downloaded = await downloadSnapshot();
   if (downloaded && pagesShowTheCopy) announceCopyChanged();
   return downloaded;
 };
 
-// Bring the saved copy up to date. Normally this only asks the server what changed, once per app open;
-// the whole library is downloaded the first time, after a failed update, or after a month away.
+// Once per app open: asks what changed. Downloads all on first use, after a failure, or 30 days away
 export async function syncLibrary({ force = false } = {}) {
   const saved = await loadSnapshot();
   const hadTrustedCopy = await hasTrustedCopy();
@@ -216,27 +244,34 @@ export async function syncLibrary({ force = false } = {}) {
   if (changes.reset) return downloadAndAnnounce(true);
 
   if (changes.marker !== saved.marker) {
-    await changeSnapshot((snapshot) => mergeChanges(snapshot, changes));
+    const waiting = await readOutbox();
+    await changeSnapshot((snapshot) => {
+      mergeChanges(snapshot, changes);
+      reapplyWaitingChanges(snapshot, waiting);
+    });
     announceCopyChanged();
   }
   await rememberSyncTime();
   return true;
 }
 
-// Remove the saved library, saved pages and saved chart images from this device
-export async function wipeLocalData() {
+// keepWaitingChanges (session ended) keeps the waiting changes and their owner for the next sign-in
+export async function wipeLocalData({ keepWaitingChanges = false } = {}) {
   savedLibrary = null;
   lastSyncedAt = null;
   copyIsStale = false;
   touchedChartIds.clear();
-  await runInStores(BOTH_STORES, "readwrite", (settings, chartStore) => {
+  const owner = keepWaitingChanges ? await readValue("owner").catch(() => null) : null;
+  await runInStores([...BOTH_STORES, OUTBOX_STORE], "readwrite", (settings, chartStore, outbox) => {
     settings.clear();
     chartStore.clear();
+    if (keepWaitingChanges) settings.put(owner, "owner");
+    else outbox.clear();
   }).catch(() => {});
   await Promise.all(SAVED_CACHES.map((name) => caches.delete(name))).catch(() => {});
 }
 
-// A different account on the same device never sees the previous account's copy
+// A different account never sees the previous account's copy
 export async function rememberOwner(userId) {
   const savedOwner = await readValue("owner").catch(() => null);
   if (savedOwner && savedOwner !== userId) await wipeLocalData();
@@ -346,15 +381,14 @@ export const localFacets = async () => {
   };
 };
 
-// ---- Applying changes made online ----
-// Each change made while online is applied to the saved copy as well, so the copy stays current without a refresh.
+// ---- Applying changes (online, and from the waiting list) ----
 
 const nowSeconds = () => Math.floor(Date.now() / 1000);
 const byName = (a, b) => a.name.localeCompare(b.name, undefined, { sensitivity: "base" });
 const cleanText = (value, maxLength) =>
   typeof value === "string" && value.trim() ? value.trim().slice(0, maxLength) : null;
 
-// Counts shown in the sidebar, worked out again from the saved charts
+// Sidebar counts, recomputed from the saved charts
 const recountOverview = (saved) => {
   const chartsPerSetup = new Map();
   for (const chart of saved.images) {
@@ -373,7 +407,7 @@ const setupSummaries = (saved, setupIds) =>
     .filter((setup) => setupIds.includes(setup.id))
     .map(({ id, name, color }) => ({ id, name, color }));
 
-// Charts named by a list of ids, or by the filter that selects them
+// Charts named by ids or selected by a filter
 const targetCharts = (saved, { ids, filter } = {}) => {
   if (Array.isArray(ids)) {
     const wantedIds = new Set(ids);
@@ -387,14 +421,13 @@ let pendingChange = Promise.resolve();
 let pendingSave = Promise.resolve();
 let saveIsScheduled = false;
 
-// Changes to the copy in memory run one after another, and reads wait for them.
-// If one fails, the copy is marked out of date and downloaded again later.
-const changeSnapshot = (applyChange) => {
+// Changes run one at a time and reads wait; a failure flags the copy out of date
+const changeSnapshot = (mutate) => {
   pendingChange = pendingChange
     .then(async () => {
       const saved = await loadSnapshot();
       if (!saved) return;
-      applyChange(saved);
+      mutate(saved);
       recountOverview(saved);
       saveChangesInBackground();
     })
@@ -406,7 +439,7 @@ const changeSnapshot = (applyChange) => {
   return pendingChange;
 };
 
-// Saving to IndexedDB happens after the change is visible; several changes in a row are saved once
+// Saved after the change shows; changes in a row are saved once
 const saveChangesInBackground = () => {
   if (saveIsScheduled) return;
   saveIsScheduled = true;
@@ -420,47 +453,71 @@ const saveChangesInBackground = () => {
     .catch(() => markSnapshotStale().catch(() => {}));
 };
 
-export const applyChartEdit = (id, body) =>
-  changeSnapshot((saved) => {
-    const chart = saved.images.find((candidate) => candidate.id === id);
-    if (!chart) return;
-    if ("title" in body) chart.title = cleanText(body.title, 200);
-    if ("symbol" in body) chart.symbol = cleanText(body.symbol, 30)?.toUpperCase() ?? null;
-    if ("timeframe" in body) {
-      const label = cleanText(body.timeframe, 10);
-      chart.timeframe = label === null ? null : normalizeTimeframe(label) || null;
+const editChart = (saved, id, body) => {
+  const chart = saved.images.find((candidate) => candidate.id === id);
+  if (!chart) return;
+  if ("title" in body) chart.title = cleanText(body.title, 200);
+  if ("symbol" in body) chart.symbol = cleanText(body.symbol, 30)?.toUpperCase() ?? null;
+  if ("timeframe" in body) {
+    const label = cleanText(body.timeframe, 10);
+    chart.timeframe = label === null ? null : normalizeTimeframe(label) || null;
+  }
+  if ("notes" in body) chart.notes = typeof body.notes === "string" ? body.notes.slice(0, 5000) : "";
+  if ("setups" in body) chart.setups = setupSummaries(saved, Array.isArray(body.setups) ? body.setups : []);
+  chart.updated_at = nowSeconds();
+  touch(chart);
+};
+
+const trashCharts = (saved, target) => {
+  const movedCharts = targetCharts(saved, target);
+  const movedIds = new Set(movedCharts.map((chart) => chart.id));
+  const deletedAt = nowSeconds();
+  saved.images = saved.images.filter((chart) => !movedIds.has(chart.id));
+  saved.trash.images = [...movedCharts.map((chart) => ({ ...chart, deleted_at: deletedAt })), ...saved.trash.images];
+  saved.trash.images.sort(newestTrashedFirst);
+  movedCharts.forEach(touch);
+};
+
+const restoreChart = (saved, id) => {
+  const trashedChart = saved.trash.images.find((candidate) => candidate.id === id);
+  if (!trashedChart) return;
+  saved.trash.images = saved.trash.images.filter((candidate) => candidate.id !== id);
+  const chart = { ...trashedChart };
+  delete chart.deleted_at;
+  chart.setups = setupSummaries(saved, chart.setups.map((setup) => setup.id));
+  saved.images.push(chart);
+  saved.images.sort(newestFirst);
+  touch(chart);
+};
+
+const tagCharts = (saved, target, { add = [], remove = [] }) => {
+  const setupsToAdd = setupSummaries(saved, add);
+  for (const chart of targetCharts(saved, target)) {
+    for (const setup of setupsToAdd) {
+      if (!chart.setups.some((existing) => existing.id === setup.id)) chart.setups.push({ ...setup });
     }
-    if ("notes" in body) chart.notes = typeof body.notes === "string" ? body.notes.slice(0, 5000) : "";
-    if ("setups" in body) chart.setups = setupSummaries(saved, Array.isArray(body.setups) ? body.setups : []);
-    chart.updated_at = nowSeconds();
+    chart.setups = chart.setups.filter((setup) => !remove.includes(setup.id));
+    chart.setups.sort(byName);
     touch(chart);
-  });
+  }
+};
 
-export const applyBulkTrash = (target) =>
-  changeSnapshot((saved) => {
-    const movedCharts = targetCharts(saved, target);
-    const movedIds = new Set(movedCharts.map((chart) => chart.id));
-    const deletedAt = nowSeconds();
-    saved.images = saved.images.filter((chart) => !movedIds.has(chart.id));
-    saved.trash.images = [...movedCharts.map((chart) => ({ ...chart, deleted_at: deletedAt })), ...saved.trash.images];
-    saved.trash.images.sort(newestTrashedFirst);
-    movedCharts.forEach(touch);
-  });
+// Queueable changes: one implementation for online and offline
+const mutations = {
+  update: (saved, { id, body }) => editChart(saved, id, body),
+  trash: (saved, { id }) => trashCharts(saved, { ids: [id] }),
+  restore: (saved, { id }) => restoreChart(saved, id),
+  bulkTrash: (saved, { target }) => trashCharts(saved, target),
+  bulkTags: (saved, { target, add, remove }) => tagCharts(saved, target, { add, remove }),
+};
 
-export const applyTrashed = (id) => applyBulkTrash({ ids: [id] });
+export const applyChange = (entry) => changeSnapshot((saved) => mutations[entry.kind](saved, entry));
 
-export const applyRestore = (id) =>
-  changeSnapshot((saved) => {
-    const trashedChart = saved.trash.images.find((candidate) => candidate.id === id);
-    if (!trashedChart) return;
-    saved.trash.images = saved.trash.images.filter((candidate) => candidate.id !== id);
-    const chart = { ...trashedChart };
-    delete chart.deleted_at;
-    chart.setups = setupSummaries(saved, chart.setups.map((setup) => setup.id));
-    saved.images.push(chart);
-    saved.images.sort(newestFirst);
-    touch(chart);
-  });
+// A bulk target as ids, so a waiting change names the exact charts
+export const localTargetIds = async (target) => targetCharts(await requireSnapshot(), target).map((chart) => chart.id);
+
+// Keeps waiting changes visible on top of what the server sent
+const reapplyWaitingChanges = (saved, waiting) => waiting.forEach(({ entry }) => mutations[entry.kind](saved, entry));
 
 // Deleting for good frees the chart's space in the usage numbers
 const removeFromTrash = (saved, shouldRemove) => {
@@ -474,19 +531,6 @@ const removeFromTrash = (saved, shouldRemove) => {
 
 export const applyPurge = (id) => changeSnapshot((saved) => removeFromTrash(saved, (chart) => chart.id === id));
 export const applyEmptyTrash = () => changeSnapshot((saved) => removeFromTrash(saved, () => true));
-
-export const applyBulkSetups = (target, { add = [], remove = [] }) =>
-  changeSnapshot((saved) => {
-    const setupsToAdd = setupSummaries(saved, add);
-    for (const chart of targetCharts(saved, target)) {
-      for (const setup of setupsToAdd) {
-        if (!chart.setups.some((existing) => existing.id === setup.id)) chart.setups.push({ ...setup });
-      }
-      chart.setups = chart.setups.filter((setup) => !remove.includes(setup.id));
-      chart.setups.sort(byName);
-      touch(chart);
-    }
-  });
 
 export const applySetupAdded = (setup) =>
   changeSnapshot((saved) => {
@@ -519,7 +563,7 @@ export const applySetupDeleted = (id) =>
     }
   });
 
-// Merge what the server says changed into the saved copy. The server's version of a chart wins.
+// Merges the server's changes into the copy; the server's version of a chart wins
 const mergeChanges = (saved, changes) => {
   if (changes.setups) saved.overview.setups = changes.setups.map((setup) => ({ ...setup, count: 0 }));
   const setupById = new Map(

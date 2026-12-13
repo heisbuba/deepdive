@@ -13,11 +13,18 @@ export class OfflineError extends Error {
   }
 }
 
+export class WaitingChangesError extends Error {
+  constructor(count) {
+    super(`${count} ${count === 1 ? "change is" : "changes are"} still waiting to be sent. Try again in a moment.`);
+  }
+}
+
 let offline = !navigator.onLine;
 let statusPill;
 let noticeTimer;
 let connectionTimer;
 let runningSync;
+let sendWaitingChanges;
 
 export const isOffline = () => offline;
 
@@ -41,7 +48,7 @@ const showStatus = (text, kind) => {
 const showOfflineStatus = () =>
   showStatus(snapshotSavedAt() ? `Offline · saved charts${savedAgo()}` : "Offline · nothing saved yet", "offline");
 
-// A short message that replaces the pill for a moment
+// Replaces the pill with a message for a moment
 export const flashNotice = (text, kind = "notice") => {
   showStatus(text, kind);
   clearTimeout(noticeTimer);
@@ -76,10 +83,11 @@ async function checkConnection() {
 export const noteNetworkFailure = goOffline;
 export const noteNetworkSuccess = () => offline && goOnline();
 
-// Bring the saved library up to date, one run at a time; a failed connection switches the app to offline mode
+// Sends waiting changes, then syncs; a failed connection switches to offline mode
 const runSync = (force = false) =>
   (runningSync ??= (async () => {
     try {
+      if (await sendWaitingChanges?.()) flashNotice("Some changes could not be saved");
       if (await syncLibrary({ force })) saveAppForOffline();
     } catch (error) {
       if (error instanceof TypeError) goOffline();
@@ -88,13 +96,12 @@ const runSync = (force = false) =>
     }
   })());
 
-// Ask the service worker to save the app pages and their files; it skips the work when it is recent
+// Asks the service worker to save the app pages (it skips if recent)
 async function saveAppForOffline() {
   const worker = (await navigator.serviceWorker?.ready)?.active;
   worker?.postMessage({ type: "save-app-for-offline" });
 }
 
-// Run a task once the page has finished loading and the browser is idle
 const runWhenIdle = (task) => {
   const start = () =>
     "requestIdleCallback" in window
@@ -105,14 +112,14 @@ const runWhenIdle = (task) => {
 };
 
 
-// After an upload: pick up the new charts from the server's list of changes before the page redraws
+// After an upload, pulls the new charts before the page redraws
 export const syncAfterUpload = async () => {
   if (offline) return;
   await runningSync;
   await runSync(true);
 };
 
-// An app left open in the background counts as opened again after half an hour
+// Backgrounded for over 30 minutes counts as a new app open
 const checkWhenReopened = () => {
   let hiddenAt = null;
   document.addEventListener("visibilitychange", () => {
@@ -122,7 +129,8 @@ const checkWhenReopened = () => {
   });
 };
 
-export async function initOffline(user) {
+export async function initOffline(user, sender) {
+  sendWaitingChanges = sender;
   statusPill = document.createElement("div");
   statusPill.id = "offlineStatus";
   statusPill.setAttribute("role", "status");

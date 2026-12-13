@@ -1,6 +1,7 @@
 import "./form-fields.js";
 import { api } from "./api.js";
 import { $, confirmDialog, formatBytes, initDismiss, setMeter, showErrors } from "./ui.js";
+import { flashNotice } from "./offline.js";
 import { initShell, showUser } from "./shell.js";
 
 initShell();
@@ -104,7 +105,11 @@ bindDialogForm(passwordDialog, () =>
 );
 
 $("#signOutAllButton").onclick = async () => {
-  await api.signOutAll();
+  try {
+    await api.signOutAll();
+  } catch (error) {
+    return flashNotice(error.message);
+  }
   location.href = "/login";
 };
 
