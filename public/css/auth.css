@@ -56,7 +56,8 @@
   /* The form shows only what its mode needs: data-mode on the container, data-modes on the parts */
   [data-mode="signin"] [data-modes]:not([data-modes~="signin"]),
   [data-mode="signup"] [data-modes]:not([data-modes~="signup"]),
-  [data-mode="forgot"] [data-modes]:not([data-modes~="forgot"]) {
+  [data-mode="forgot"] [data-modes]:not([data-modes~="forgot"]),
+  [data-mode="reset"] [data-modes]:not([data-modes~="reset"]) {
     display: none;
   }
 
