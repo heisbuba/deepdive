@@ -31,10 +31,11 @@ app.get("/api/me", requireUser, (c) => c.json(c.get("user")));
 // Connection check for offline mode
 app.get("/api/health", (c) => c.body(null, 204));
 
-// Redirect signed-in users to app dashboard
+// Redirects signed-in users to the app, except from a password reset link
 const guestPage = async (c: Context<Env>) => {
   const { headers } = c.req.raw;
-  if (hasSessionCookie(headers) && (await auth.api.getSession({ headers }))) {
+  const isResetLink = c.req.query("mode") === "reset";
+  if (!isResetLink && hasSessionCookie(headers) && (await auth.api.getSession({ headers }))) {
     c.header("Cache-Control", "private, no-store");
     return c.redirect("/app", 302);
   }
