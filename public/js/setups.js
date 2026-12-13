@@ -1,4 +1,4 @@
-import "./validation.js";
+import "./form-fields.js";
 import { api } from "./api.js";
 import { $, fromTemplate, showErrors } from "./ui.js";
 import { initShell } from "./shell.js";
