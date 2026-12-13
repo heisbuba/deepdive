@@ -11,6 +11,11 @@ const form = $("#authForm");
 const submit = $("#submitButton");
 const errorMessage = $("#errorMessage");
 const notice = $("#notice");
+const newPassword = $("#signupPassword");
+const passwordConfirmation = $("#passwordConfirmation");
+const params = new URLSearchParams(location.search);
+const resetToken = params.get("token");
+const isResetLink = params.get("mode") === "reset";
 const state = { token: "", widget: null, busy: false, email: "" };
 
 const loadTurnstile = () =>
@@ -40,7 +45,7 @@ const resetCaptcha = () => {
 const showError = (message) => ((errorMessage.textContent = message), (notice.hidden = true));
 
 // Notices are written in the HTML; show the one named `kind` and fill in the email
-const showNotice = (kind, email) => {
+const showNotice = (kind, email = "") => {
   errorMessage.textContent = "";
   state.email = email;
   for (const paragraph of notice.children) paragraph.hidden = paragraph.dataset.notice !== kind;
@@ -54,9 +59,18 @@ const setMode = (mode) => {
   for (const group of form.querySelectorAll("fieldset[data-modes]")) {
     group.disabled = !group.dataset.modes.includes(mode);
   }
+  // Removes the reset token from the address
+  if (mode !== "reset" && resetToken) history.replaceState(null, "", "/login");
   panel.hidden = false;
   errorMessage.textContent = "";
   notice.hidden = true;
+};
+
+const showExpiredResetLink = () => {
+  form.reset();
+  setMode("forgot");
+  history.replaceState(null, "", "/login");
+  showError("This reset link is invalid or has expired. Request a new one.");
 };
 
 const friendly = ({ status, data }) => {
@@ -90,8 +104,17 @@ form.onsubmit = async (event) => {
         panel.hidden = true;
         showNotice("signup", email);
       } else showError(friendly(result));
+    } else if (mode === "reset") {
+      const result = await post("/reset-password", { newPassword: password, token: resetToken });
+      if (result.ok) {
+        form.reset();
+        history.replaceState(null, "", "/login");
+        panel.hidden = true;
+        showNotice("updated");
+      } else if (result.data.code === "INVALID_TOKEN") showExpiredResetLink();
+      else showError(friendly(result));
     } else {
-      const result = await post("/request-password-reset", { email, redirectTo: "/reset" });
+      const result = await post("/request-password-reset", { email, redirectTo: "/login?mode=reset" });
       if (result.ok) {
         panel.hidden = true;
         showNotice("reset", email);
@@ -102,6 +125,12 @@ form.onsubmit = async (event) => {
     resetCaptcha();
   }
 };
+
+// Marks the confirmation field invalid until both passwords match
+form.oninput = () =>
+  passwordConfirmation.setCustomValidity(
+    passwordConfirmation.value === newPassword.value ? "" : "Passwords must match",
+  );
 
 container.addEventListener("click", (event) => {
   const trigger = event.target.closest("[data-set-mode]");
@@ -126,7 +155,7 @@ $("#googleButton").onclick = async () => {
   else showError("Sign-in failed. Try again.");
 };
 
-redirectIfSignedIn();
+if (!isResetLink) redirectIfSignedIn();
 
 loadTurnstile().then(() => {
   state.widget = window.turnstile.render("#captcha", {
@@ -138,9 +167,13 @@ loadTurnstile().then(() => {
   });
 });
 
-const params = new URLSearchParams(location.search);
-setMode(params.get("mode") === "signup" ? "signup" : "signin");
-if (params.get("error")) {
-  showError("That link is invalid or has expired. Sign in to get a new verification email.");
-  history.replaceState(null, "", "/login");
+if (isResetLink) {
+  if (resetToken && !params.has("error")) setMode("reset");
+  else showExpiredResetLink();
+} else {
+  setMode(params.get("mode") === "signup" ? "signup" : "signin");
+  if (params.has("error")) {
+    showError("That link is invalid or has expired. Sign in to get a new verification email.");
+    history.replaceState(null, "", "/login");
+  }
 }
