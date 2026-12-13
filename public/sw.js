@@ -1,5 +1,5 @@
 // Deepdive service worker
-const SHELL_VERSION = "v4";
+const SHELL_VERSION = "v5";
 const SHELL_CACHE = `dd-shell-${SHELL_VERSION}`;
 const PAGES_CACHE = "dd-pages";
 const THUMBNAILS_CACHE = "dd-thumbs";
@@ -11,7 +11,7 @@ const INSTALL_FILES = [
   OFFLINE_PAGE,
   "/css/offline.css",
   "/css/tokens.css",
-  "/js/theme.js",
+  "/js/boot.js",
   "/assets/fonts/inter-var.woff2",
   "/assets/icons/favicon.svg",
 ];
