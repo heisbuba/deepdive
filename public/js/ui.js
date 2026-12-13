@@ -37,3 +37,52 @@ export async function showErrors(errorElement, task) {
     errorElement.textContent = error.message;
   }
 }
+
+let confirmElement;
+let pendingAnswer;
+
+const buildConfirmDialog = () => {
+  const element = document.createElement("dialog");
+  element.setAttribute("aria-labelledby", "confirmTitle");
+  element.innerHTML = `
+    <form method="dialog" class="dialog-content small">
+      <h2 id="confirmTitle" class="dialog-title"></h2>
+      <div class="soft-text"></div>
+      <div class="actions">
+        <button class="btn ghost" value="cancel"></button>
+        <button class="btn" value="confirm"></button>
+      </div>
+    </form>`;
+  document.body.append(element);
+  return element;
+};
+
+// Opens the confirm dialog and resolves true only when the confirm button is used
+export function confirmDialog({
+  title,
+  message,
+  confirmLabel = "Confirm",
+  cancelLabel = "Cancel",
+  danger = false,
+}) {
+  if (pendingAnswer) return pendingAnswer;
+  confirmElement ??= buildConfirmDialog();
+  const [cancelButton, confirmButton] = confirmElement.querySelectorAll("button");
+  confirmElement.querySelector("h2").textContent = title;
+  confirmElement.querySelector(".soft-text").textContent = message;
+  cancelButton.textContent = cancelLabel;
+  confirmButton.textContent = confirmLabel;
+  confirmButton.classList.toggle("solid-danger", danger);
+  confirmElement.returnValue = "";
+  pendingAnswer = new Promise((resolve) => {
+    confirmElement.onclose = () => {
+      pendingAnswer = null;
+      resolve(confirmElement.returnValue === "confirm");
+    };
+  });
+  confirmElement.showModal();
+  return pendingAnswer;
+}
+
+// Opens the confirm dialog with a danger-styled button
+export const confirmDanger = (options) => confirmDialog({ ...options, danger: true });

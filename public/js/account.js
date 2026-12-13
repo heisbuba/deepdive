@@ -1,7 +1,6 @@
 import "./form-fields.js";
 import { api } from "./api.js";
-import { confirmDialog } from "./confirm-dialog.js";
-import { $, formatBytes, initDismiss, setMeter, showErrors } from "./ui.js";
+import { $, confirmDialog, formatBytes, initDismiss, setMeter, showErrors } from "./ui.js";
 import { initShell, showUser } from "./shell.js";
 
 initShell();

@@ -1,6 +1,5 @@
 import { api } from "./api.js";
-import { $, fromTemplate, initDismiss, showErrors } from "./ui.js";
-import { confirmDanger } from "./confirm-dialog.js";
+import { $, confirmDanger, fromTemplate, initDismiss, showErrors } from "./ui.js";
 
 const LONG_PRESS_MS = 450;
 const plural = (count) => `${count} chart${count === 1 ? "" : "s"}`;

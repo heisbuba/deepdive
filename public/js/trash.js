@@ -1,7 +1,6 @@
 import { api, thumbUrl } from "./api.js";
-import { $, fromTemplate, showErrors } from "./ui.js";
+import { $, confirmDanger, fromTemplate, showErrors } from "./ui.js";
 import { initShell } from "./shell.js";
-import { confirmDanger } from "./confirm-dialog.js";
 
 initShell();
 

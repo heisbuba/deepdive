@@ -1,6 +1,5 @@
 import { api } from "./api.js";
-import { $, initialOf } from "./ui.js";
-import { confirmDialog } from "./confirm-dialog.js";
+import { $, confirmDialog, initialOf } from "./ui.js";
 import { flashNotice, isOffline } from "./offline.js";
 
 const root = document.documentElement;

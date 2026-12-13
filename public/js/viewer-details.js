@@ -1,7 +1,6 @@
 import { api } from "./api.js";
-import { $, formatBytes } from "./ui.js";
+import { $, confirmDanger, formatBytes } from "./ui.js";
 import { setupPicker } from "./setup-picker.js";
-import { confirmDanger } from "./confirm-dialog.js";
 import { normalizeTimeframe } from "./timeframe.js";
 
 export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSaved }) {
