@@ -33,6 +33,10 @@
             <h1 class="auth-heading">Reset your password</h1>
             <p class="auth-subtitle">Enter your email and we’ll send you a reset link.</p>
           </header>
+          <header data-modes="reset">
+            <h1 class="auth-heading">Choose a new password</h1>
+            <p class="auth-subtitle">Use at least 10 characters.</p>
+          </header>
           <div data-modes="signin signup">
             <button id="googleButton" class="btn ghost google-button" type="button">
               <svg class="google-icon" viewBox="0 0 48 48" aria-hidden="true">
@@ -51,11 +55,11 @@
               <input id="name" name="name" autocomplete="name" maxlength="80" placeholder="Your name" required />
               <small class="field-error">Enter your name.</small>
             </fieldset>
-            <div class="field">
+            <fieldset class="field" data-modes="signin signup forgot">
               <label for="email">Email</label>
               <input id="email" name="email" type="email" autocomplete="email" placeholder="you@example.com" required />
               <small class="field-error">Enter a valid email address.</small>
-            </div>
+            </fieldset>
             <fieldset class="field" data-modes="signin">
               <div class="field-row">
                 <label for="signinPassword">Password</label>
@@ -70,8 +74,8 @@
               </div>
               <small class="field-error">Enter your password.</small>
             </fieldset>
-            <fieldset class="field" data-modes="signup" disabled>
-              <label for="signupPassword">Password</label>
+            <fieldset class="field" data-modes="signup reset" disabled>
+              <label for="signupPassword"><span data-modes="signup">Password</span><span data-modes="reset">New password</span></label>
               <div class="password-field">
                 <input id="signupPassword" name="password" type="password" autocomplete="new-password" minlength="10" maxlength="128" placeholder="10+ characters" required />
                 <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>
@@ -81,10 +85,21 @@
               </div>
               <small class="field-error">Use at least 10 characters.</small>
             </fieldset>
+            <fieldset class="field" data-modes="reset" disabled>
+              <label for="passwordConfirmation">Confirm new password</label>
+              <div class="password-field">
+                <input id="passwordConfirmation" name="passwordConfirmation" type="password" autocomplete="new-password" maxlength="128" placeholder="Repeat the password" required />
+                <button class="password-toggle" type="button" aria-label="Show password" aria-pressed="false" data-password-toggle>
+                  <svg class="icon icon-show" aria-hidden="true"><use href="/assets/icons/icons.svg#eye" /></svg>
+                  <svg class="icon icon-hide" aria-hidden="true"><use href="/assets/icons/icons.svg#eye-off" /></svg>
+                </button>
+              </div>
+              <small class="field-error">Passwords must match.</small>
+            </fieldset>
             <div id="captcha"></div>
             <button id="submitButton" class="btn" type="submit">
               <span data-modes="signin">Sign in</span><span data-modes="signup">Create account</span
-              ><span data-modes="forgot">Send reset link</span>
+              ><span data-modes="forgot">Send reset link</span><span data-modes="reset">Update password</span>
             </button>
           </form>
           <p class="auth-legal" data-modes="signin signup">
@@ -114,6 +129,7 @@
               password.
             </p>
           </div>
+          <p class="auth-notice" data-notice="updated">Your password has been updated. You can sign in now.</p>
         </div>
         <div id="errorMessage" class="error-message" role="alert"></div>
       </section>
@@ -124,7 +140,7 @@
         <span data-modes="signup"
           >Already have an account? <button class="link-button" type="button" data-set-mode="signin">Sign in</button></span
         >
-        <button class="link-button" type="button" data-set-mode="signin" data-modes="forgot">Back to sign in</button>
+        <button class="link-button" type="button" data-set-mode="signin" data-modes="forgot reset">Back to sign in</button>
       </p>
     </main>
     <script type="module" src="/js/login.js"></script>
