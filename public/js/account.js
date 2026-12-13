@@ -1,5 +1,4 @@
-import "./validation.js";
-import "./password-toggle.js";
+import "./form-fields.js";
 import { api } from "./api.js";
 import { confirmDialog } from "./confirm-dialog.js";
 import { $, formatBytes, initDismiss, setMeter, showErrors } from "./ui.js";
