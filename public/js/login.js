@@ -1,5 +1,4 @@
-import "./validation.js";
-import "./password-toggle.js";
+import "./form-fields.js";
 import { redirectIfSignedIn } from "./guest.js";
 import { $ } from "./ui.js";
 
