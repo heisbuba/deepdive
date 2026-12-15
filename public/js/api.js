@@ -15,6 +15,7 @@ import {
   applySetupAdded,
   applySetupDeleted,
   applySetupRenamed,
+  hasWaitingChangeFor,
   localFacets,
   localImage,
   localImages,
@@ -23,8 +24,11 @@ import {
   localTargetIds,
   localTrash,
   localUsage,
+  markChangeRefused,
   queueChange,
-  removeWaitingChange,
+  refusedChanges,
+  reloadSavedLibrary,
+  removeOutboxChange,
   waitingChangeCount,
   waitingChanges,
   wipeLocalData,
@@ -101,13 +105,16 @@ const requestFor = (entry) =>
     bulkTags: ["/api/bulk/setups", json("POST", { ...entry.target, add: entry.add, remove: entry.remove })],
   })[entry.kind];
 
-// Sends now, or queues when the server can't be reached
+// Sends now, or queues when the server can't be reached or an older change is still waiting
 const submit = async (entry) => {
   if (!isOffline()) {
     try {
-      const result = await call(...requestFor(entry));
-      applyChange(entry);
-      return result;
+      if (await hasWaitingChangeFor(entry)) await sendWaitingChanges();
+      if (!(await hasWaitingChangeFor(entry))) {
+        const result = await call(...requestFor(entry));
+        applyChange(entry);
+        return result;
+      }
     } catch (error) {
       if (!(error instanceof OfflineError)) throw error;
     }
@@ -125,32 +132,45 @@ const withLock = (task) => (navigator.locks ? navigator.locks.request("dd-waitin
 // Refusals a retry won't fix; any other failure keeps the change waiting
 const isRefused = ({ status }) => status >= 400 && status < 500 && ![401, 408, 429].includes(status);
 
-// In order; stops at the first that can't be sent. Returns the refused (dropped) count
+// In order until the queue is empty; stops at the first that can't be sent
 async function sendWaitingChanges() {
   const { id: userId } = await api.me();
-  let refused = 0;
+  let refusedCount = 0;
   await withLock(async () => {
-    for (const { key, entry } of await waitingChanges()) {
+    for (;;) {
+      const [next] = await waitingChanges();
+      if (!next) return;
+      const { key, entry } = next;
       if (entry.userId === userId) {
         try {
           await call(...requestFor(entry));
         } catch (error) {
           if (!isRefused(error)) return;
-          refused += 1;
+          refusedCount += 1;
+          // Keeps a refused edit
+          if (entry.kind === "update") {
+            const reason = error.status === 404 ? "This chart is no longer in your library." : error.message;
+            await markChangeRefused(key, entry, reason);
+            continue;
+          }
         }
       }
-      await removeWaitingChange(key);
+      await removeOutboxChange(key);
     }
   });
-  return refused;
+  if (refusedCount) {
+    await reloadSavedLibrary();
+    flashNotice("Some changes could not be saved");
+  }
 }
 
 // Sends waiting changes first; refused while some remain
 const signOutOf = async (url, opts) => {
   if (isOffline()) throw new OfflineError();
   await sendWaitingChanges();
-  const count = await waitingChangeCount();
-  if (count) throw new WaitingChangesError(count);
+  const waitingCount = await waitingChangeCount();
+  const refusedCount = (await refusedChanges()).length;
+  if (waitingCount || refusedCount) throw new WaitingChangesError(waitingCount, refusedCount);
   await call(url, opts);
   await wipeLocalData();
 };

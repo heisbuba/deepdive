@@ -1,4 +1,5 @@
 // The offline copy of the library: IndexedDB, read back in the API's shapes.
+import { normalizeChartDate } from "./chart-date.js";
 import { normalizeTimeframe, parseTimeframe } from "./timeframe.js";
 
 const DATABASE_NAME = "deepdive-offline";
@@ -13,7 +14,19 @@ const COPY_CHANNEL_NAME = "deepdive-library-copy";
 const FULL_DOWNLOAD_AFTER_MS = 30 * 24 * 60 * 60 * 1000;
 const DEFAULT_PAGE_SIZE = 48;
 const MAX_PAGE_SIZE = 100;
-const SAVED_CACHES = ["dd-pages", "dd-thumbs", "dd-files"];
+const THUMBNAILS_CACHE = "dd-thumbs";
+const FULL_FILES_CACHE = "dd-files";
+const SAVED_CACHES = ["dd-pages", THUMBNAILS_CACHE, FULL_FILES_CACHE];
+
+// Deletes the saved thumbnails and full-size images of charts that are gone
+const forgetSavedImages = async (chartIds) => {
+  try {
+    const [thumbnails, files] = await Promise.all([caches.open(THUMBNAILS_CACHE), caches.open(FULL_FILES_CACHE)]);
+    for (const id of chartIds) {
+      await Promise.all([thumbnails.delete(`/api/images/${id}/thumb`), files.delete(`/api/images/${id}/file`)]);
+    }
+  } catch {}
+};
 
 const openDatabase = () =>
   new Promise((resolve, reject) => {
@@ -89,28 +102,23 @@ const saveWholeLibrary = (library) =>
     settings.put(false, "stale");
   });
 
-// Waiting changes (outbox), kept in order until sent
-let pendingQueueing = Promise.resolve();
-
+// Changes made offline (outbox), kept in order; refused ones stay until discarded
 const readOutbox = async () => {
   const [keys, entries] = await runInStores(OUTBOX_STORE, "readonly", (outbox) => [outbox.getAllKeys(), outbox.getAll()]);
   return keys.map((key, position) => ({ key, entry: entries[position] }));
 };
 
-export const waitingChanges = () => readOutbox();
-export const waitingChangeCount = () => runInStores(OUTBOX_STORE, "readonly", (outbox) => outbox.count());
-export const removeWaitingChange = (key) => runInStores(OUTBOX_STORE, "readwrite", (outbox) => outbox.delete(key));
+export const waitingChanges = async () => (await readOutbox()).filter(({ entry }) => !entry.refusedReason);
+export const refusedChanges = async () => (await readOutbox()).filter(({ entry }) => entry.refusedReason);
+export const waitingChangeCount = async () => (await waitingChanges()).length;
+export const removeOutboxChange = (key) => runInStores(OUTBOX_STORE, "readwrite", (outbox) => outbox.delete(key));
+export const markChangeRefused = (key, entry, refusedReason) =>
+  runInStores(OUTBOX_STORE, "readwrite", (outbox) => outbox.put({ ...entry, refusedReason }, key));
+export const queueChange = (entry) => runInStores(OUTBOX_STORE, "readwrite", (outbox) => outbox.add(entry));
 
-const touchesChart = (entry, id) => entry.id === id || entry.target?.ids?.includes(id);
-
-// Merges into the chart's last waiting edit unless something else touched it since
-export const queueChange = (entry) =>
-  (pendingQueueing = pendingQueueing.catch(() => {}).then(async () => {
-    const waiting = await readOutbox();
-    const previous = entry.kind === "update" ? waiting.findLast(({ entry: other }) => touchesChart(other, entry.id)) : undefined;
-    const merged = previous?.entry.kind === "update" && { ...previous.entry, body: { ...previous.entry.body, ...entry.body } };
-    await runInStores(OUTBOX_STORE, "readwrite", (outbox) => (merged ? outbox.put(merged, previous.key) : outbox.add(entry)));
-  }));
+// A chart change waits behind that chart's queue; a bulk change waits behind any queue
+export const hasWaitingChangeFor = async ({ id }) =>
+  (await waitingChanges()).some(({ entry }) => !id || entry.id === id || entry.target?.ids.includes(id));
 
 // Charts changed or removed since the last save; only these are written
 const touchedChartIds = new Set();
@@ -198,7 +206,7 @@ async function downloadSnapshot() {
   if (!response.ok) return false;
   savedLibrary = { ...(await response.json()), savedAt: Date.now() };
   sortCharts(savedLibrary);
-  const waiting = await readOutbox();
+  const waiting = await waitingChanges();
   if (waiting.length) {
     reapplyWaitingChanges(savedLibrary, waiting);
     recountOverview(savedLibrary);
@@ -229,6 +237,12 @@ const downloadAndAnnounce = async (pagesShowTheCopy) => {
   return downloaded;
 };
 
+// Replaces the saved copy with the server's, or flags it for the next sync
+export const reloadSavedLibrary = () =>
+  downloadAndAnnounce(true)
+    .then((downloaded) => downloaded || markSnapshotStale())
+    .catch(markSnapshotStale);
+
 // Once per app open: asks what changed. Downloads all on first use, after a failure, or 30 days away
 export async function syncLibrary({ force = false } = {}) {
   const saved = await loadSnapshot();
@@ -244,7 +258,7 @@ export async function syncLibrary({ force = false } = {}) {
   if (changes.reset) return downloadAndAnnounce(true);
 
   if (changes.marker !== saved.marker) {
-    const waiting = await readOutbox();
+    const waiting = await waitingChanges();
     await changeSnapshot((snapshot) => {
       mergeChanges(snapshot, changes);
       reapplyWaitingChanges(snapshot, waiting);
@@ -310,7 +324,7 @@ const filterCharts = (charts, params) => {
   const offsetMinutes = Math.max(-840, Math.min(840, Math.trunc(Number(params.tz)) || 0));
   const from = dayStartSeconds(params.from, offsetMinutes);
   const to = dayStartSeconds(params.to, offsetMinutes);
-  const term = String(params.q ?? "").trim().slice(0, 100).toLowerCase();
+  const words = [...new Set(String(params.q ?? "").toLowerCase().split(/\s+/).filter(Boolean))].slice(0, 4).map((word) => word.slice(0, 50));
   const mustHaveAllSetups = params.match === "all";
 
   return charts.filter((chart) => {
@@ -323,11 +337,11 @@ const filterCharts = (charts, params) => {
     }
     if (symbols.length && !symbols.includes((chart.symbol ?? "").toLowerCase())) return false;
     if (timeframes.length && !timeframes.includes(chart.timeframe)) return false;
-    if (from !== null && chart.created_at < from) return false;
-    if (to !== null && chart.created_at >= to + 86400) return false;
-    if (term) {
-      const searchable = [chart.title, chart.notes, chart.symbol, chart.filename, ...chart.setups.map((setup) => setup.name)];
-      if (!searchable.some((text) => text?.toLowerCase().includes(term))) return false;
+    if (from !== null && (chart.chart_date ? chart.chart_date < params.from : chart.created_at < from)) return false;
+    if (to !== null && (chart.chart_date ? chart.chart_date > params.to : chart.created_at >= to + 86400)) return false;
+    if (words.length) {
+      const searchable = [chart.title, chart.notes, chart.symbol, chart.filename, ...chart.setups.map((setup) => setup.name)].map((text) => (text ?? "").toLowerCase());
+      if (!words.every((word) => searchable.some((text) => text.includes(word)))) return false;
     }
     return true;
   });
@@ -379,6 +393,29 @@ export const localFacets = async () => {
       (a, b) => secondsOf(a.value) - secondsOf(b.value) || a.value.localeCompare(b.value),
     ),
   };
+};
+
+const FIELD_LABELS = { title: "Title", symbol: "Ticker", timeframe: "Timeframe", chart_date: "Chart date", setups: "Setups", notes: "Notes" };
+
+// Refused edits as readable text, with the chart's name
+export const describeRefusedChanges = async () => {
+  const refused = await refusedChanges();
+  const saved = await loadSnapshot();
+  const charts = saved ? [...saved.images, ...saved.trash.images] : [];
+  const setupNames = new Map(saved?.overview.setups.map((setup) => [setup.id, setup.name]));
+  return refused.map(({ key, entry }) => {
+    const chart = charts.find((candidate) => candidate.id === entry.id);
+    const lines = Object.entries(entry.body).map(([field, value]) => {
+      const text = field === "setups" ? value.map((id) => setupNames.get(id) ?? id).join(", ") : value;
+      return `${FIELD_LABELS[field]}: ${text || "(cleared)"}`;
+    });
+    return {
+      key,
+      chartName: chart?.title || chart?.symbol || chart?.filename || "Deleted chart",
+      reason: entry.refusedReason,
+      text: lines.join("\n"),
+    };
+  });
 };
 
 // ---- Applying changes (online, and from the waiting list) ----
@@ -462,6 +499,7 @@ const editChart = (saved, id, body) => {
     const label = cleanText(body.timeframe, 10);
     chart.timeframe = label === null ? null : normalizeTimeframe(label) || null;
   }
+  if ("chart_date" in body) chart.chart_date = normalizeChartDate(body.chart_date) || null;
   if ("notes" in body) chart.notes = typeof body.notes === "string" ? body.notes.slice(0, 5000) : "";
   if ("setups" in body) chart.setups = setupSummaries(saved, Array.isArray(body.setups) ? body.setups : []);
   chart.updated_at = nowSeconds();
@@ -524,6 +562,7 @@ const removeFromTrash = (saved, shouldRemove) => {
   const removedCharts = saved.trash.images.filter(shouldRemove);
   saved.trash.images = saved.trash.images.filter((chart) => !shouldRemove(chart));
   removedCharts.forEach(touch);
+  forgetSavedImages(removedCharts.map((chart) => chart.id));
   const freedBytes = removedCharts.reduce((total, chart) => total + (chart.size_bytes ?? 0), 0);
   saved.usage.count = Math.max(saved.usage.count - removedCharts.length, 0);
   saved.usage.bytes = Math.max(saved.usage.bytes - freedBytes, 0);
@@ -572,6 +611,7 @@ const mergeChanges = (saved, changes) => {
 
   const changedIds = new Set([...changes.charts.map((chart) => chart.id), ...changes.removedChartIds]);
   changedIds.forEach(touch);
+  forgetSavedImages(changes.removedChartIds);
   saved.images = saved.images.filter((chart) => !changedIds.has(chart.id));
   saved.trash.images = saved.trash.images.filter((chart) => !changedIds.has(chart.id));
 

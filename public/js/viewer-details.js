@@ -9,6 +9,7 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     title: $("#chartTitle"),
     symbol: $("#chartSymbol"),
     timeframe: $("#chartTimeframe"),
+    chart_date: $("#chartDate"),
     notes: $("#chartNotes"),
   };
   const setupsGroup = $("#viewerSetups").closest("fieldset");
@@ -94,18 +95,26 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
     body.timeframe = normalizedTimeframe;
     fields.timeframe.value = body.timeframe;
     body.setups = picker.selected();
+    // Only the edited fields are sent
+    const changes = Object.fromEntries(Object.keys(fields).filter((key) => body[key] !== saved[key]).map((key) => [key, body[key]]));
+    if (body.setups.toSorted().join() !== saved.setupIds.toSorted().join()) changes.setups = body.setups;
+    if (!Object.keys(changes).length) {
+      setEditing(false);
+      status.textContent = "";
+      return;
+    }
     status.textContent = "Saving...";
     saveButton.disabled = true;
     let result;
     try {
-      result = await api.update(item.id, body);
+      result = await api.update(item.id, changes);
     } catch {
       status.textContent = "Could not save";
       saveButton.disabled = false;
       return;
     }
-    for (const key of ["title", "symbol", "timeframe"]) item[key] = body[key].trim() || null;
-    item.setups = getSetups().filter((setup) => body.setups.includes(setup.id));
+    for (const key of ["title", "symbol", "timeframe", "chart_date"]) if (key in changes) item[key] = changes[key].trim() || null;
+    if (changes.setups) item.setups = getSetups().filter((setup) => changes.setups.includes(setup.id));
     onSetupsSaved();
     if (knownTickers && body.symbol && !knownTickers.includes(body.symbol)) {
       knownTickers.push(body.symbol);
@@ -150,6 +159,7 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
         title: detail.title ?? "",
         symbol: detail.symbol ?? "",
         timeframe: detail.timeframe ?? "",
+        chart_date: detail.chart_date ?? "",
         notes: detail.notes ?? "",
         setupIds: detail.setups.map((setup) => setup.id),
       };

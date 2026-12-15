@@ -1,5 +1,14 @@
 // Offline mode: connection state, the status pill, and keeping the offline copy of the library fresh.
-import { loadSnapshot, rememberOwner, snapshotSavedAt, syncLibrary } from "./offline-store.js";
+import {
+  describeRefusedChanges,
+  loadSnapshot,
+  refusedChanges,
+  rememberOwner,
+  removeOutboxChange,
+  snapshotSavedAt,
+  syncLibrary,
+} from "./offline-store.js";
+import { confirmDanger } from "./ui.js";
 
 const CONNECTION_CHECK_MS = 15000;
 const REOPEN_AFTER_MS = 30 * 60 * 1000;
@@ -14,8 +23,12 @@ export class OfflineError extends Error {
 }
 
 export class WaitingChangesError extends Error {
-  constructor(count) {
-    super(`${count} ${count === 1 ? "change is" : "changes are"} still waiting to be sent. Try again in a moment.`);
+  constructor(waitingCount, refusedCount) {
+    super(
+      waitingCount
+        ? `${waitingCount} ${waitingCount === 1 ? "change is" : "changes are"} still waiting to be sent. Try again in a moment.`
+        : `Review your ${refusedCount === 1 ? "unsaved edit" : "unsaved edits"} before signing out.`,
+    );
   }
 }
 
@@ -48,11 +61,77 @@ const showStatus = (text, kind) => {
 const showOfflineStatus = () =>
   showStatus(snapshotSavedAt() ? `Offline · saved charts${savedAgo()}` : "Offline · nothing saved yet", "offline");
 
+// Lists refused edits with Copy and Discard
+const openRefusedReview = async () => {
+  const dialog = document.createElement("dialog");
+  dialog.setAttribute("aria-labelledby", "refusedTitle");
+  dialog.innerHTML = `
+    <form method="dialog" class="dialog-content small">
+      <h2 id="refusedTitle" class="dialog-title">Edits that weren’t saved</h2>
+      <div class="refused-list"></div>
+      <div class="actions"><button class="btn ghost">Close</button></div>
+    </form>`;
+  const list = dialog.querySelector(".refused-list");
+
+  for (const { key, chartName, reason, text } of await describeRefusedChanges()) {
+    const item = document.createElement("section");
+    item.innerHTML = `
+      <h3></h3>
+      <p class="soft-text"></p>
+      <pre></pre>
+      <div class="actions">
+        <button type="button" class="btn ghost" data-discard>Discard</button>
+        <button type="button" class="btn" data-copy>Copy</button>
+      </div>`;
+    item.querySelector("h3").textContent = chartName;
+    item.querySelector("p").textContent = reason;
+    item.querySelector("pre").textContent = text;
+    const copyButton = item.querySelector("[data-copy]");
+    copyButton.onclick = async () => {
+      try {
+        await navigator.clipboard.writeText(text);
+        copyButton.textContent = "Copied";
+      } catch {
+        copyButton.textContent = "Select the text to copy";
+      }
+    };
+    item.querySelector("[data-discard]").onclick = async () => {
+      if (!(await confirmDanger({ title: "Discard this edit?", message: "It can’t be recovered.", confirmLabel: "Discard" }))) return;
+      await removeOutboxChange(key);
+      item.remove();
+      if (!list.children.length) dialog.close();
+    };
+    list.append(item);
+  }
+
+  dialog.onclose = () => {
+    dialog.remove();
+    showRestingStatus();
+  };
+  document.body.append(dialog);
+  dialog.showModal();
+};
+
+// The pill between messages: offline state, refused edits, or hidden
+const showRestingStatus = async () => {
+  if (offline) return showOfflineStatus();
+  const refused = await refusedChanges().catch(() => []);
+  if (!statusPill) return;
+  statusPill.hidden = !refused.length;
+  if (!refused.length) return;
+  const reviewButton = document.createElement("button");
+  reviewButton.type = "button";
+  reviewButton.textContent = `${refused.length} ${refused.length === 1 ? "edit" : "edits"} not saved. Review`;
+  reviewButton.onclick = openRefusedReview;
+  statusPill.replaceChildren(reviewButton);
+  statusPill.dataset.kind = "refused";
+};
+
 // Replaces the pill with a message for a moment
 export const flashNotice = (text, kind = "notice") => {
   showStatus(text, kind);
   clearTimeout(noticeTimer);
-  noticeTimer = setTimeout(() => (offline ? showOfflineStatus() : statusPill && (statusPill.hidden = true)), NOTICE_MS);
+  noticeTimer = setTimeout(showRestingStatus, NOTICE_MS);
 };
 
 const goOffline = () => {
@@ -87,7 +166,7 @@ export const noteNetworkSuccess = () => offline && goOnline();
 const runSync = (force = false) =>
   (runningSync ??= (async () => {
     try {
-      if (await sendWaitingChanges?.()) flashNotice("Some changes could not be saved");
+      await sendWaitingChanges?.();
       if (await syncLibrary({ force })) saveAppForOffline();
     } catch (error) {
       if (error instanceof TypeError) goOffline();
@@ -143,6 +222,7 @@ export async function initOffline(user, sender) {
 
   if (user?.id) await rememberOwner(user.id).catch(() => {});
   await loadSnapshot();
+  showRestingStatus();
 
   if (offline) {
     goOffline();
