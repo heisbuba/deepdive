@@ -9,11 +9,14 @@
   },
   "devDependencies": {
     "wrangler": "^4.0.0",
-    "prettier": "^3.6.0"
+    "prettier": "^3.6.0",
+    "typescript": "6.0.3"
   },
   "scripts": {
     "dev": "wrangler dev",
     "deploy": "wrangler deploy",
-    "format": "prettier --write ."
+    "format": "prettier --write .",
+    "types": "wrangler types",
+    "typecheck": "tsc --noEmit"
   }
 }
