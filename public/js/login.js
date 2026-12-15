@@ -15,13 +15,15 @@ const passwordConfirmation = $("#passwordConfirmation");
 const params = new URLSearchParams(location.search);
 const resetToken = params.get("token");
 const isResetLink = params.get("mode") === "reset";
-const state = { token: "", widget: null, busy: false, email: "" };
+const state = { token: "", widget: null, busy: false, email: "", captchaFailed: false };
+const CAPTCHA_FAILED_MESSAGE =
+  "The security check could not load. Turn off content blockers for this site and reload, or continue with Google.";
 
 const loadTurnstile = () =>
-  new Promise((resolve) => {
+  new Promise((resolve, reject) => {
     window.onTurnstileLoad = resolve;
     const src = "https://challenges.cloudflare.com/turnstile/v0/api.js?onload=onTurnstileLoad&render=explicit";
-    document.head.append(Object.assign(document.createElement("script"), { src, async: true }));
+    document.head.append(Object.assign(document.createElement("script"), { src, async: true, onerror: reject }));
   });
 
 const post = async (path, body, withCaptcha = true) => {
@@ -88,7 +90,9 @@ form.onsubmit = async (event) => {
   const { name, email, password } = Object.fromEntries(new FormData(form));
   const mode = container.dataset.mode;
   errorMessage.textContent = "";
-  if (!state.token) return showError("Please wait for the security check to finish.");
+  if (!state.token) {
+    return showError(state.captchaFailed ? CAPTCHA_FAILED_MESSAGE : "Please wait for the security check to finish.");
+  }
 
   state.busy = submit.disabled = true;
   try {
@@ -162,8 +166,13 @@ loadTurnstile().then(() => {
     theme: document.documentElement.dataset.theme,
     callback: (token) => (state.token = token),
     "expired-callback": () => (state.token = ""),
-    "error-callback": () => (state.token = ""),
+    "error-callback": () => {
+      state.token = "";
+      state.captchaFailed = true;
+    },
   });
+}).catch(() => {
+  state.captchaFailed = true;
 });
 
 if (isResetLink) {

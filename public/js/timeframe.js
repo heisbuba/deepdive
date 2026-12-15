@@ -12,6 +12,13 @@ const LABEL_UNITS = [
 
 // "4h" gives 14400; null when the label cannot be read
 export const parseTimeframe = (label) => {
+  const text = typeof label === "string" ? label.trim() : "";
+  // TradingView interval codes: a bare number is minutes ("240"), a bare D, W or M is one unit
+  if (/^\d+$/.test(text)) {
+    const seconds = Number(text) * 60;
+    return Number.isSafeInteger(seconds) && seconds > 0 ? seconds : null;
+  }
+  if (/^[dDwWM]$/.test(text)) return SECONDS_PER_UNIT[text] ?? SECONDS_PER_UNIT[text.toLowerCase()];
   const match = typeof label === "string" && /^(\d+(?:\.\d+)?)\s*([a-zA-Z])$/.exec(label.trim());
   if (!match) return null;
   const [, amount, unit] = match;
