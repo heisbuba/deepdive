@@ -457,6 +457,28 @@
     text-align: center;
   }
 
+  /* ---- Refused edits dialog ---- */
+  .refused-list {
+    display: grid;
+    gap: 1.25rem;
+
+    h3,
+    p {
+      margin: 0 0 0.25rem;
+    }
+    pre {
+      max-height: 12rem;
+      overflow: auto;
+      margin: 0.5rem 0;
+      padding: 0.75rem;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      font-family: var(--font);
+      white-space: pre-wrap;
+      overflow-wrap: anywhere;
+    }
+  }
+
   /* ---- Offline status pill ---- */
   #offlineStatus {
     position: fixed;
@@ -481,6 +503,18 @@
     }
     &[data-kind="online"] {
       border-color: var(--accent);
+    }
+    &[data-kind="refused"] {
+      border-color: var(--danger);
+      pointer-events: auto;
+    }
+    button {
+      padding: 0;
+      border: 0;
+      background: none;
+      color: inherit;
+      font: inherit;
+      cursor: pointer;
     }
     @media (width <= 820px) {
       bottom: calc(5rem + env(safe-area-inset-bottom));
