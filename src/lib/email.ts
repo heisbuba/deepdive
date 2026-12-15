@@ -55,3 +55,13 @@ export const resetEmail = (to: string, url: string) =>
     "Reset password",
     url,
   );
+
+export const changeEmailConfirmation = (to: string, newEmail: string, url: string) =>
+  sendEmail(
+    to,
+    "Confirm your email change for Deepdive",
+    "Confirm your email change",
+    `Someone asked to change the email on your Deepdive account to ${newEmail}. Approve it only if this was you.`,
+    "Approve change",
+    url,
+  );

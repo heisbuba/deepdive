@@ -49,5 +49,5 @@ export const getSetupsOverview = async (userId: string) => {
        FROM images WHERE user_id = ?`,
     ).bind(userId),
   ]);
-  return { setups: setupRows.results, ...counts.results[0] };
+  return { setups: setupRows.results, ...(counts.results[0] as { total: number; unassigned: number; trashed: number }) };
 };

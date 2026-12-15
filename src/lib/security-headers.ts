@@ -1,15 +1,17 @@
 import type { MiddlewareHandler } from "hono";
 
 // Keep the CSP in sync with the /* block in public/_headers (direct asset responses).
-// Switch to "Content-Security-Policy" once the report-only phase is clean.
-const CSP_HEADER = "Content-Security-Policy-Report-Only";
+const CSP_HEADER = "Content-Security-Policy";
 
 // Cloudflare Web Analytics injects its beacon script into every HTML page
 const analytics = "https://static.cloudflareinsights.com";
+const analyticsReports = "https://cloudflareinsights.com";
 
 const baseDirectives = {
   "default-src": "'self'",
   "script-src": `'self' ${analytics}`,
+  "img-src": "'self' blob: data:",
+  "connect-src": `'self' ${analyticsReports}`,
   "frame-src": "'none'",
   "object-src": "'none'",
   "base-uri": "'self'",

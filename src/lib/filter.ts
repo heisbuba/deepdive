@@ -12,6 +12,10 @@ const dayStart = (day: string | undefined, offsetMinutes: number) => {
   return Number.isFinite(seconds) ? seconds + offsetMinutes * 60 : null;
 };
 
+// Up to four lowercase words from the search box; the app's saved copy uses the same rule
+const searchWords = (term?: string) =>
+  [...new Set(term?.toLowerCase().split(/\s+/).filter(Boolean))].slice(0, 4).map((word) => word.slice(0, 50));
+
 const inList = (column: string, values: string[]) =>
   `${column} IN (${placeholders(values.length)})`;
 
@@ -43,27 +47,27 @@ export const buildFilter = (userId: string, q: Record<string, string>) => {
   }
 
   const offset = Math.max(-840, Math.min(840, Math.trunc(Number(q.tz)) || 0));
+  // A chart with a chart date is compared by that day, any other by when it was added
   const from = dayStart(q.from, offset);
   const to = dayStart(q.to, offset);
   if (from !== null) {
-    where.push("i.created_at >= ?");
-    args.push(from);
+    where.push("(CASE WHEN i.chart_date IS NOT NULL THEN i.chart_date >= ? ELSE i.created_at >= ? END)");
+    args.push(q.from, from);
   }
   if (to !== null) {
-    where.push("i.created_at < ?");
-    args.push(to + 86400);
+    where.push("(CASE WHEN i.chart_date IS NOT NULL THEN i.chart_date <= ? ELSE i.created_at < ? END)");
+    args.push(q.to, to + 86400);
   }
 
-  const term = q.q?.trim();
-  if (term) {
-    const like = `%${term.slice(0, 100).replace(/[\\%_]/g, "\\$&")}%`;
+  // Every word must appear in the title, notes, ticker, file name or a setup name
+  for (const word of searchWords(q.q)) {
     where.push(
-      `(i.title LIKE ? ESCAPE '\\' OR i.notes LIKE ? ESCAPE '\\' OR i.symbol LIKE ? ESCAPE '\\'
-        OR i.filename LIKE ? ESCAPE '\\'
+      `(instr(lower(i.title), ?) > 0 OR instr(lower(i.notes), ?) > 0 OR instr(lower(i.symbol), ?) > 0
+        OR instr(lower(i.filename), ?) > 0
         OR EXISTS (SELECT 1 FROM setup_tags link JOIN setups setup ON setup.id = link.setup_id
-                   WHERE link.image_id = i.id AND setup.name LIKE ? ESCAPE '\\'))`,
+                   WHERE link.image_id = i.id AND instr(lower(setup.name), ?) > 0))`,
     );
-    args.push(like, like, like, like, like);
+    args.push(word, word, word, word, word);
   }
   return { clause: where.join(" AND "), args };
 };
