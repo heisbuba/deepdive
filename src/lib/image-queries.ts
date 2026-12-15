@@ -3,11 +3,18 @@ import { buildFilter } from "./filter";
 import { LIMITS } from "./limits";
 import { setupsByImage } from "./setup-queries";
 
+// Whole number from a query value, or 0 when it isn't a finite number
+const wholeNumber = (value: unknown) => {
+  const number = Math.trunc(Number(value));
+  return Number.isFinite(number) ? number : 0;
+};
+
 export const listImages = async (userId: string, q: Record<string, string>) => {
   const { clause, args } = buildFilter(userId, q);
 
-  const limit = Math.min(Number(q.limit) || LIMITS.pageSize, LIMITS.maxPageSize);
-  const offset = Math.max(Number(q.offset) || 0, 0);
+  const requestedLimit = wholeNumber(q.limit) || LIMITS.pageSize;
+  const limit = Math.min(Math.max(requestedLimit, 1), LIMITS.maxPageSize);
+  const offset = Math.max(wholeNumber(q.offset), 0);
 
   const [rows, count] = await Promise.all([
     env.DB.prepare(
