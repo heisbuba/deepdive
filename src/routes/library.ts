@@ -39,7 +39,7 @@ library.get("/snapshot", async (c) => {
       env.DB.prepare("SELECT COALESCE(MAX(seq), 0) AS marker FROM changes WHERE user_id = ?").bind(userId),
       env.DB.prepare("SELECT id, name, color FROM setups WHERE user_id = ? ORDER BY name").bind(userId),
       env.DB.prepare(
-        `SELECT id, filename, title, symbol, timeframe, notes, size_bytes, width, height, created_at, updated_at
+        `SELECT id, filename, title, symbol, timeframe, chart_date, notes, size_bytes, width, height, created_at, updated_at
          FROM images WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC, id`,
       ).bind(userId),
       env.DB.prepare(
@@ -48,7 +48,7 @@ library.get("/snapshot", async (c) => {
          WHERE i.user_id = ?`,
       ).bind(userId),
       env.DB.prepare(
-        `SELECT id, filename, title, symbol, timeframe, notes, size_bytes, width, height, created_at, updated_at, deleted_at
+        `SELECT id, filename, title, symbol, timeframe, chart_date, notes, size_bytes, width, height, created_at, updated_at, deleted_at
          FROM images WHERE user_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC`,
       ).bind(userId),
     ]),
@@ -116,7 +116,7 @@ library.get("/changes", async (c) => {
     getUsageSummary(userId),
     env.DB.batch([
       env.DB.prepare(
-        `SELECT id, filename, title, symbol, timeframe, notes, size_bytes, width, height, created_at, updated_at, deleted_at
+        `SELECT id, filename, title, symbol, timeframe, chart_date, notes, size_bytes, width, height, created_at, updated_at, deleted_at
          FROM images WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))`,
       ).bind(userId, chartIdsJson),
       env.DB.prepare(

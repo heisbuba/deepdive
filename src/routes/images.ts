@@ -4,8 +4,10 @@ import type { Context } from "hono";
 import { placeholders } from "../lib/filter";
 import { listImages } from "../lib/image-queries";
 import { LIMITS } from "../lib/limits";
+import { rateLimit } from "../lib/rate-limit";
 import { requireUser, type UserEnv } from "../lib/session";
 import { ownSetupIds, setupsByImage } from "../lib/setup-queries";
+import { normalizeChartDate } from "../lib/chart-date";
 import { normalizeTimeframe, parseTimeframe } from "../lib/timeframe";
 import { adjustUsage, getUsage } from "../lib/usage";
 import { isSha256, sniffImage } from "../lib/validate";
@@ -30,6 +32,7 @@ const parseJson = (value: unknown): unknown => {
   }
 };
 
+const REQUEST_OVERHEAD_BYTES = 2 * 1024 * 1024;
 const ticker = (value: unknown) => cleanText(value, 30)?.toUpperCase() ?? null;
 
 // Which of these file hashes are already in the library (trash excluded)
@@ -49,8 +52,13 @@ images.post("/check", async (c) => {
 });
 
 // One request stores a batch of charts: parallel R2 writes, then a single D1 batch. Each file gets its own result.
-images.post("/", async (c) => {
+images.post("/", rateLimit("WRITE_LIMITER"), async (c) => {
   const userId = c.get("userId");
+  // Form overhead on top of the files; checked before the body is buffered
+  const declaredBytes = Number(c.req.header("content-length"));
+  if (declaredBytes > LIMITS.maxRequestBytes + REQUEST_OVERHEAD_BYTES) {
+    return c.json({ error: "too many files in one request" }, 413);
+  }
   const form = await c.req.formData();
   const files = form.getAll("files").filter((part): part is File => part instanceof File);
   if (!files.length) return c.json({ error: "files required" }, 400);
@@ -181,7 +189,7 @@ images.get("/facets", async (c) => {
 
 images.get("/:id", async (c) => {
   const row = await env.DB.prepare(
-    `SELECT id, filename, title, symbol, timeframe, notes, size_bytes, width, height, created_at, updated_at
+    `SELECT id, filename, title, symbol, timeframe, chart_date, notes, size_bytes, width, height, created_at, updated_at
      FROM images WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
   )
     .bind(c.req.param("id"), c.get("userId"))
@@ -219,6 +227,13 @@ images.patch("/:id", async (c) => {
     if (label !== null && normalized === null) return c.json({ error: "Unrecognized timeframe" }, 400);
     sets.push("timeframe = ?");
     args.push(normalized);
+  }
+  if ("chart_date" in body) {
+    const day = cleanText(body.chart_date, 10);
+    const normalizedDay = day === null ? null : normalizeChartDate(day) || null;
+    if (day !== null && normalizedDay === null) return c.json({ error: "Unrecognized chart date" }, 400);
+    sets.push("chart_date = ?");
+    args.push(normalizedDay);
   }
   if ("notes" in body) {
     sets.push("notes = ?");

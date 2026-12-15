@@ -2,6 +2,7 @@ import { env } from "cloudflare:workers";
 import { Zip, ZipPassThrough } from "fflate";
 import { Hono } from "hono";
 import { auth } from "../auth";
+import { rateLimit } from "../lib/rate-limit";
 import { forwardCookies, requireUser, type UserEnv } from "../lib/session";
 import { getUsageSummary } from "../lib/usage";
 
@@ -37,6 +38,7 @@ type ChartRow = {
   title: string | null;
   symbol: string | null;
   timeframe: string | null;
+  chart_date: string | null;
   notes: string;
   width: number | null;
   height: number | null;
@@ -58,11 +60,11 @@ const exportFileName = (chart: ChartRow & { id: string }) => {
   return `${parts.map(slug).filter(Boolean).join("_")}.${EXTENSIONS[chart.mime] ?? "img"}`;
 };
 
-account.get("/export", async (c) => {
+account.get("/export", rateLimit("EXPORT_LIMITER"), async (c) => {
   const userId = c.get("userId");
   const [{ results: rows }, { results: links }, { results: setups }] = await Promise.all([
     env.DB.prepare(
-      `SELECT id, r2_key, filename, mime, title, symbol, timeframe, notes, width, height, created_at
+      `SELECT id, r2_key, filename, mime, title, symbol, timeframe, chart_date, notes, width, height, created_at
        FROM images WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at, id`,
     )
       .bind(userId)
@@ -110,6 +112,7 @@ account.get("/export", async (c) => {
         title: chart.title,
         symbol: chart.symbol,
         timeframe: chart.timeframe,
+        chartDate: chart.chart_date,
         notes: chart.notes,
         setups: setupMap.get(chart.id) ?? [],
         width: chart.width,
@@ -153,7 +156,10 @@ account.delete("/", async (c) => {
     if (page.objects.length) await env.IMAGES.delete(page.objects.map((object) => object.key));
     cursor = page.truncated ? page.cursor : undefined;
   } while (cursor);
-  await env.DB.prepare('DELETE FROM "user" WHERE id = ?').bind(userId).run();
+  await env.DB.batch([
+    env.DB.prepare('DELETE FROM "user" WHERE id = ?').bind(userId),
+    env.DB.prepare("DELETE FROM changes WHERE user_id = ?").bind(userId),
+  ]);
   const { headers } = await auth.api.signOut({ headers: c.req.raw.headers, returnHeaders: true });
   forwardCookies(c, headers);
   return c.body(null, 204);

@@ -2,11 +2,12 @@ import { env } from "cloudflare:workers";
 import { Hono } from "hono";
 import { buildFilter } from "../lib/filter";
 import { LIMITS } from "../lib/limits";
+import { rateLimit } from "../lib/rate-limit";
 import { requireUser, type UserEnv } from "../lib/session";
 import { ownSetupIds } from "../lib/setup-queries";
 
 const bulk = new Hono<UserEnv>();
-bulk.use("*", requireUser);
+bulk.use("*", requireUser, rateLimit("WRITE_LIMITER"));
 
 // The request names charts either by id or by the filter that selects them; both end as own, active ids
 const targetIds = async (userId: string, { ids, filter }: { ids?: unknown; filter?: unknown }) => {
