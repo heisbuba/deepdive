@@ -1,7 +1,7 @@
 import { env, waitUntil } from "cloudflare:workers";
 import { betterAuth } from "better-auth";
 import { captcha } from "better-auth/plugins";
-import { resetEmail, verificationEmail } from "./lib/email";
+import { changeEmailConfirmation, resetEmail, verificationEmail } from "./lib/email";
 import { hashPassword, verifyPassword } from "./lib/password";
 
 export const auth = betterAuth({
@@ -32,7 +32,15 @@ export const auth = betterAuth({
       waitUntil(verificationEmail(user.email, url));
     },
   },
-  user: { changeEmail: { enabled: true } },
+  user: {
+    changeEmail: {
+      enabled: true,
+      sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
+        waitUntil(changeEmailConfirmation(user.email, newEmail, url));
+      },
+    },
+  },
+  account: { encryptOAuthTokens: true },
   session: { cookieCache: { enabled: true, maxAge: 2 * 60 } },
   plugins: [captcha({ provider: "cloudflare-turnstile", secretKey: env.TURNSTILE_SECRET_KEY })],
   rateLimit: {

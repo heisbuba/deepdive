@@ -53,11 +53,12 @@ app.on("GET", ["/", "/login"], guestPage);
 const embedUser = (asset: Response, user: object) =>
   new HTMLRewriter()
     .on("head", {
-      element: (head) =>
+      element: (head) => {
         head.append(
           `<script id="currentUser" type="application/json">${JSON.stringify(user).replaceAll("<", "\\u003c")}</script>`,
           { html: true },
-        ),
+        );
+      },
     })
     .transform(asset);
 
