@@ -7,7 +7,6 @@ import library from "./routes/library";
 import regimes from "./routes/regimes";
 import setups from "./routes/setups";
 import trash from "./routes/trash";
-import { backfillHashes } from "./lib/backfill-hash";
 import { pruneChangeLog, purgeExpired } from "./lib/purge";
 import { securityHeaders } from "./lib/security-headers";
 import { hasSessionCookie, requireUser } from "./lib/session";
@@ -91,7 +90,7 @@ app.get("/app/*", async (c) => {
 
 // One failing job never stops the others
 const nightlyJobs = async () => {
-  for (const job of [purgeExpired, pruneChangeLog, backfillHashes]) {
+  for (const job of [purgeExpired, pruneChangeLog]) {
     await job().catch((error) => console.error(job.name, error));
   }
 };
