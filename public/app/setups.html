@@ -16,7 +16,7 @@
     <link rel="stylesheet" href="/css/app-shell.css" />
     <link rel="stylesheet" href="/css/setups.css" />
   </head>
-  <body class="has-tabbar">
+  <body class="has-tabbar" data-manage="setups">
     <header class="app-bar">
       <div class="bar-left">
         <button id="sidebarToggle" class="icon-btn flat desktop-only" type="button" data-sidebar-toggle aria-controls="sidebar" aria-expanded="true" aria-label="Side panel"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#panel" /></svg></button>
@@ -68,12 +68,12 @@
           <h1>Setups</h1>
           <div class="dim">Setups you use to group your charts. Deleting one does not delete its charts.</div>
         </div>
-        <div id="setupRows" class="setup-list"></div>
+        <div id="rows" class="setup-list"></div>
         <div id="emptyState" class="empty-state" hidden>No setups yet. Add your first one below.</div>
         <form id="addForm" class="add-form">
           <div>
             <label for="newSetupName">New setup</label>
-            <input id="newSetupName" class="field-input" maxlength="30" placeholder="Setup name" required />
+            <input id="newSetupName" class="field-input" name="name" maxlength="30" placeholder="Setup name" required />
           </div>
           <button class="btn">Add setup</button>
         </form>
@@ -81,16 +81,16 @@
       </main>
     </div>
 
-    <template id="setupRowTemplate">
+    <template id="rowTemplate">
       <div class="setup-row">
         <i></i><span class="setup-name" data-field="name"></span><span class="dim" data-field="count"></span>
         <span class="setup-actions">
-          <button class="btn ghost small" type="button" data-action="rename">Rename</button>
+          <button class="btn ghost small" type="button" data-action="edit">Rename</button>
           <button class="btn danger small" type="button" data-action="delete">Delete</button>
         </span>
       </div>
     </template>
-    <template id="setupEditTemplate">
+    <template id="editTemplate">
       <form class="setup-row">
         <i></i><input class="setup-name-input" name="name" maxlength="30" required aria-label="Setup name" data-field="name" />
         <span class="setup-actions">
@@ -107,6 +107,6 @@
       <a class="tabbar-link" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#trash" /></svg><span>Trash</span></a>
       <a class="tabbar-link" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#user" /></svg><span>Account</span></a>
     </nav>
-    <script type="module" src="/js/setups.js"></script>
+    <script type="module" src="/js/manage-page.js"></script>
   </body>
 </html>
