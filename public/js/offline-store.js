@@ -399,7 +399,7 @@ export const localFacets = async () => {
   };
 };
 
-const FIELD_LABELS = { title: "Title", symbol: "Ticker", timeframe: "Timeframe", chart_date: "Chart date", regime_id: "Regime", setups: "Setups", notes: "Notes" };
+const FIELD_LABELS = { title: "Title", symbol: "Ticker", timeframe: "Timeframe", chart_date: "Snap date", regime_id: "Regime", setups: "Setups", notes: "Notes" };
 
 // Refused edits as readable text, with the chart's name
 export const describeRefusedChanges = async () => {
