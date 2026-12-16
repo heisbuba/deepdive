@@ -98,7 +98,7 @@
             <button id="selectionAll" class="btn ghost small" type="button">Select all</button>
           </div>
           <div class="selection-actions">
-            <button id="tagButton" class="btn ghost" type="button"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#tag" /></svg>Tag</button>
+            <button id="tagButton" class="btn ghost" type="button"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#edit" /></svg>Edit</button>
             <button id="trashSelectedButton" class="btn danger" type="button"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#trash" /></svg>Move to trash</button>
           </div>
           <div id="selectionBanner" class="selection-banner" hidden>
@@ -144,6 +144,7 @@
             <input class="pill-input" maxlength="30" placeholder="Name" aria-label="New setup name" hidden />
           </div>
         </fieldset>
+        <div><label for="uploadRegime">Apply regime to all</label><select id="uploadRegime" class="field-input"></select></div>
         <div id="uploadError" class="error-message" role="alert"></div>
         <div class="actions">
           <button class="btn ghost">Cancel</button>
@@ -272,6 +273,8 @@
           </div>
         </header>
         <div class="panel-body">
+          <div><label for="tagRegime">Regime</label><select id="tagRegime" class="field-input"></select></div>
+          <span class="field-label">Setups</span>
           <div id="tagRows"></div>
           <button id="tagNewSetup" class="btn ghost small" type="button">+ New setup</button>
           <input id="tagNewSetupName" class="field-input" maxlength="30" placeholder="Setup name, then Enter" aria-label="New setup name" hidden />
