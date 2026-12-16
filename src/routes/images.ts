@@ -7,7 +7,7 @@ import { LIMITS } from "../lib/limits";
 import { rateLimit } from "../lib/rate-limit";
 import { requireUser, type UserEnv } from "../lib/session";
 import { ownSetupIds, setupsByImage } from "../lib/setup-queries";
-import { normalizeChartDate, normalizeTimeframe, parseTimeframe } from "../../public/js/chart-fields.js";
+import { normalizeChartDate, normalizeTimeframe, parseTimeframe } from "../lib/chart-fields";
 import { adjustUsage, getUsage } from "../lib/usage";
 import { isSha256, sniffImage } from "../lib/validate";
 
@@ -72,6 +72,7 @@ images.post("/", rateLimit("WRITE_LIMITER"), async (c) => {
   const parsedMeta = parseJson(form.get("meta")); // per file, same order: width, height, hash, optional title, symbol, timeframe
   const meta: Record<string, unknown>[] = Array.isArray(parsedMeta) ? parsedMeta : [];
   const setupIds = await ownSetupIds(userId, parseJson(form.get("setups")));
+  const regimeId = String(form.get("regime") ?? ""); // not one of this user's regimes: stored as none
 
   const results: ({ id: string } | { error: string })[] = [];
   const stored = [];
@@ -130,8 +131,8 @@ images.post("/", rateLimit("WRITE_LIMITER"), async (c) => {
         ...stored.flatMap(({ id, key, thumbKey, file, mime, meta }) => [
           env.DB.prepare(
             `INSERT INTO images
-              (id, user_id, r2_key, thumb_key, filename, mime, size_bytes, width, height, title, symbol, timeframe, content_hash)
-             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?)`,
+              (id, user_id, r2_key, thumb_key, filename, mime, size_bytes, width, height, title, symbol, timeframe, content_hash, regime_id)
+             VALUES (?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, ?, (SELECT id FROM regimes WHERE id = ? AND user_id = ?))`,
           ).bind(
             id,
             userId,
@@ -146,6 +147,8 @@ images.post("/", rateLimit("WRITE_LIMITER"), async (c) => {
             ticker(meta.symbol),
             normalizeTimeframe(meta.timeframe) || null,
             isSha256(meta.hash) ? meta.hash : null,
+            regimeId,
+            userId,
           ),
           ...(setupIds.length
             ? [
@@ -230,7 +233,7 @@ images.patch("/:id", async (c) => {
   if ("chart_date" in body) {
     const day = cleanText(body.chart_date, 10);
     const normalizedDay = day === null ? null : normalizeChartDate(day) || null;
-    if (day !== null && normalizedDay === null) return c.json({ error: "Unrecognized chart date" }, 400);
+    if (day !== null && normalizedDay === null) return c.json({ error: "Unrecognized snap date" }, 400);
     sets.push("chart_date = ?");
     args.push(normalizedDay);
   }

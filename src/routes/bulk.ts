@@ -43,7 +43,8 @@ bulk.post("/trash", async (c) => {
   return c.json({ affected: ids.length });
 });
 
-bulk.post("/setups", async (c) => {
+// Setups to add or remove and, when regime_id is sent, one regime (or none) for every chosen chart, in one go
+bulk.post("/edit", async (c) => {
   const userId = c.get("userId");
   const body = await c.req.json().catch(() => ({}));
   const [ids, add, remove] = await Promise.all([
@@ -51,7 +52,8 @@ bulk.post("/setups", async (c) => {
     ownSetupIds(userId, body.add),
     ownSetupIds(userId, body.remove),
   ]);
-  if (ids.length && (add.length || remove.length)) {
+  const setsRegime = "regime_id" in body;
+  if (ids.length && (add.length || remove.length || setsRegime)) {
     const chartIds = JSON.stringify(ids);
     await env.DB.batch([
       ...add.map((setupId) =>
@@ -64,6 +66,14 @@ bulk.post("/setups", async (c) => {
           "DELETE FROM setup_tags WHERE setup_id = ? AND image_id IN (SELECT value FROM json_each(?))",
         ).bind(setupId, chartIds),
       ),
+      ...(setsRegime
+        ? [
+            env.DB.prepare(
+              `UPDATE images SET regime_id = (SELECT id FROM regimes WHERE id = ? AND user_id = ?), updated_at = unixepoch()
+               WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))`,
+            ).bind(String(body.regime_id), userId, userId, chartIds),
+          ]
+        : []),
     ]);
   }
   return c.json({ affected: ids.length });
