@@ -15,6 +15,7 @@ const state = {
   items: [],
   total: 0,
   setups: [],
+  regimes: [],
   counts: { total: 0, unassigned: 0, trashed: 0 },
 };
 let requestCounter = 0;
@@ -28,6 +29,13 @@ const setupChip = (setup) => {
   const chip = fromTemplate("#setupChipTemplate", { name: setup.name });
   chip.dataset.setup = setup.id;
   chip.style.setProperty("--c", setup.color || "var(--dim)");
+  return chip;
+};
+
+const regimeChip = (regime) => {
+  const chip = fromTemplate("#setupChipTemplate", { name: regime.name });
+  chip.dataset.regime = regime.id;
+  chip.style.setProperty("--c", regime.color || "var(--dim)");
   return chip;
 };
 
@@ -58,6 +66,8 @@ const chartCard = (item) => {
   });
   const hidden = item.setups.length - MAX_VISIBLE_CHIPS;
   card.dataset.id = item.id;
+  const regime = state.regimes.find(({ id }) => id === item.regime_id);
+  if (regime) card.querySelector(".setup-chips").append(regimeChip(regime));
   card
     .querySelector(".setup-chips")
     .append(...item.setups.slice(0, MAX_VISIBLE_CHIPS).map(setupChip));
@@ -176,6 +186,7 @@ const loadLibrary = async () => {
   const data = await api.library(listParams());
   filtersUi.invalidate();
   state.setups = data.setups;
+  state.regimes = data.regimes;
   state.counts = data.counts;
   renderSidebar();
   renderUsage(data.usage);
@@ -239,6 +250,7 @@ const viewer = initViewer({
   getTotal: () => state.total,
   loadMore: loadNextPage,
   getSetups: () => state.setups,
+  getRegimes: () => state.regimes,
   createSetup,
   removeItem(index) {
     state.items.splice(index, 1);
@@ -253,6 +265,7 @@ const viewer = initViewer({
 const filtersUi = initFilters({
   getFilters: () => state.filters,
   getSetups: () => state.setups,
+  getRegimes: () => state.regimes,
   onApply: applyFilters,
 });
 
@@ -270,9 +283,10 @@ initShell();
 for (const button of document.querySelectorAll("[data-upload]")) button.onclick = openUpload;
 
 $("#chartGrid").onclick = (event) => {
-  const chip = event.target.closest(".setup-chip[data-setup]");
+  const chip = event.target.closest(".setup-chip[data-setup], .setup-chip[data-regime]");
   if (chip) {
-    applyFilters({ ...state.filters, setupIds: [chip.dataset.setup] });
+    const { setup, regime } = chip.dataset;
+    applyFilters({ ...state.filters, ...(setup ? { setupIds: [setup] } : { regimeIds: [regime] }) });
     scrollTo({ top: 0 });
     return;
   }

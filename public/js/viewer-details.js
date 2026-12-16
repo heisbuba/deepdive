@@ -3,12 +3,13 @@ import { $, confirmDanger, formatBytes } from "./ui.js";
 import { setupPicker } from "./setup-picker.js";
 import { normalizeTimeframe } from "./timeframe.js";
 
-export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSaved }) {
+export function initViewerDetails({ getItem, getSetups, getRegimes, createSetup, onSetupsSaved }) {
   const status = $("#saveStatus");
   const fields = {
     title: $("#chartTitle"),
     symbol: $("#chartSymbol"),
     timeframe: $("#chartTimeframe"),
+    regime_id: $("#chartRegime"),
     chart_date: $("#chartDate"),
     notes: $("#chartNotes"),
   };
@@ -45,6 +46,7 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
   const setEditing = (value) => {
     editing = value;
     for (const field of Object.values(fields)) field.readOnly = !value;
+    fields.regime_id.disabled = !value; // a select has no read-only state
     setupsGroup.disabled = !value;
     editButton.hidden = value;
     saveButton.hidden = !value;
@@ -55,6 +57,7 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
   };
 
   const fill = ({ setupIds, ...values }) => {
+    fields.regime_id.replaceChildren(new Option("No regime", ""), ...getRegimes().map(({ id, name }) => new Option(name, id)));
     for (const [key, field] of Object.entries(fields)) field.value = values[key];
     picker.render(setupIds);
   };
@@ -114,6 +117,7 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
       return;
     }
     for (const key of ["title", "symbol", "timeframe", "chart_date"]) if (key in changes) item[key] = changes[key].trim() || null;
+    if ("regime_id" in changes) item.regime_id = changes.regime_id || null;
     if (changes.setups) item.setups = getSetups().filter((setup) => changes.setups.includes(setup.id));
     onSetupsSaved();
     if (knownTickers && body.symbol && !knownTickers.includes(body.symbol)) {
@@ -160,6 +164,7 @@ export function initViewerDetails({ getItem, getSetups, createSetup, onSetupsSav
         symbol: detail.symbol ?? "",
         timeframe: detail.timeframe ?? "",
         chart_date: detail.chart_date ?? "",
+        regime_id: detail.regime_id ?? "",
         notes: detail.notes ?? "",
         setupIds: detail.setups.map((setup) => setup.id),
       };

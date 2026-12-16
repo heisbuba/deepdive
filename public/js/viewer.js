@@ -8,7 +8,7 @@ const IDLE_MS = 2800;
 const LOAD_MORE_AHEAD = 3; // charts left before the grid is asked for its next page
 const ZOOM_STEP = 1.4;
 
-export function initViewer({ getItems, getTotal, loadMore, getSetups, createSetup, removeItem, onClose }) {
+export function initViewer({ getItems, getTotal, loadMore, getSetups, getRegimes, createSetup, removeItem, onClose }) {
   const dialog = $("#viewerDialog");
   const image = $("#viewerImage");
   const frame = $("#viewerFrame");
@@ -35,6 +35,7 @@ export function initViewer({ getItems, getTotal, loadMore, getSetups, createSetu
   const details = initViewerDetails({
     getItem: current,
     getSetups,
+    getRegimes,
     createSetup,
     onSetupsSaved: () => (setupsChanged = true),
   });

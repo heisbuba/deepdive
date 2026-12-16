@@ -3,7 +3,7 @@ import { normalizeChartDate } from "./chart-date.js";
 import { normalizeTimeframe, parseTimeframe } from "./timeframe.js";
 
 const DATABASE_NAME = "deepdive-offline";
-const DATABASE_VERSION = 3;
+const DATABASE_VERSION = 4;
 const SETTINGS_STORE = "keyvalue";
 const CHARTS_STORE = "charts";
 const OUTBOX_STORE = "outbox";
@@ -39,6 +39,8 @@ const openDatabase = () =>
         request.transaction.objectStore(SETTINGS_STORE).delete("snapshot");
       }
       if (oldVersion < 3) request.result.createObjectStore(OUTBOX_STORE, { autoIncrement: true });
+      // v4 adds regimes: the saved library is dropped and downloaded again
+      if (oldVersion < 4) request.transaction.objectStore(SETTINGS_STORE).delete(LIBRARY_KEY);
     };
     request.onsuccess = () => resolve(request.result);
     request.onerror = () => reject(request.error);
@@ -319,6 +321,7 @@ const dayStartSeconds = (day, offsetMinutes) => {
 // Same rules as buildFilter in src/lib/filter.ts; change both together
 const filterCharts = (charts, params) => {
   const setupIds = csvValues(params.setup);
+  const regimeIds = csvValues(params.regime);
   const symbols = csvValues(params.symbol).map((symbol) => symbol.toLowerCase());
   const timeframes = csvValues(params.timeframe).map((label) => normalizeTimeframe(label) || label);
   const offsetMinutes = Math.max(-840, Math.min(840, Math.trunc(Number(params.tz)) || 0));
@@ -339,6 +342,7 @@ const filterCharts = (charts, params) => {
     if (timeframes.length && !timeframes.includes(chart.timeframe)) return false;
     if (from !== null && (chart.chart_date ? chart.chart_date < params.from : chart.created_at < from)) return false;
     if (to !== null && (chart.chart_date ? chart.chart_date > params.to : chart.created_at >= to + 86400)) return false;
+    if (regimeIds.length && !regimeIds.includes(chart.regime_id ?? "none")) return false;
     if (words.length) {
       const searchable = [chart.title, chart.notes, chart.symbol, chart.filename, ...chart.setups.map((setup) => setup.name)].map((text) => (text ?? "").toLowerCase());
       if (!words.every((word) => searchable.some((text) => text.includes(word)))) return false;
@@ -358,11 +362,12 @@ export const localImages = async (params) => pageOf(filterCharts((await requireS
 
 export const localLibrary = async (params) => {
   const { overview, usage } = await requireSnapshot();
-  const { setups, ...counts } = overview;
-  return { setups, counts, usage, ...(await localImages(params)) };
+  const { setups, regimes, ...counts } = overview;
+  return { setups, regimes, counts, usage, ...(await localImages(params)) };
 };
 
 export const localSetups = async () => (await requireSnapshot()).overview;
+export const localRegimes = async () => ({ regimes: (await requireSnapshot()).overview.regimes });
 export const localUsage = async () => (await requireSnapshot()).usage;
 export const localTrash = async () => (await requireSnapshot()).trash;
 
@@ -395,7 +400,7 @@ export const localFacets = async () => {
   };
 };
 
-const FIELD_LABELS = { title: "Title", symbol: "Ticker", timeframe: "Timeframe", chart_date: "Chart date", setups: "Setups", notes: "Notes" };
+const FIELD_LABELS = { title: "Title", symbol: "Ticker", timeframe: "Timeframe", chart_date: "Chart date", regime_id: "Regime", setups: "Setups", notes: "Notes" };
 
 // Refused edits as readable text, with the chart's name
 export const describeRefusedChanges = async () => {
@@ -403,10 +408,12 @@ export const describeRefusedChanges = async () => {
   const saved = await loadSnapshot();
   const charts = saved ? [...saved.images, ...saved.trash.images] : [];
   const setupNames = new Map(saved?.overview.setups.map((setup) => [setup.id, setup.name]));
+  const regimeNames = new Map(saved?.overview.regimes.map((regime) => [regime.id, regime.name]));
   return refused.map(({ key, entry }) => {
     const chart = charts.find((candidate) => candidate.id === entry.id);
     const lines = Object.entries(entry.body).map(([field, value]) => {
-      const text = field === "setups" ? value.map((id) => setupNames.get(id) ?? id).join(", ") : value;
+      const text =
+        field === "setups" ? value.map((id) => setupNames.get(id) ?? id).join(", ") : field === "regime_id" ? regimeNames.get(value) : value;
       return `${FIELD_LABELS[field]}: ${text || "(cleared)"}`;
     });
     return {
@@ -433,6 +440,10 @@ const recountOverview = (saved) => {
   }
   saved.overview = {
     setups: saved.overview.setups.map((setup) => ({ ...setup, count: chartsPerSetup.get(setup.id) ?? 0 })),
+    regimes: (saved.overview.regimes ?? []).map((regime) => ({
+      ...regime,
+      count: saved.images.filter((chart) => chart.regime_id === regime.id).length,
+    })),
     total: saved.images.length,
     unassigned: saved.images.filter((chart) => !chart.setups.length).length,
     trashed: saved.trash.images.length,
@@ -500,6 +511,7 @@ const editChart = (saved, id, body) => {
     chart.timeframe = label === null ? null : normalizeTimeframe(label) || null;
   }
   if ("chart_date" in body) chart.chart_date = normalizeChartDate(body.chart_date) || null;
+  if ("regime_id" in body) chart.regime_id = saved.overview.regimes.some((regime) => regime.id === body.regime_id) ? body.regime_id : null;
   if ("notes" in body) chart.notes = typeof body.notes === "string" ? body.notes.slice(0, 5000) : "";
   if ("setups" in body) chart.setups = setupSummaries(saved, Array.isArray(body.setups) ? body.setups : []);
   chart.updated_at = nowSeconds();
@@ -602,9 +614,37 @@ export const applySetupDeleted = (id) =>
     }
   });
 
+export const applyRegimeAdded = (regime) =>
+  changeSnapshot((saved) => {
+    if (saved.overview.regimes.some((existing) => existing.id === regime.id)) return;
+    saved.overview.regimes.push({ ...regime, count: 0 });
+    saved.overview.regimes.sort(byName);
+  });
+
+export const applyRegimeEdited = (id, edits) =>
+  changeSnapshot((saved) => {
+    const regime = saved.overview.regimes.find((candidate) => candidate.id === id);
+    if (!regime) return;
+    if (edits.name) regime.name = edits.name.slice(0, 30);
+    if (edits.color) regime.color = edits.color;
+    saved.overview.regimes.sort(byName);
+  });
+
+// Its charts go back to no regime, as on the server
+export const applyRegimeDeleted = (id) =>
+  changeSnapshot((saved) => {
+    saved.overview.regimes = saved.overview.regimes.filter((regime) => regime.id !== id);
+    for (const chart of [...saved.images, ...saved.trash.images]) {
+      if (chart.regime_id !== id) continue;
+      chart.regime_id = null;
+      touch(chart);
+    }
+  });
+
 // Merges the server's changes into the copy; the server's version of a chart wins
 const mergeChanges = (saved, changes) => {
   if (changes.setups) saved.overview.setups = changes.setups.map((setup) => ({ ...setup, count: 0 }));
+  if (changes.regimes) saved.overview.regimes = changes.regimes.map((regime) => ({ ...regime, count: 0 }));
   const setupById = new Map(
     saved.overview.setups.map(({ id, name, color }) => [id, { id, name, color }]),
   );

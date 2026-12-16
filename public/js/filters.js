@@ -1,13 +1,14 @@
 import { api } from "./api.js";
 import { $, fromTemplate, initDismiss } from "./ui.js";
 
-export const NO_FILTERS = { setupIds: [], match: "any", symbols: [], timeframes: [], from: "", to: "" };
+export const NO_FILTERS = { setupIds: [], regimeIds: [], match: "any", symbols: [], timeframes: [], from: "", to: "" };
 
 const list = (value) => value?.split(",").filter(Boolean) ?? [];
 const day = (value) => (/^\d{4}-\d{2}-\d{2}$/.test(value ?? "") ? value : "");
 
 export const filtersFromParams = (params) => ({
   setupIds: list(params.get("setup")),
+  regimeIds: list(params.get("regime")),
   match: params.get("match") === "all" ? "all" : "any",
   symbols: list(params.get("symbol")),
   timeframes: list(params.get("timeframe")),
@@ -16,11 +17,12 @@ export const filtersFromParams = (params) => ({
 });
 
 // Same names in the address bar and in the API, empty values left out
-export const filtersToParams = ({ setupIds, match, symbols, timeframes, from, to }) =>
+export const filtersToParams = ({ setupIds, regimeIds, match, symbols, timeframes, from, to }) =>
   Object.fromEntries(
     Object.entries({
       setup: setupIds.join(","),
       match: setupIds.length > 1 && match === "all" ? "all" : "",
+      regime: regimeIds.join(","),
       symbol: symbols.join(","),
       timeframe: timeframes.join(","),
       from,
@@ -51,16 +53,19 @@ const dateLabel = ({ from, to }) => {
 
 const CLEARED = {
   setupIds: { setupIds: [] },
+  regimeIds: { regimeIds: [] },
   symbols: { symbols: [] },
   timeframes: { timeframes: [] },
   date: { from: "", to: "" },
 };
 
 // One chip per active group. A single setup is already the page heading, so it gets none
-const chipsOf = (filters, setups) => {
+const chipsOf = (filters, setups, regimes) => {
   const names = filters.setupIds.map((id) => setups.find((setup) => setup.id === id)?.name).filter(Boolean);
+  const regimeNames = filters.regimeIds.map((id) => regimes.find((regime) => regime.id === id)?.name ?? (id === "none" && "No regime")).filter(Boolean);
   return [
     names.length > 1 && ["setupIds", `Setups: ${names.join(", ")}${filters.match === "all" ? " (all)" : ""}`],
+    regimeNames.length && ["regimeIds", `Regime: ${regimeNames.join(", ")}`],
     filters.symbols.length && ["symbols", `Ticker: ${filters.symbols.join(", ")}`],
     filters.timeframes.length && ["timeframes", `Timeframe: ${filters.timeframes.join(", ")}`],
     (filters.from || filters.to) && ["date", dateLabel(filters)],
@@ -68,9 +73,9 @@ const chipsOf = (filters, setups) => {
 };
 
 const activeGroups = (filters) =>
-  [filters.setupIds.some((id) => id !== "none"), filters.symbols.length, filters.timeframes.length, filters.from || filters.to].filter(Boolean).length;
+  [filters.setupIds.some((id) => id !== "none"), filters.regimeIds.length, filters.symbols.length, filters.timeframes.length, filters.from || filters.to].filter(Boolean).length;
 
-export function initFilters({ getFilters, getSetups, onApply }) {
+export function initFilters({ getFilters, getSetups, getRegimes, onApply }) {
   const dialog = $("#filtersDialog");
   const form = $("#filtersForm");
   let facets;
@@ -100,6 +105,8 @@ export function initFilters({ getFilters, getSetups, onApply }) {
     const setupEntries = getSetups().map(({ id, name, count }) => ({ value: id, label: name, count }));
     const entries = (rows) => rows.map(({ value, count }) => ({ value, label: value, count }));
     renderPills($("#filterSetups"), "setup", setupEntries, (id) => filters.setupIds.includes(id));
+    const regimeEntries = [...getRegimes(), { id: "none", name: "No regime" }].map(({ id, name }) => ({ value: id, label: name, count: "" }));
+    renderPills($("#filterRegimes"), "regime", regimeEntries, (id) => filters.regimeIds.includes(id));
     renderPills($("#filterSymbols"), "symbol", entries(symbols), (value) =>
       filters.symbols.some((symbol) => symbol.toLowerCase() === value.toLowerCase()),
     );
@@ -118,6 +125,7 @@ export function initFilters({ getFilters, getSetups, onApply }) {
     const data = new FormData(form);
     onApply({
       setupIds: data.getAll("setup"),
+      regimeIds: data.getAll("regime"),
       match: data.get("match"),
       symbols: data.getAll("symbol"),
       timeframes: data.getAll("timeframe"),
@@ -146,7 +154,7 @@ export function initFilters({ getFilters, getSetups, onApply }) {
     invalidate: () => (facets = undefined),
     update() {
       const filters = getFilters();
-      const chips = chipsOf(filters, getSetups()).map(([key, label]) => {
+      const chips = chipsOf(filters, getSetups(), getRegimes()).map(([key, label]) => {
         const chip = fromTemplate("#filterChipTemplate", { label: `${label} ×` });
         chip.dataset.clear = key;
         return chip;
