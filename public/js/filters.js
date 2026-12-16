@@ -75,10 +75,14 @@ const chipsOf = (filters, setups, regimes) => {
 const activeGroups = (filters) =>
   [filters.setupIds.some((id) => id !== "none"), filters.regimeIds.length, filters.symbols.length, filters.timeframes.length, filters.from || filters.to].filter(Boolean).length;
 
+const SYMBOLS_SHOWN = 10; // the rest wait behind "Show all"
+
 export function initFilters({ getFilters, getSetups, getRegimes, onApply }) {
   const dialog = $("#filtersDialog");
   const form = $("#filtersForm");
   let facets;
+  let symbolEntries = [];
+  let showAllSymbols = false;
 
   const renderPills = (container, name, entries, isChecked) =>
     container.replaceChildren(
@@ -88,6 +92,15 @@ export function initFilters({ getFilters, getSetups, getRegimes, onApply }) {
         return pill;
       }),
     );
+
+  // The most used tickers first; ticked ones stay visible when the list is short
+  const renderSymbols = (selected) => {
+    const isChecked = (value) => selected.some((symbol) => symbol.toLowerCase() === value.toLowerCase());
+    const shown = symbolEntries.filter(({ value }, position) => showAllSymbols || position < SYMBOLS_SHOWN || isChecked(value));
+    renderPills($("#filterSymbols"), "symbol", shown, isChecked);
+    $("#toggleSymbols").hidden = symbolEntries.length <= SYMBOLS_SHOWN;
+    $("#toggleSymbols").textContent = showAllSymbols ? "Show fewer" : `Show all ${symbolEntries.length} tickers`;
+  };
 
   const setRange = (from, to) => {
     form.elements.from.value = from;
@@ -107,9 +120,9 @@ export function initFilters({ getFilters, getSetups, getRegimes, onApply }) {
     renderPills($("#filterSetups"), "setup", setupEntries, (id) => filters.setupIds.includes(id));
     const regimeEntries = [...getRegimes(), { id: "none", name: "No regime" }].map(({ id, name }) => ({ value: id, label: name, count: "" }));
     renderPills($("#filterRegimes"), "regime", regimeEntries, (id) => filters.regimeIds.includes(id));
-    renderPills($("#filterSymbols"), "symbol", entries(symbols), (value) =>
-      filters.symbols.some((symbol) => symbol.toLowerCase() === value.toLowerCase()),
-    );
+    symbolEntries = entries(symbols);
+    showAllSymbols = false;
+    renderSymbols(filters.symbols);
     renderPills($("#filterTimeframes"), "timeframe", entries(timeframes), (value) =>
       filters.timeframes.includes(value),
     );
@@ -132,6 +145,11 @@ export function initFilters({ getFilters, getSetups, getRegimes, onApply }) {
       from: data.get("from"),
       to: data.get("to"),
     });
+  };
+  // Ticks made in this dialog survive the toggle
+  $("#toggleSymbols").onclick = () => {
+    showAllSymbols = !showAllSymbols;
+    renderSymbols(new FormData(form).getAll("symbol"));
   };
   $("#datePresets").onclick = (event) => {
     const back = event.target.closest("[data-days-back]")?.dataset.daysBack;
