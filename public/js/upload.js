@@ -30,7 +30,7 @@ async function makeThumbnail(file) {
   }
 }
 
-export function initUpload({ getSetups, createSetup, onDone }) {
+export function initUpload({ getSetups, getRegimes, createSetup, onDone }) {
   const dialog = $("#uploadDialog");
   const fileInput = $("#fileInput");
   const dropZone = $("#dropZone");
@@ -136,6 +136,7 @@ export function initUpload({ getSetups, createSetup, onDone }) {
       JSON.stringify(chunk.map((entry, index) => ({ ...thumbnails[index], blob: undefined, hash: entry.hash }))),
     );
     form.append("setups", JSON.stringify(picker.selected()));
+    form.append("regime", $("#uploadRegime").value);
     const { results } = await new Promise((resolve, reject) => {
       const request = new XMLHttpRequest();
       request.open("POST", "/api/images");
@@ -165,6 +166,8 @@ export function initUpload({ getSetups, createSetup, onDone }) {
     queue = [];
     errorMessage.textContent = "";
     picker.render();
+    // Starts on "No regime" every time, so a batch is never tagged by accident
+    $("#uploadRegime").replaceChildren(new Option("No regime", ""), ...getRegimes().map(({ id, name }) => new Option(name, id)));
     render();
     dialog.showModal();
     try {

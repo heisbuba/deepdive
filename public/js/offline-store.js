@@ -539,9 +539,12 @@ const restoreChart = (saved, id) => {
   touch(chart);
 };
 
-const tagCharts = (saved, target, { add = [], remove = [] }) => {
+// regime_id is left out when only setups change; "" or an unknown id means no regime
+const tagCharts = (saved, target, { add = [], remove = [], regime_id }) => {
   const setupsToAdd = setupSummaries(saved, add);
+  const regimeId = saved.overview.regimes.some((regime) => regime.id === regime_id) ? regime_id : null;
   for (const chart of targetCharts(saved, target)) {
+    if (regime_id !== undefined) chart.regime_id = regimeId;
     for (const setup of setupsToAdd) {
       if (!chart.setups.some((existing) => existing.id === setup.id)) chart.setups.push({ ...setup });
     }
@@ -557,7 +560,7 @@ const mutations = {
   trash: (saved, { id }) => trashCharts(saved, { ids: [id] }),
   restore: (saved, { id }) => restoreChart(saved, id),
   bulkTrash: (saved, { target }) => trashCharts(saved, target),
-  bulkTags: (saved, { target, add, remove }) => tagCharts(saved, target, { add, remove }),
+  bulkTags: (saved, { target, add, remove, regime_id }) => tagCharts(saved, target, { add, remove, regime_id }),
 };
 
 export const applyChange = (entry) => changeSnapshot((saved) => mutations[entry.kind](saved, entry));

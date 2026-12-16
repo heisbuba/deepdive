@@ -237,6 +237,7 @@ const createSetup = async (name) => {
 
 const upload = initUpload({
   getSetups: () => state.setups,
+  getRegimes: () => state.regimes,
   createSetup,
   async onDone() {
     await syncAfterUpload();
@@ -273,6 +274,7 @@ const selection = initSelection({
   getItems: () => state.items,
   getTotal: () => state.total,
   getSetups: () => state.setups,
+  getRegimes: () => state.regimes,
   getFilterParams: filterParams,
   createSetup,
   onChanged: loadLibrary,

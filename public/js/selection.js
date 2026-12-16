@@ -4,8 +4,8 @@ import { $, confirmDanger, fromTemplate, initDismiss, showErrors } from "./ui.js
 const LONG_PRESS_MS = 450;
 const plural = (count) => `${count} chart${count === 1 ? "" : "s"}`;
 
-// Select mode: pick charts on the grid, then tag or trash them together
-export function initSelection({ getItems, getTotal, getSetups, getFilterParams, createSetup, onChanged }) {
+// Select mode: pick charts on the grid, then edit (regime, setups) or trash them together
+export function initSelection({ getItems, getTotal, getSetups, getRegimes, getFilterParams, createSetup, onChanged }) {
   const grid = $("#chartGrid");
   const tagDialog = $("#tagDialog");
   const tagRows = $("#tagRows");
@@ -127,10 +127,16 @@ export function initSelection({ getItems, getTotal, getSetups, getFilterParams, 
 
   $("#tagButton").onclick = () => {
     const chosen = allMatching ? null : getItems().filter(({ id }) => selectedIds.has(id));
-    $("#tagTitle").textContent = `Tag ${plural(count())}`;
+    $("#tagTitle").textContent = `Edit ${plural(count())}`;
     $("#tagHint").textContent = chosen
-      ? "Tick to add a setup to every selected chart, untick to remove it. A dash means only some have it."
-      : "Tick a setup to add it to every matching chart.";
+      ? "Pick a regime, and tick or untick setups. A dash means only some of the charts have that setup."
+      : "Pick a regime, and tick setups to add them to every matching chart.";
+    // "keep" leaves every chart's regime as it is
+    $("#tagRegime").replaceChildren(
+      new Option("No change", "keep"),
+      new Option("No regime", ""),
+      ...getRegimes().map(({ id, name }) => new Option(name, id)),
+    );
     tagRows.replaceChildren(
       ...getSetups().map((setup) => {
         const have = chosen?.filter(({ setups }) => setups.some(({ id }) => id === setup.id)).length ?? 0;
@@ -150,9 +156,11 @@ export function initSelection({ getItems, getTotal, getSetups, getFilterParams, 
       if (box.checked && box.dataset.initial !== "all") changes.add.push(box.value);
       if (!box.checked && box.dataset.initial !== "none") changes.remove.push(box.value);
     }
-    if (!changes.add.length && !changes.remove.length) return tagDialog.close();
+    const regime = $("#tagRegime").value;
+    if (regime !== "keep") changes.regime_id = regime;
+    if (!changes.add.length && !changes.remove.length && !("regime_id" in changes)) return tagDialog.close();
     showErrors($("#tagError"), async () => {
-      await api.bulkSetups(target(), changes);
+      await api.bulkEdit(target(), changes);
       tagDialog.close();
       finish();
     });

@@ -106,7 +106,7 @@ const requestFor = (entry) =>
     trash: [`/api/images/${entry.id}`, { method: "DELETE" }],
     restore: [`/api/trash/${entry.id}/restore`, { method: "POST" }],
     bulkTrash: ["/api/bulk/trash", json("POST", entry.target)],
-    bulkTags: ["/api/bulk/setups", json("POST", { ...entry.target, add: entry.add, remove: entry.remove })],
+    bulkTags: ["/api/bulk/edit", json("POST", { ...entry.target, add: entry.add, remove: entry.remove, regime_id: entry.regime_id })],
   })[entry.kind];
 
 // Sends now, or queues when the server can't be reached or an older change is still waiting
@@ -202,7 +202,7 @@ export const api = {
   facets: () => read("/api/images/facets", localFacets),
   checkHashes: (hashes) => onlineOnly("/api/images/check", json("POST", { hashes })),
   bulkTrash: (target) => submit({ kind: "bulkTrash", target }),
-  bulkSetups: (target, { add, remove }) => submit({ kind: "bulkTags", target, add, remove }),
+  bulkEdit: (target, { add, remove, regime_id }) => submit({ kind: "bulkTags", target, add, remove, regime_id }),
   image: (id) => read(`/api/images/${id}`, () => localImage(id)),
   update: (id, body) => submit({ kind: "update", id, body }),
   trash: (id) => submit({ kind: "trash", id }),
