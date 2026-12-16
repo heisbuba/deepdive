@@ -3,6 +3,7 @@ import { Hono } from "hono";
 import { listImages } from "../lib/image-queries";
 import { LIMITS } from "../lib/limits";
 import { requireUser, type UserEnv } from "../lib/session";
+import { listRegimes } from "../lib/regime-queries";
 import { getSetupsOverview } from "../lib/setup-queries";
 import { getUsageSummary } from "../lib/usage";
 
@@ -10,7 +11,7 @@ import { getUsageSummary } from "../lib/usage";
 const MAX_CHANGES_PER_SYNC = 500;
 
 type SetupSummary = { id: string; name: string; color: string | null };
-type ChartRow = { id: string };
+type ChartRow = { id: string; regime_id: string | null };
 type SetupLink = { image_id: string; setup_id: string };
 type ChangeRow = { kind: string; item_id: string };
 
@@ -20,26 +21,28 @@ library.use("*", requireUser);
 
 library.get("/", async (c) => {
   const userId = c.get("userId");
-  const [{ setups, ...counts }, usage, list] = await Promise.all([
+  const [{ setups, ...counts }, regimes, usage, list] = await Promise.all([
     getSetupsOverview(userId),
+    listRegimes(userId),
     getUsageSummary(userId),
     listImages(userId, c.req.query()),
   ]);
-  return c.json({ setups, counts, usage, ...list });
+  return c.json({ setups, regimes, counts, usage, ...list });
 });
 
 // The whole library in one response, for the copy the device keeps for offline use.
 // Counts are worked out here from the rows already read, so no extra queries run.
 library.get("/snapshot", async (c) => {
   const userId = c.get("userId");
-  const [usage, [markerRows, setupRows, chartRows, linkRows, trashRows]] = await Promise.all([
+  const [usage, [markerRows, setupRows, regimeRows, chartRows, linkRows, trashRows]] = await Promise.all([
     getUsageSummary(userId),
     env.DB.batch([
       // Read first, in the same batch, so nothing is missed between this and the data below
       env.DB.prepare("SELECT COALESCE(MAX(seq), 0) AS marker FROM changes WHERE user_id = ?").bind(userId),
       env.DB.prepare("SELECT id, name, color FROM setups WHERE user_id = ? ORDER BY name").bind(userId),
+      env.DB.prepare("SELECT id, name, color FROM regimes WHERE user_id = ? ORDER BY name").bind(userId),
       env.DB.prepare(
-        `SELECT id, filename, title, symbol, timeframe, chart_date, notes, size_bytes, width, height, created_at, updated_at
+        `SELECT id, filename, title, symbol, timeframe, chart_date, regime_id, notes, size_bytes, width, height, created_at, updated_at
          FROM images WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at DESC, id`,
       ).bind(userId),
       env.DB.prepare(
@@ -48,7 +51,7 @@ library.get("/snapshot", async (c) => {
          WHERE i.user_id = ?`,
       ).bind(userId),
       env.DB.prepare(
-        `SELECT id, filename, title, symbol, timeframe, chart_date, notes, size_bytes, width, height, created_at, updated_at, deleted_at
+        `SELECT id, filename, title, symbol, timeframe, chart_date, regime_id, notes, size_bytes, width, height, created_at, updated_at, deleted_at
          FROM images WHERE user_id = ? AND deleted_at IS NOT NULL ORDER BY deleted_at DESC`,
       ).bind(userId),
     ]),
@@ -76,6 +79,10 @@ library.get("/snapshot", async (c) => {
     marker: (markerRows.results[0] as { marker: number }).marker,
     overview: {
       setups: setups.map((setup) => ({ ...setup, count: chartsPerSetup.get(setup.id) ?? 0 })),
+      regimes: (regimeRows.results as SetupSummary[]).map((regime) => ({
+        ...regime,
+        count: charts.filter((chart) => chart.regime_id === regime.id).length,
+      })),
       total: charts.length,
       unassigned: charts.filter((chart) => !setupsByChart.has(chart.id)).length,
       trashed: trashRows.results.length,
@@ -110,13 +117,14 @@ library.get("/changes", async (c) => {
 
   const changedChartIds = changes.filter((change) => change.kind === "chart").map((change) => change.item_id);
   const setupsChanged = changes.some((change) => change.kind === "setup");
+  const regimesChanged = changes.some((change) => change.kind === "regime");
   const chartIdsJson = JSON.stringify(changedChartIds);
 
-  const [usage, [chartRows, linkRows, setupRows]] = await Promise.all([
+  const [usage, [chartRows, linkRows, setupRows, regimeRows]] = await Promise.all([
     getUsageSummary(userId),
     env.DB.batch([
       env.DB.prepare(
-        `SELECT id, filename, title, symbol, timeframe, chart_date, notes, size_bytes, width, height, created_at, updated_at, deleted_at
+        `SELECT id, filename, title, symbol, timeframe, chart_date, regime_id, notes, size_bytes, width, height, created_at, updated_at, deleted_at
          FROM images WHERE user_id = ? AND id IN (SELECT value FROM json_each(?))`,
       ).bind(userId, chartIdsJson),
       env.DB.prepare(
@@ -126,6 +134,9 @@ library.get("/changes", async (c) => {
         setupsChanged
           ? "SELECT id, name, color FROM setups WHERE user_id = ? ORDER BY name"
           : "SELECT id, name, color FROM setups WHERE 0 AND user_id = ?",
+      ).bind(userId),
+      env.DB.prepare(
+        `SELECT id, name, color FROM regimes WHERE ${regimesChanged ? "" : "0 AND "}user_id = ?`,
       ).bind(userId),
     ]),
   ]);
@@ -148,6 +159,7 @@ library.get("/changes", async (c) => {
     removedChartIds: changedChartIds.filter((id) => !foundIds.has(id)),
     // Only sent when a setup changed; otherwise the device keeps the setups it has
     setups: setupsChanged ? setupRows.results : undefined,
+    regimes: regimesChanged ? regimeRows.results : undefined,
   });
 });
 

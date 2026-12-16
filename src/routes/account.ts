@@ -39,6 +39,7 @@ type ChartRow = {
   symbol: string | null;
   timeframe: string | null;
   chart_date: string | null;
+  regime: string | null;
   notes: string;
   width: number | null;
   height: number | null;
@@ -64,7 +65,8 @@ account.get("/export", rateLimit("EXPORT_LIMITER"), async (c) => {
   const userId = c.get("userId");
   const [{ results: rows }, { results: links }, { results: setups }] = await Promise.all([
     env.DB.prepare(
-      `SELECT id, r2_key, filename, mime, title, symbol, timeframe, chart_date, notes, width, height, created_at
+      `SELECT id, r2_key, filename, mime, title, symbol, timeframe, chart_date,
+         (SELECT name FROM regimes WHERE id = images.regime_id) AS regime, notes, width, height, created_at
        FROM images WHERE user_id = ? AND deleted_at IS NULL ORDER BY created_at, id`,
     )
       .bind(userId)
@@ -113,6 +115,7 @@ account.get("/export", rateLimit("EXPORT_LIMITER"), async (c) => {
         symbol: chart.symbol,
         timeframe: chart.timeframe,
         chartDate: chart.chart_date,
+        regime: chart.regime,
         notes: chart.notes,
         setups: setupMap.get(chart.id) ?? [],
         width: chart.width,

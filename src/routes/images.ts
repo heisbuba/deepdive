@@ -189,7 +189,7 @@ images.get("/facets", async (c) => {
 
 images.get("/:id", async (c) => {
   const row = await env.DB.prepare(
-    `SELECT id, filename, title, symbol, timeframe, chart_date, notes, size_bytes, width, height, created_at, updated_at
+    `SELECT id, filename, title, symbol, timeframe, chart_date, regime_id, notes, size_bytes, width, height, created_at, updated_at
      FROM images WHERE id = ? AND user_id = ? AND deleted_at IS NULL`,
   )
     .bind(c.req.param("id"), c.get("userId"))
@@ -234,6 +234,11 @@ images.patch("/:id", async (c) => {
     if (day !== null && normalizedDay === null) return c.json({ error: "Unrecognized chart date" }, 400);
     sets.push("chart_date = ?");
     args.push(normalizedDay);
+  }
+  if ("regime_id" in body) {
+    // An id that is not this user's regime (or null) clears it
+    sets.push("regime_id = (SELECT id FROM regimes WHERE id = ? AND user_id = ?)");
+    args.push(String(body.regime_id), userId);
   }
   if ("notes" in body) {
     sets.push("notes = ?");
