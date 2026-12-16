@@ -1,12 +1,12 @@
 // Deepdive service worker
-const SHELL_VERSION = "v5";
+const SHELL_VERSION = "v6";
 const SHELL_CACHE = `dd-shell-${SHELL_VERSION}`;
 const PAGES_CACHE = "dd-pages";
 const THUMBNAILS_CACHE = "dd-thumbs";
 const FULL_FILES_CACHE = "dd-files";
 
 const OFFLINE_PAGE = "/offline";
-const SAVED_APP_PAGES = ["/app", "/app/setups", "/app/trash"];
+const SAVED_APP_PAGES = ["/app", "/app/setups", "/app/regimes", "/app/trash"];
 const INSTALL_FILES = [
   OFFLINE_PAGE,
   "/css/offline.css",
@@ -23,7 +23,7 @@ const APP_SAVE_INTERVAL_MS = 24 * 60 * 60 * 1000;
 const PAGE_TIMEOUT_MS = 6000;
 
 const CHART_IMAGE_PATH = /^\/api\/images\/[^/]+\/(thumb|file)$/;
-const SAVED_PAGE_PATH = /^\/app(\/(setups|trash))?\/?$/;
+const SAVED_PAGE_PATH = /^\/app(\/(setups|regimes|trash))?\/?$/;
 const SHELL_FILE_PATH =
   /^\/(css|js|assets\/icons)\/|^\/(favicon\.ico|site\.webmanifest)$/;
 
