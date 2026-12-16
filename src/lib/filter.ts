@@ -1,4 +1,4 @@
-import { normalizeTimeframe } from "./chart-fields";
+import { normalizeTimeframe } from "../../public/js/chart-fields.js";
 
 export const placeholders = (count: number) => Array(count).fill("?").join(",");
 

@@ -12,3 +12,8 @@ export function sniffImage(bytes: Uint8Array): string | null {
   }
   return null;
 }
+
+// Trimmed name of up to 30 characters, or empty
+export const cleanName = (value: unknown) => (typeof value === "string" ? value.trim().slice(0, 30) : "");
+
+export const isDuplicateNameError = (error: unknown) => String(error).includes("UNIQUE constraint failed");
