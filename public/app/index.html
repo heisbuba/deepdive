@@ -192,7 +192,7 @@
         </div>
         <div class="field-pair even">
           <div><label for="chartRegime">Regime</label><select id="chartRegime"></select></div>
-          <div><label for="chartDate">Chart date</label><input id="chartDate" type="date" /></div>
+          <div><label for="chartDate">Snap date</label><input id="chartDate" type="date" /></div>
         </div>
         <fieldset>
           <legend class="field-label">Setups</legend>
@@ -230,12 +230,13 @@
             </div>
           </fieldset>
           <fieldset class="filter-group">
-            <legend class="field-label">Market regime</legend>
+            <legend class="field-label">Regime</legend>
             <div id="filterRegimes" class="pills"></div>
           </fieldset>
           <fieldset class="filter-group">
             <legend class="field-label">Ticker</legend>
             <div id="filterSymbols" class="pills"></div>
+            <button id="toggleSymbols" class="btn ghost small" type="button" hidden></button>
           </fieldset>
           <fieldset class="filter-group">
             <legend class="field-label">Timeframe</legend>
