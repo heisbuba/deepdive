@@ -242,7 +242,8 @@
     }
     /* Two fields of equal width */
     &.even > div:is(:first-child, :last-child) {
-      flex: 1 1 8rem;
+      flex: 1 1 0;
+      min-width: 0;
     }
   }
   .viewer-meta,
