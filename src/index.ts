@@ -4,6 +4,7 @@ import account from "./routes/account";
 import bulk from "./routes/bulk";
 import images from "./routes/images";
 import library from "./routes/library";
+import regimes from "./routes/regimes";
 import setups from "./routes/setups";
 import trash from "./routes/trash";
 import { backfillHashes } from "./lib/backfill-hash";
@@ -23,6 +24,7 @@ app.route("/api/images", images);
 app.route("/api/library", library);
 app.route("/api/bulk", bulk);
 app.route("/api/setups", setups);
+app.route("/api/regimes", regimes);
 app.route("/api/trash", trash);
 app.route("/api/account", account);
 

@@ -3,6 +3,7 @@ import { betterAuth } from "better-auth";
 import { captcha } from "better-auth/plugins";
 import { changeEmailConfirmation, resetEmail, verificationEmail } from "./lib/email";
 import { hashPassword, verifyPassword } from "./lib/password";
+import { seedRegimes } from "./lib/regime-queries";
 
 export const auth = betterAuth({
   database: env.DB,
@@ -37,6 +38,15 @@ export const auth = betterAuth({
       enabled: true,
       sendChangeEmailConfirmation: async ({ user, newEmail, url }) => {
         waitUntil(changeEmailConfirmation(user.email, newEmail, url));
+      },
+    },
+  },
+  databaseHooks: {
+    user: {
+      create: {
+        after: async (user) => {
+          await seedRegimes(user.id).catch((error) => console.error("seedRegimes", error));
+        },
       },
     },
   },
