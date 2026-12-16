@@ -18,7 +18,7 @@ export const listImages = async (userId: string, q: Record<string, string>) => {
 
   const [rows, count] = await Promise.all([
     env.DB.prepare(
-      `SELECT i.id, i.filename, i.title, i.symbol, i.timeframe, i.size_bytes, i.width, i.height, i.created_at
+      `SELECT i.id, i.filename, i.title, i.symbol, i.timeframe, i.regime_id, i.size_bytes, i.width, i.height, i.created_at
        FROM images i WHERE ${clause} ORDER BY i.created_at DESC, i.id LIMIT ? OFFSET ?`,
     )
       .bind(...args, limit, offset)

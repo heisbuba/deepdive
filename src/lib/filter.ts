@@ -34,6 +34,13 @@ export const buildFilter = (userId: string, q: Record<string, string>) => {
     args.push(...setupIds, ...(matchAll ? [setupIds.length] : []));
   }
 
+  // Regime ids; "none" is charts without one
+  const regimeIds = csv(q.regime);
+  if (regimeIds.length) {
+    where.push(inList("COALESCE(i.regime_id, 'none')", regimeIds));
+    args.push(...regimeIds);
+  }
+
   const symbols = csv(q.symbol);
   if (symbols.length) {
     where.push(inList("i.symbol COLLATE NOCASE", symbols));
