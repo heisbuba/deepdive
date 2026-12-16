@@ -1,4 +1,4 @@
-/* Setups management page. */
+/* Setups and regimes management pages. */
 
 @layer components {
   .setup-list {
@@ -63,6 +63,16 @@
         flex: 0 0 auto;
       }
     }
+  }
+
+  .color-input {
+    flex: none;
+    width: var(--control-h-sm);
+    height: var(--control-h-sm);
+    padding: 0;
+    border: 0;
+    background: none;
+    cursor: pointer;
   }
 
   .add-form {

@@ -162,6 +162,10 @@
     &.plain::before {
       display: none;
     }
+    /* A chart's market regime */
+    &[data-regime] {
+      border-color: var(--c);
+    }
   }
   button.setup-chip {
     background: none;
