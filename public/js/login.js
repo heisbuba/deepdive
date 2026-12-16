@@ -1,6 +1,5 @@
 import "./form-fields.js";
-import { redirectIfSignedIn } from "./guest.js";
-import { $ } from "./ui.js";
+import { $, redirectIfSignedIn } from "./ui.js";
 
 const SITE_KEY = "0x4AAAAAAGar7d-vezU0MzDf";
 

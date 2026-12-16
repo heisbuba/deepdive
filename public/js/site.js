@@ -1,5 +1,4 @@
-import { redirectIfSignedIn } from "./guest.js";
-import { $ } from "./ui.js";
+import { $, redirectIfSignedIn } from "./ui.js";
 
 redirectIfSignedIn();
 
