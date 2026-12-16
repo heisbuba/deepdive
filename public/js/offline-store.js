@@ -1,6 +1,5 @@
 // The offline copy of the library: IndexedDB, read back in the API's shapes.
-import { normalizeChartDate } from "./chart-date.js";
-import { normalizeTimeframe, parseTimeframe } from "./timeframe.js";
+import { normalizeChartDate, normalizeTimeframe, parseTimeframe } from "./chart-fields.js";
 
 const DATABASE_NAME = "deepdive-offline";
 const DATABASE_VERSION = 4;

@@ -1,7 +1,7 @@
 import { api } from "./api.js";
 import { $, confirmDanger, formatBytes } from "./ui.js";
 import { setupPicker } from "./setup-picker.js";
-import { normalizeTimeframe } from "./timeframe.js";
+import { normalizeTimeframe } from "./chart-fields.js";
 
 export function initViewerDetails({ getItem, getSetups, getRegimes, createSetup, onSetupsSaved }) {
   const status = $("#saveStatus");
