@@ -62,6 +62,7 @@
           <div class="menu-divider"></div>
         <a class="menu-item" href="/app"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#library" /></svg><span>Library</span></a>
         <a class="menu-item" href="/app/setups"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#setups" /></svg><span>Setups</span></a>
+        <a class="menu-item" href="/app/regimes"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#regimes" /></svg><span>Regimes</span></a>
         <a class="menu-item" href="/app/trash"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#trash" /></svg><span>Trash</span></a>
         <a class="menu-item" href="/app/account"><svg class="icon" aria-hidden="true"><use href="/assets/icons/icons.svg#user" /></svg><span>Account settings</span></a>
           <button class="menu-item mobile-only" type="button" data-theme-toggle>
@@ -82,6 +83,7 @@
           <input id="newSetupName" maxlength="30" placeholder="Setup name" aria-label="New setup name" />
         </form>
         <button id="addSetupButton" class="sidebar-item add" type="button">+ New setup</button>
+        <a class="sidebar-item" href="/app/regimes"><span>Regimes</span></a>
         <a class="sidebar-item trash-link" href="/app/trash"><span>Trash</span><em id="trashCount"></em></a>
         <div class="storage-usage">
           <span id="usageText"></span>
@@ -188,7 +190,10 @@
           </div>
           <div><label for="chartTimeframe">Timeframe</label><input id="chartTimeframe" maxlength="10" /></div>
         </div>
-        <div><label for="chartDate">Chart date</label><input id="chartDate" type="date" /></div>
+        <div class="field-pair">
+          <div><label for="chartRegime">Market regime</label><select id="chartRegime"></select></div>
+          <div><label for="chartDate">Chart date</label><input id="chartDate" type="date" /></div>
+        </div>
         <fieldset>
           <legend class="field-label">Setups</legend>
           <div id="viewerSetups" class="pills">
@@ -223,6 +228,10 @@
               <label class="pill"><input type="radio" name="match" value="all" /><span>All</span></label>
               of the selected
             </div>
+          </fieldset>
+          <fieldset class="filter-group">
+            <legend class="field-label">Market regime</legend>
+            <div id="filterRegimes" class="pills"></div>
           </fieldset>
           <fieldset class="filter-group">
             <legend class="field-label">Ticker</legend>
