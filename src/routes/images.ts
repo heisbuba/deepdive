@@ -7,7 +7,7 @@ import { LIMITS } from "../lib/limits";
 import { rateLimit } from "../lib/rate-limit";
 import { requireUser, type UserEnv } from "../lib/session";
 import { ownSetupIds, setupsByImage } from "../lib/setup-queries";
-import { normalizeChartDate, normalizeTimeframe, parseTimeframe } from "../lib/chart-fields";
+import { normalizeChartDate, normalizeTimeframe, parseTimeframe } from "../../public/js/chart-fields.js";
 import { adjustUsage, getUsage } from "../lib/usage";
 import { isSha256, sniffImage } from "../lib/validate";
 

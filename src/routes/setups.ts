@@ -3,10 +3,9 @@ import { Hono } from "hono";
 import { LIMITS } from "../lib/limits";
 import { requireUser, type UserEnv } from "../lib/session";
 import { getSetupsOverview } from "../lib/setup-queries";
+import { cleanName, isDuplicateNameError } from "../lib/validate";
 
 const PALETTE = ["#0ecb81", "#f59e0b", "#3b82f6", "#9333ea", "#ec4899", "#14b8a6"];
-
-const isDuplicateNameError = (error: unknown) => error instanceof Error && error.message.includes("UNIQUE constraint failed");
 
 const setups = new Hono<UserEnv>();
 setups.use("*", requireUser);
@@ -16,7 +15,7 @@ setups.get("/", async (c) => c.json(await getSetupsOverview(c.get("userId"))));
 setups.post("/", async (c) => {
   const userId = c.get("userId");
   const body = await c.req.json().catch(() => ({}));
-  const name = typeof body.name === "string" ? body.name.trim().slice(0, 30) : "";
+  const name = cleanName(body.name);
   if (!name) return c.json({ error: "name required" }, 400);
 
   const existing = await env.DB.prepare(
@@ -53,7 +52,7 @@ setups.post("/", async (c) => {
 
 setups.patch("/:id", async (c) => {
   const body = await c.req.json().catch(() => ({}));
-  const name = typeof body.name === "string" ? body.name.trim().slice(0, 30) : "";
+  const name = cleanName(body.name);
   if (!name) return c.json({ error: "name required" }, 400);
   try {
     const result = await env.DB.prepare("UPDATE setups SET name = ? WHERE id = ? AND user_id = ?")

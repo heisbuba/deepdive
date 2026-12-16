@@ -3,17 +3,17 @@ import { Hono } from "hono";
 import { LIMITS } from "../lib/limits";
 import { listRegimes } from "../lib/regime-queries";
 import { requireUser, type UserEnv } from "../lib/session";
+import { cleanName, isDuplicateNameError } from "../lib/validate";
 
 const regimes = new Hono<UserEnv>();
 regimes.use("*", requireUser);
 
 // Name (30 characters) and #rrggbb color from a request; whatever is missing or invalid comes back empty
 const parse = (body: Record<string, unknown>) => ({
-  name: typeof body.name === "string" ? body.name.trim().slice(0, 30) : "",
+  name: cleanName(body.name),
   color: typeof body.color === "string" && /^#[0-9a-f]{6}$/i.test(body.color) ? body.color : null,
 });
 
-const isDuplicate = (error: unknown) => String(error).includes("UNIQUE constraint failed");
 const DUPLICATE = { error: "A regime with that name already exists" };
 
 regimes.get("/", async (c) => c.json({ regimes: await listRegimes(c.get("userId")) }));
@@ -32,7 +32,7 @@ regimes.post("/", async (c) => {
       .run();
     if (!meta.changes) return c.json({ error: `You can have up to ${LIMITS.maxRegimes} regimes` }, 403);
   } catch (error) {
-    if (isDuplicate(error)) return c.json(DUPLICATE, 409);
+    if (isDuplicateNameError(error)) return c.json(DUPLICATE, 409);
     throw error;
   }
   return c.json(regime, 201);
@@ -49,7 +49,7 @@ regimes.patch("/:id", async (c) => {
       .run();
     return meta.changes ? c.json({ ok: true }) : c.notFound();
   } catch (error) {
-    if (isDuplicate(error)) return c.json(DUPLICATE, 409);
+    if (isDuplicateNameError(error)) return c.json(DUPLICATE, 409);
     throw error;
   }
 });
